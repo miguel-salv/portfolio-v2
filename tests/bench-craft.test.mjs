@@ -160,7 +160,7 @@ test('phone content stays seated while controls retain feedback and desktop moti
   p.cleanup();
 });
 
-test('personal builds reverse the blush, single glint and stagger from current scroll position', () => {
+test('personal builds reverse the single glint and stagger from current scroll position', () => {
   const p = setup();
   const sample = top => {
     p.builds.rect.top = top;
@@ -169,15 +169,14 @@ test('personal builds reverse the blush, single glint and stagger from current s
     p.flush();
     return [...p.builds.values.values(), ...p.photos.values.values()].map(parseFloat);
   };
-  assert.deepEqual(sample(1000), [0, 0, 22, 32]);
+  assert.deepEqual(sample(1000), [0, 22, 32]);
   const midway = sample(571);
-  assert.ok(midway[0] > 50 && midway[0] < 100);
-  assert.equal(midway[1], 1);
-  assert.ok(midway[2] < midway[3]);
-  assert.deepEqual(sample(200), [100, 0, 0, 0]);
+  assert.equal(midway[0], 1);
+  assert.ok(midway[1] < midway[2]);
+  assert.deepEqual(sample(200), [0, 0, 0]);
   assert.deepEqual(sample(571), midway);
   p.reduced.matches = true;
-  assert.deepEqual(sample(571), [100, 0, 0, 0]);
+  assert.deepEqual(sample(571), [0, 0, 0]);
   p.cleanup();
   assert.equal(p.builds.values.size + p.photos.values.size, 0);
 });

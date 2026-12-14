@@ -47,7 +47,7 @@ html[data-theme="dark"] .home-story {
     background: linear-gradient(118deg, transparent 38%, rgb(255 245 213 / 24%) 61%, rgb(108 78 46 / 6%) 77%, transparent 91%);
     mask-image: linear-gradient(transparent, black 20% 76%, transparent);
   }
-  html[data-theme="dark"] .workshop-hero::before { opacity: .22; }
+  html[data-theme="dark"] .workshop-hero::before { display: none; }
   .workshop-room::before, .hero-matcher-handoff::before {
     content: "";
     position: absolute;
@@ -71,15 +71,11 @@ html[data-theme="dark"] .home-story {
     opacity: .075;
     mask-image: linear-gradient(transparent, black 20% 75%, transparent);
   }
-  .bay-builds {
-    --build-warmth: radial-gradient(ellipse at 32% 36%, rgb(255 204 145 / 16%), transparent 65%);
-    background-image: var(--build-warmth);
-  }
 }
 
 /* The still and the shared film have the same frame-zero camera. */
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .workshop-scene::after, .hero-matcher-handoff::after {
+  :where(html:not([data-theme="dark"])) :is(.workshop-scene, .hero-matcher-handoff)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -228,16 +224,11 @@ html[data-theme="dark"] .home-story {
 .instrument-toggle[aria-expanded="true"] .instrument-toggle-bar-v { display: none; }
 .instrument { padding: 24px 0 0; background: transparent; }
 .bay-builds {
+  --build-card-rule: color-mix(in oklab, var(--kirby-ink) 25%, var(--kirby-ground));
   padding: var(--section-y) 0;
   background-color: var(--kirby-ground);
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (min-width: 761px) {
-  .bench-scroll-ready .bay-builds {
-    background-color: color-mix(in srgb, var(--paper), var(--kirby-ground) var(--bench-blush, 100%));
-    background-image:
-      linear-gradient(var(--paper), transparent var(--section-y)),
-      var(--build-warmth, none);
-  }
   .bench-scroll-ready .kirby-star .kirby-star-spark {
     transform-box: fill-box;
     transform-origin: center;
@@ -256,8 +247,8 @@ html[data-theme="dark"] .home-story {
 .home-story .section-head::before, .home-story .section-head::after { display: none; }
 .workshop-builds-intro { font-size: 16px; max-width: 37ch; line-height: 1.65; margin: 0 0 4px; }
 .projects-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 48px; align-items: stretch; }
-.home-story .project-card--personal { position: relative; display: flex; flex-direction: column; flex: 1; border: 0; border-radius: 0; box-shadow: none; text-decoration: none; background: transparent; overflow: hidden; color: var(--ink); }
-.project-card--personal > picture, .keychain-art { display: block; width: 100%; height: clamp(260px, 25vw, 360px); flex: none; overflow: hidden; }
+.home-story .project-card--personal { position: relative; display: flex; flex-direction: column; flex: 1; border: 1px solid var(--build-card-rule); border-radius: 0; box-shadow: none; text-decoration: none; background: var(--build-paper); overflow: hidden; color: var(--ink); }
+.project-card--personal > picture, .keychain-art { display: block; width: 100%; height: clamp(260px, 25vw, 360px); flex: none; overflow: hidden; border-bottom: 1px solid var(--build-card-rule); }
 .project-card--personal picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .keychain-art {
   position: relative;
@@ -288,7 +279,7 @@ html[data-theme="dark"] .home-story {
   visibility: hidden;
   position: absolute;
   z-index: 2;
-  inset: 0 0 auto;
+  inset: 1px 1px auto;
   height: clamp(260px, 25vw, 360px);
   container-type: size;
   pointer-events: none;
@@ -323,7 +314,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   white-space: nowrap;
 }
 .cinematic-card-scan { display: none; }
-.project-card--personal .project-copy { padding: 24px 0 0; display: flex; flex-direction: column; flex: 1; }
+.project-card--personal .project-copy { padding: 24px 24px 28px; display: flex; flex-direction: column; flex: 1; }
 .home-story .project-card--personal h3 { font-family: var(--font-editorial); font-size: clamp(26px, 2.2vw, 32px); font-weight: 500; line-height: 1.12; letter-spacing: -.025em; margin: 16px 0 12px; }
 .project-card--personal .project-copy > p, .keychain-copy > p { font-size: 16px; line-height: 1.7; max-width: 55ch; margin: 0; color: var(--ink-soft); }
 .workshop-build-meta { display: block; font-size: 13px; font-weight: 500; line-height: 1.5; }
@@ -549,7 +540,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .workshop-section-intro > p, .workshop-builds-intro { margin: 24px 0 0; }
   .projects-grid { grid-template-columns: 1fr; gap: 56px; margin-top: 32px; }
   .project-card--personal > picture, .keychain-art, .keychain-hotspot-layer { height: auto; aspect-ratio: 4 / 3; }
-  .project-card--personal .project-copy { padding: 20px 0 0; }
+  .project-card--personal .project-copy { padding: 20px; }
   .home-story .project-card--personal h3 { font-size: 28px; }
   .story-about { display: flex; flex-direction: column; align-items: stretch; gap: 36px; }
   .story-about-copy { order: 1; }
@@ -578,7 +569,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .home-story { --photo-rule: CanvasText; --build-paper: Canvas; }
   .home-story .journey-evidence-link { background: Canvas; color: LinkText; }
   .bay-builds, .bay-about, .home-story .bay-close { background: Canvas; color: CanvasText; --ink: CanvasText; --ink-soft: CanvasText; --brand: LinkText; }
-  .bay-builds { --kirby-ink: LinkText; --kirby-button: Canvas; --build-paper: Canvas; }
+  .bay-builds { --kirby-ink: LinkText; --kirby-button: Canvas; --build-paper: Canvas; --build-card-rule: CanvasText; }
   .kirby-star .kirby-star-main { stroke: LinkText; fill: Canvas; }
   .home-story .bay-close { --contact-paper: Canvas; --contact-ink: CanvasText; }
   .workshop-link, .workshop-play-button { border: 1px solid ButtonText; padding: 10px; }

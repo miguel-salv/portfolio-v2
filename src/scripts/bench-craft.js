@@ -82,9 +82,8 @@ function initBenchCraft() {
       }
       if (root === builds) {
         // One reversible glint as the title settles, independent of scroll speed.
-        const wash = enabled ? clamp((height - rect.top) / (height * .64)) : 1;
-        const glint = Math.sin(Math.PI * clamp((wash - .46) / .42)) ** 2;
-        root.style.setProperty('--bench-blush', `${(100 * wash * wash * (3 - 2 * wash)).toFixed(2)}%`);
+        const progress = enabled ? clamp((height - rect.top) / (height * .64)) : 1;
+        const glint = Math.sin(Math.PI * clamp((progress - .46) / .42)) ** 2;
         root.style.setProperty('--bench-glint', glint.toFixed(3));
       }
       if (root === photoGroup) {
@@ -162,7 +161,7 @@ function initBenchCraft() {
     document.body.classList.remove('bench-scroll-ready');
     spatialRoots.forEach(root => {
       root.classList.remove('bench-rule');
-      ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-photo-y', '--bench-keychain-y', '--bench-blush', '--bench-glint', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
+      ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-photo-y', '--bench-keychain-y', '--bench-glint', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
     });
   };
 }

@@ -162,7 +162,7 @@
     --surface-light: 232 188 108;
     --surface-shadow: 91 64 32;
   }
-  .journey-film-scene, .project-journey-still {
+  html:not([data-theme="dark"]) :is(.journey-film-scene, .project-journey-still) {
     background:
       radial-gradient(ellipse 38% 13% at 51% 74%, rgb(var(--surface-shadow) / .085), transparent),
       radial-gradient(ellipse 49% 48% at 50% 49%, rgb(var(--surface-light) / .14), transparent);

@@ -2,7 +2,7 @@
 
 ## Personal builds transition · 2026-12-14
 
-After RTOS, the existing bench scroll controller blends the paper into blush, glints the title star once during the heading rise and staggers the two builds. Phone and reduced-motion layouts stay static. Chromium checks covered reverse scroll, both themes, keyboard flip and static layouts. Astro check, 330 tests, build and verification passed.
+The personal builds section starts at a crisp color boundary after RTOS. Both Kirby projects use bordered cards with padded copy. The heading rise, star glint and photo stagger follow scroll on desktop, with static layouts on phones and with reduced motion. Both the hero and catalogue use flat model backdrops in dark mode. Chromium checks covered the card layout, both themes, phone width and keyboard flip. Astro check, 330 tests, build and verification passed.
 
 ## Project navigation and photo inspection · 2026-12-14
 
