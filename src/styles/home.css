@@ -59,6 +59,37 @@ html[data-theme="dark"] .home-story {
   }
   .workshop-hero.is-handoff-source:not([data-power-on]) .workshop-room::before { visibility: hidden; }
 }
+/* Keep the laminate texture on the work surface and away from the photographs. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .workshop-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("../assets/bench-grain.svg");
+    opacity: .075;
+    mask-image: linear-gradient(transparent, black 20% 75%, transparent);
+  }
+  .bay-builds {
+    background-image: radial-gradient(ellipse at 32% 36%, rgb(255 204 145 / 16%), transparent 65%);
+  }
+}
+
+/* The still and the shared film have the same frame-zero camera. */
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .workshop-scene::after, .hero-matcher-handoff::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask: url("../assets/matcher-highlight.png") center / contain no-repeat;
+    background: linear-gradient(110deg, transparent 39%, rgb(255 246 216 / 22%) 50%, transparent 61%) var(--reflection-x, 50%) 50% / 250% 100%;
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+  .workshop-scene[data-reflection]::after, .hero-matcher-handoff[data-reflection]::after { opacity: 1; }
+}
 .workshop-room {
   position: absolute;
   left: min(68%, 50% + 310px);
@@ -124,7 +155,19 @@ html[data-theme="dark"] .home-story {
 .workshop-section-intro { display: grid; grid-template-columns: 1.4fr 1fr; align-items: end; gap: 8vw; padding: var(--section-y) 0 44px; }
 .workshop-section-intro h2, .home-story .section-title { font-family: var(--font-display); font-size: clamp(44px, 4.5vw, 64px); line-height: 1.04; letter-spacing: -.035em; margin: 0; }
 .workshop-section-intro > p { font-size: 16px; line-height: 1.65; max-width: 43ch; margin: 0 0 3px; }
-.home-story .journey-evidence-link { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 16px; min-width: 0; min-height: 0; margin-top: 24px; padding: 12px; border: 1px solid var(--card-rule); border-radius: 0; box-shadow: none; background: color-mix(in oklab, var(--paper) 50%, var(--paper-warm)); color: var(--ink); text-decoration: none; overflow: visible; }
+.home-story .journey-evidence-link {
+  display: grid;
+  grid-template-columns: min(40%, 156px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 1.5vw, 24px);
+  margin-top: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: visible;
+}
 .journey-evidence-link > picture { display: block; position: relative; aspect-ratio: 4 / 3; overflow: clip; }
 .home-story .portrait-card::after { content: ""; position: absolute; inset: 0; z-index: 1; border: 1px solid var(--photo-rule); pointer-events: none; }
 .journey-evidence-link img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -138,14 +181,24 @@ html[data-theme="dark"] .home-story {
   height: auto;
 }
 .journey-evidence-copy { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.journey-evidence-action { display: flex; align-items: center; gap: 12px; width: fit-content; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.journey-evidence-action, .workshop-card-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: .27em;
+  text-decoration-thickness: 1px;
+}
 .journey-evidence-action svg { flex: none; width: 18px; height: 18px; color: var(--brand); }
-.journey-evidence-context { font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
+.journey-evidence-context { font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
 .journey-evidence-link:is(:hover, :focus-visible) .journey-evidence-action { color: var(--brand); }
-.workshop-results { display: flex; flex-wrap: wrap; gap: 8px 0; font-family: var(--font-mono); margin: 0 0 28px; font-size: 12px; }
+.workshop-results { display: flex; flex-wrap: wrap; gap: 8px 16px; font-family: var(--font-mono); margin: 0 0 20px; font-size: 14px; }
 .workshop-results dd { margin: 0; }
-.workshop-results > div:not(:last-child)::after { content: "/"; margin: 0 10px; }
-.workshop-results > div { display: flex; }
+
 .workshop-rtos { padding: clamp(40px, 5vw, 74px) 0; border-top: 1px solid var(--photo-rule); scroll-margin-top: calc(var(--header-offset) + 16px); }
 .workshop-rtos-link { display: grid; grid-template-columns: 176px minmax(0, 1fr); align-items: center; gap: 28px; width: fit-content; color: var(--ink); text-decoration: none; }
 .workshop-rtos-link picture { display: block; position: relative; aspect-ratio: 4 / 3; overflow: clip; }
@@ -159,7 +212,7 @@ html[data-theme="dark"] .home-story {
   height: auto;
 }
 .workshop-rtos-link h2 { margin: 0 0 8px; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.15; letter-spacing: -.02em; }
-.workshop-rtos-link p { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.workshop-rtos-link p { margin: 0 0 8px; color: var(--ink-soft); font-size: 16px; line-height: 1.6; }
 .workshop-rtos-link:is(:hover, :focus-visible) .workshop-card-action { color: var(--brand); }
 @media (max-width: 620px) {
   .workshop-rtos-link { grid-template-columns: 100px minmax(0, 1fr); gap: 16px; }
@@ -174,9 +227,8 @@ html[data-theme="dark"] .home-story {
 .instrument-toggle[aria-expanded="true"] .instrument-toggle-bar-v { display: none; }
 .instrument { padding: 24px 0 0; background: transparent; }
 .bay-builds {
-  --card-rule: color-mix(in oklab, var(--kirby-ink) 25%, var(--kirby-ground));
   padding: var(--section-y) 0;
-  background: var(--kirby-ground);
+  background-color: var(--kirby-ground);
 }
 .bay-builds :is(.section-title, .workshop-build-meta, .workshop-card-action) { color: var(--kirby-ink); }
 .home-story .kirby-star { display: inline-block; width: .9em; height: .76em; vertical-align: .06em; overflow: visible; }
@@ -188,8 +240,8 @@ html[data-theme="dark"] .home-story {
 .home-story .section-head::before, .home-story .section-head::after { display: none; }
 .workshop-builds-intro { font-size: 16px; max-width: 37ch; line-height: 1.65; margin: 0 0 4px; }
 .projects-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 48px; align-items: stretch; }
-.home-story .project-card--personal { position: relative; display: flex; flex-direction: column; flex: 1; border: 1px solid var(--card-rule); border-radius: 0; box-shadow: none; text-decoration: none; background: var(--build-paper); overflow: hidden; color: var(--ink); }
-.project-card--personal > picture, .keychain-art { display: block; width: 100%; height: clamp(260px, 25vw, 360px); flex: none; overflow: hidden; border-bottom: 1px solid var(--card-rule); }
+.home-story .project-card--personal { position: relative; display: flex; flex-direction: column; flex: 1; border: 0; border-radius: 0; box-shadow: none; text-decoration: none; background: transparent; overflow: hidden; color: var(--ink); }
+.project-card--personal > picture, .keychain-art { display: block; width: 100%; height: clamp(260px, 25vw, 360px); flex: none; overflow: hidden; }
 .project-card--personal picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .keychain-art {
   position: relative;
@@ -220,7 +272,7 @@ html[data-theme="dark"] .home-story {
   visibility: hidden;
   position: absolute;
   z-index: 2;
-  inset: 1px 1px auto;
+  inset: 0 0 auto;
   height: clamp(260px, 25vw, 360px);
   container-type: size;
   pointer-events: none;
@@ -255,11 +307,11 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   white-space: nowrap;
 }
 .cinematic-card-scan { display: none; }
-.project-card--personal .project-copy { padding: 24px 24px 28px; display: flex; flex-direction: column; flex: 1; }
+.project-card--personal .project-copy { padding: 24px 0 0; display: flex; flex-direction: column; flex: 1; }
 .home-story .project-card--personal h3 { font-family: var(--font-editorial); font-size: clamp(26px, 2.2vw, 32px); font-weight: 500; line-height: 1.12; letter-spacing: -.025em; margin: 16px 0 12px; }
 .project-card--personal .project-copy > p, .keychain-copy > p { font-size: 16px; line-height: 1.7; max-width: 55ch; margin: 0; color: var(--ink-soft); }
-.workshop-build-meta { display: block; padding-bottom: 12px; border-bottom: 1px solid var(--card-rule); font-size: 12px; font-weight: 500; line-height: 1.5; }
-.workshop-card-action { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 500; padding-top: 16px; margin-top: auto; }
+.workshop-build-meta { display: block; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.workshop-card-action { min-height: 44px; padding-top: 16px; margin-top: auto; }
 .workshop-card-action svg { width: 18px; height: 18px; }
 .workshop-play-build { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .workshop-play-button {
@@ -384,7 +436,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
     transition: opacity 140ms ease-out;
   }
   .workshop-link svg, .workshop-card-action svg, .journey-evidence-action svg { transition: transform 250ms cubic-bezier(.16,1,.3,1); }
-  .workshop-link:hover svg, .project-card--personal:hover .workshop-card-action svg { transform: translateX(5px); }
+  .workshop-link:hover svg, :is(.project-card--personal, .workshop-rtos-link):is(:hover, :focus-visible) .workshop-card-action svg { transform: translateX(5px); }
   .mail-plane-link:is(:hover, :focus-visible) .mail-plane-fold { animation: mail-plane-lift 480ms cubic-bezier(.2, .7, .25, 1); }
   .kirby-star-spark { transition: opacity 160ms ease-out; }
   .journey-evidence-link:is(:hover, :focus-visible) .journey-evidence-action svg { transform: translate(3px,-3px); }
@@ -481,7 +533,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .workshop-section-intro > p, .workshop-builds-intro { margin: 24px 0 0; }
   .projects-grid { grid-template-columns: 1fr; gap: 56px; margin-top: 32px; }
   .project-card--personal > picture, .keychain-art, .keychain-hotspot-layer { height: auto; aspect-ratio: 4 / 3; }
-  .project-card--personal .project-copy { padding: 20px; }
+  .project-card--personal .project-copy { padding: 20px 0 0; }
   .home-story .project-card--personal h3 { font-size: 28px; }
   .story-about { display: flex; flex-direction: column; align-items: stretch; gap: 36px; }
   .story-about-copy { order: 1; }
@@ -500,16 +552,17 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 }
 @media (max-width: 480px) {
   .keychain-board-label { top: 64px; }
-  .home-story .journey-evidence-link { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+  .home-story .journey-evidence-link { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+  .journey-evidence-action { font-size: 15px; gap: 5px; }
   .home-story .hiring-close-actions { display: grid; grid-template-columns: 1fr; gap: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .project-card--keychain.is-chasing .fx-frame:nth-of-type(2) { opacity: 1; } }
 @media (forced-colors: active) {
   .home-story { --photo-rule: CanvasText; --build-paper: Canvas; }
-  .home-story .journey-evidence-link { background: Canvas; border-color: CanvasText; }
+  .home-story .journey-evidence-link { background: Canvas; color: LinkText; }
   .bay-builds, .bay-about, .home-story .bay-close { background: Canvas; color: CanvasText; --ink: CanvasText; --ink-soft: CanvasText; --brand: LinkText; }
-  .bay-builds { --kirby-ink: LinkText; --kirby-button: Canvas; --build-paper: Canvas; --card-rule: CanvasText; }
+  .bay-builds { --kirby-ink: LinkText; --kirby-button: Canvas; --build-paper: Canvas; }
   .kirby-star .kirby-star-main { stroke: LinkText; fill: Canvas; }
   .home-story .bay-close { --contact-paper: Canvas; --contact-ink: CanvasText; }
   .workshop-link, .workshop-play-button { border: 1px solid ButtonText; padding: 10px; }

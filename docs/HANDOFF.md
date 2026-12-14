@@ -1,5 +1,11 @@
 # Current handoff
 
+## Project presentation · 2026-12-14
+
+The homepage uses larger unboxed evidence photos, descriptive project links, revised summaries and a 350 ms stagger for active desktop chapters. The robot statistic refers to detections, not successful pickups. Case studies share larger captions, navigation and measurements. Surface lighting sits behind the original assets. The hero uses a tiled grain texture and a pointer highlight on metal at the opening pose. Run `node scripts/bake-matcher-highlight.mjs` after changing the assembly or landscape camera to regenerate the mask. The effect uses no runtime 3D scene.
+
+Lockfile installation, Astro check, 326 tests, build and verification passed (11 pages, 963 references). Checked all six project pages at 320, 390 and 1440 px in Chromium. Checked the homepage in light and dark modes, reduced motion, no JavaScript, the desktop chapter reveal order, highlight clearing on scroll, matcher modes, keychain controls and keyboard navigation to the robot and back. Live deployment and the Drive-by-Wire visitor check remain pending.
+
 ## Homepage composition · 2026-12-14
 
 [WorkshopHero](../src/components/WorkshopHero.astro) restores the single-line headline above 760 px and removes the Explore the matcher link. Phones retain a two-line title and live exhibit. [Home styles](../src/styles/home.css) keep directional light and an [SVG contact shadow](../src/assets/matcher-shadow.svg) aligned to the landscape render. The shadow fades with scroll progress. The power-on sequence remains in place.

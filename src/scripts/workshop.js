@@ -12,6 +12,52 @@ const boardFadeFrames = [
 ];
 let cleanup = () => {};
 
+// Move a soft reflection across the baked metal mask only at the opening pose.
+function setupMatcherLight(hero, signal) {
+  const media = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+  const still = hero.querySelector(".workshop-scene");
+  const journey = document.querySelector("[data-journey]");
+  let surface, frame, x, y;
+
+  function clear() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    surface?.removeAttribute("data-reflection");
+    surface = null;
+  }
+
+  function paint() {
+    frame = 0;
+    const next = hero.classList.contains("is-handoff-source")
+      ? document.querySelector(".hero-matcher-handoff:not([hidden])") : still;
+    if (next !== surface) clear();
+    if (!next) return;
+    const rect = next.getBoundingClientRect();
+    const width = Math.min(rect.width, rect.height * 4 / 3);
+    const dx = x - rect.left - rect.width / 2;
+    const dy = y - rect.top - rect.height / 2;
+    if (!width || Math.abs(dx) > width / 2 || Math.abs(dy) > width * .375) return clear();
+    surface = next;
+    // The gradient is 2.5 times the aperture width, so its offset runs backwards.
+    const position = 50 - 100 * (dx + dy * .36) / (1.5 * rect.width);
+    surface.style.setProperty("--reflection-x", position.toFixed(2) + "%");
+    surface.setAttribute("data-reflection", "");
+  }
+
+  hero.addEventListener("pointermove", event => {
+    if (!media.matches || event.pointerType === "touch" || window.scrollY ||
+        hero.hasAttribute("data-power-on") || journey?.dataset.motionPaused === "true") return;
+    x = event.clientX;
+    y = event.clientY;
+    if (!frame) frame = requestAnimationFrame(paint);
+  }, { signal, passive: true });
+  hero.addEventListener("pointerleave", clear, { signal });
+  media.addEventListener("change", clear, { signal });
+  window.addEventListener("scroll", clear, { signal, passive: true });
+  window.addEventListener("blur", clear, { signal });
+  signal.addEventListener("abort", clear);
+}
+
 function initWorkshop() {
   cleanup();
   const hero = document.querySelector("[data-workshop-hero]");
@@ -19,6 +65,7 @@ function initWorkshop() {
   const controller = new AbortController();
   const { signal } = controller;
   let chaseTimer = 0;
+  setupMatcherLight(hero, signal);
 
   // Astro can reinitialize the same page after an anchor jump or cancelled swap.
   if (!hero.dataset.greeting) {

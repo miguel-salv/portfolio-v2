@@ -53,12 +53,12 @@ const structuredData = {
 <WorkshopHero />
 <SelectedWork />
       <article id="project-vehicle" class="shell workshop-rtos" aria-labelledby="rtos-title" tabindex="-1">
-        <a class="workshop-rtos-link" href={projects.vehicle.route} aria-labelledby="rtos-title">
+        <a class="workshop-rtos-link" href={projects.vehicle.route} aria-labelledby="rtos-title rtos-action">
           <Picture src={rtosCarrierBoard} formats={["avif", "webp"]} widths={[240, 480]} sizes="(max-width: 620px) 122px, 214px" alt="STM32 carrier board for the RTOS test platform" loading="lazy" decoding="async" />
           <div>
             <h2 id="rtos-title">{projects.vehicle.title}</h2>
             <p>{projects.vehicle.card.summary}</p>
-            <span class="workshop-card-action">View project <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+            <span class="workshop-card-action" id="rtos-action">Explore the kernel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
           </div>
         </a>
       </article>
@@ -82,7 +82,7 @@ const structuredData = {
             <span class="cinematic-card-scan" data-cinematic-card-scan aria-hidden="true"></span>
             <ProjectCover project={projects.companion} class="card-img-default" />
             <Picture src={companionHover} pictureAttributes={{ class: "card-img-hover" }} formats={["avif", "webp"]} widths={[480, 640, 760, 960, 1200, 1528]} sizes="(max-width: 760px) 100vw, 50vw" alt="Kirby Companion embedded device with its touch display active" loading="lazy" decoding="async" fetchpriority="low" />
-            <div class="project-copy"><span class="workshop-build-meta">ESP32-S3 · 2 weeks</span><h3>Kirby Companion</h3><p>A touchscreen Kirby for the desk with Wi-Fi and I²S audio. I printed the shell and painted the feet by hand.</p><span class="workshop-card-action">View project <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span></div>
+            <div class="project-copy"><span class="workshop-build-meta">ESP32-S3 · 2 weeks</span><h3>Kirby Companion</h3><p>A touchscreen Kirby for the desk with Wi-Fi and I²S audio. I printed the shell and painted the feet by hand.</p><span class="workshop-card-action">Try the touchscreen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span></div>
           </a>
           </div>
           <div class="workshop-play-build">
@@ -111,7 +111,7 @@ const structuredData = {
                 <p class="keychain-front-copy">A 555 timer runs the light show. I put the parts on the back so the front could just be Kirby.</p>
                 <p class="keychain-back-copy">All the boring stuff goes back here.</p>
               </div>
-              <span class="workshop-card-action">View project <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+              <span class="workshop-card-action">See the circuit <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
             </div>
           </a>
           </div>

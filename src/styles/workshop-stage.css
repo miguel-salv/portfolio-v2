@@ -14,9 +14,9 @@
 .project-journey-chapter { scroll-margin-top: calc(var(--header-offset) + 24px); }
 .journey-panel { min-width: 0; }
 .journey-panel h3 { font-family: var(--font-editorial); font-size: clamp(38px, 3.65vw, 54px); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 24px; max-width: 17ch; }
-.journey-summary { font-size: 17px; line-height: 1.65; max-width: 43ch; margin: 0 0 28px; }
-.journey-panel .workshop-results { font-size: 12px; line-height: 1.8; margin-bottom: 18px; }
-.journey-artwork-caption { color: var(--ink-soft); font-size: 12px; line-height: 1.6; margin: 0; }
+.journey-summary { font-size: 17px; line-height: 1.65; max-width: 43ch; margin: 0 0 22px; }
+.journey-panel .workshop-results { line-height: 1.55; }
+.journey-artwork-caption { color: var(--ink-soft); font-size: 13px; line-height: 1.6; margin: 0; }
 .journey-chapters { position: relative; display: flex; gap: 26px; align-items: stretch; padding-top: 12px; }
 .journey-chapters button, .journey-skip { position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; border: 0; background: transparent; color: var(--ink); padding: 6px 0; font: inherit; font-size: 14px; text-align: left; cursor: pointer; text-decoration: none; }
 .journey-chapters button { flex: 1; }
@@ -148,4 +148,40 @@
   [data-hero-handoff] .matcher-aperture > .matcher-title br { display: none; }
   [data-hero-handoff] .matcher-tuning { width: auto; margin-inline: 24px; }
   .matcher-bench .instrument-canvas { touch-action: pan-y pinch-zoom; }
+}
+
+
+/* Light travels with the transparent catalogue films and their fallback stills.
+   Keep the original wheel contact shadows and documentary images intact. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  [data-journey-film="drive-by-wire"], #project-drive-by-wire .project-journey-still {
+    --surface-light: 100 145 182;
+    --surface-shadow: 25 46 66;
+  }
+  [data-journey-film="robot"], #project-robot .project-journey-still {
+    --surface-light: 232 188 108;
+    --surface-shadow: 91 64 32;
+  }
+  .journey-film-scene, .project-journey-still {
+    background:
+      radial-gradient(ellipse 38% 13% at 51% 74%, rgb(var(--surface-shadow) / .085), transparent),
+      radial-gradient(ellipse 49% 48% at 50% 49%, rgb(var(--surface-light) / .14), transparent);
+  }
+}
+
+/* Active follows displayed artwork, including reverse travel and slow decodes. */
+@media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
+  [data-continuous-journey].is-enhanced:not(.is-static, [data-motion-paused="true"])
+  .project-journey-chapter.is-active {
+    & .journey-panel:not([inert]) > h3 { animation: chapter-arrive 200ms ease-out backwards; }
+    & .journey-panel:not([inert]) > :is(.journey-summary, .matcher-modes, [data-matcher-panel="machine"]) {
+      animation: chapter-arrive 210ms ease-out 55ms backwards;
+    }
+    & :is(.workshop-results, .journey-artwork-caption) { animation: chapter-arrive 210ms ease-out 90ms backwards; }
+    & .journey-evidence-link:not([inert], :focus-visible) > * { animation: chapter-arrive 210ms ease-out 140ms backwards; }
+  }
+}
+@keyframes chapter-arrive {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: none; }
 }

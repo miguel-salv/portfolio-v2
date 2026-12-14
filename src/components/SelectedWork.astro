@@ -5,8 +5,8 @@ import JourneyEvidence from "./JourneyEvidence.astro";
 import MatcherExhibit from "./MatcherExhibit.astro";
 const work = [
   { id: "matcher", project: projects.impedance, heading: "Automated impedance matcher", summary: "A closed-loop RF matcher that automates manual capacitor tuning." },
-  { id: "drive-by-wire", project: projects["drive-by-wire"], heading: projects["drive-by-wire"].title, summary: "With two CAN links disconnected, three controllers stayed in sync by routing traffic across the remaining links." },
-  { id: "robot", project: projects.robot, heading: "Trash Collection Robot", summary: "An autonomous bottle-collection robot with computer vision, motor control, and custom power delivery." }
+  { id: "drive-by-wire", project: projects["drive-by-wire"], heading: projects["drive-by-wire"].title, summary: "When we disconnected two CAN links, the Raspberry Pi relayed messages between the other two controllers." },
+  { id: "robot", project: projects.robot, heading: "Trash Collection Robot", summary: "A camera locates the bottle. The Raspberry Pi then tells the Arduino where to drive and when to close the gripper." }
 ];
 const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
 ---
@@ -50,7 +50,8 @@ const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
                 <p class="journey-summary">{item.summary}</p>
                 <dl class="workshop-results">{item.project.card.metrics.map(metric => <div><dt class="sr-only">Project result</dt><dd>{metric.text}</dd></div>)}</dl>
                 {item.id === "drive-by-wire" && <p class="journey-artwork-caption">CAD render of the controller on the chassis</p>}
-                <JourneyEvidence project={item.project} evidenceImage={item.id === "drive-by-wire" ? driveByWireScope : undefined} />
+                {item.id === "robot" && <p class="journey-artwork-caption">CAD render of the robot and bottle</p>}
+                <JourneyEvidence project={item.project} action={item.id === "drive-by-wire" ? "See bench tests" : "Try the simulator"} evidenceImage={item.id === "drive-by-wire" ? driveByWireScope : undefined} />
               </div>
               </>}
             </section>
