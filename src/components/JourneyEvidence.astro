@@ -6,7 +6,7 @@ import ProjectCover from './ProjectCover.astro';
 interface Props { project: ProjectMeta; action: string; matcher?: boolean; evidenceImage?: ImageMetadata; }
 const { project, action, matcher = false, evidenceImage } = Astro.props;
 ---
-<a class:list={['project-card', 'journey-evidence-link', matcher && 'matcher-evidence']} href={project.route} data-cinematic-card={evidenceImage ? undefined : true} aria-label={`${action} · ${project.mapTitle}`}>
+<a class:list={['project-card', 'journey-evidence-link', matcher && 'matcher-evidence']} href={project.route} data-shutter={evidenceImage ? true : undefined} data-cinematic-card={evidenceImage ? undefined : true} aria-label={`${action} · ${project.mapTitle}`}>
   {evidenceImage ? (
     <Picture src={evidenceImage} formats={["avif", "webp"]} widths={[160, 320]} sizes="(max-width: 480px) 125px, 194px" alt="" loading="lazy" decoding="async" />
   ) : (

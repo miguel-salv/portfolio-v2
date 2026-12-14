@@ -1,5 +1,17 @@
 # Current handoff
 
+## Personal builds transition · 2026-12-14
+
+After RTOS, the existing bench scroll controller blends the paper into blush, glints the title star once during the heading rise and staggers the two builds. Phone and reduced-motion layouts stay static. Chromium checks covered reverse scroll, both themes, keyboard flip and static layouts. Astro check, 330 tests, build and verification passed.
+
+## Project navigation and photo inspection · 2026-12-14
+
+The existing 560 ms FLIP now coordinates the outgoing content, masked heading and supporting copy. [Project motion](../src/scripts/project-motion.js) uses a 480 ms diagonal shutter for next-project links and the Drive-by-Wire and RTOS entries whose source photos differ from their covers. Without native view transitions, next-project links retain the earlier 420 ms FLIP and unmatched entries navigate directly. The resume is unchanged.
+
+Back to the workshop targets the corresponding homepage chapter or build. A matching case-study cover or return thumbnail travels to the restored homepage photo in 460 ms. Offscreen or unmatched sources fall back to a brief fade. [Photo inspection](../src/scripts/photo-inspection.js) uses the same [crop geometry](../src/scripts/photo-motion.js) for a reversible 350 ms zoom. Reduced motion keeps direct navigation and native dialog behavior.
+
+Node 22.23.2, lockfile install, Astro check, 329 tests, fresh build and verification passed (11 pages, 1027 references). Local Chromium checks covered all six return destinations, desktop and phone layouts, browser Back, keyboard navigation, reduced motion, shutter and FLIP timing, Escape during and after zoom, and restored focus. Safari and live deployment remain unverified.
+
 ## Project presentation · 2026-12-14
 
 The homepage uses larger unboxed evidence photos, descriptive project links, revised summaries and a 350 ms stagger for active desktop chapters. The robot statistic refers to detections, not successful pickups. Case studies share larger captions, navigation and measurements. Surface lighting sits behind the original assets. The hero uses a tiled grain texture and a pointer highlight on metal at the opening pose. Run `node scripts/bake-matcher-highlight.mjs` after changing the assembly or landscape camera to regenerate the mask. The effect uses no runtime 3D scene.

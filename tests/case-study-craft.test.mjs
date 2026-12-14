@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { capturePhoto, flyPhoto } from '../src/scripts/photo-motion.js';
 import { mountContextSwitch } from '../src/scripts/context-switch.js';
 
 class Node extends EventTarget {
   constructor() {
     super(); this.dataset = {}; this.style = {}; this.attrs = {}; this.children = []; this.textContent = ''; this.isConnected = true;
-    const classes = new Set(); this.classList = { add: value => classes.add(value), toggle: (value,on) => on ? classes.add(value) : classes.delete(value), contains: value => classes.has(value) };
+    const classes = new Set(); this.classList = { add: value => classes.add(value), remove: value => classes.delete(value), toggle: (value,on) => on ? classes.add(value) : classes.delete(value), contains: value => classes.has(value) };
   }
   setAttribute(key,value) { this.attrs[key] = value; }
   removeAttribute(key) { delete this.attrs[key]; }
@@ -98,8 +99,8 @@ function photoHarness() {
   document.createElement=tag=>{const node=new Node();node.tag=tag;if(tag==='dialog'){node.open=false;node.showModal=()=>{node.open=true;};node.close=()=>{node.open=false;node.dispatchEvent(new Event('close'));};}return node;};
   links.forEach((link,i)=>{link.href=`/photo-${i}.jpg`;link.closest=selector=>({querySelector:()=>selector==='.photo-aperture'?{alt:`Photo ${i}`}:{textContent:`Caption ${i}`}});});
   const motion=new EventTarget(); motion.matches=false;
-  const scope={document,HTMLDialogElement:Node,AbortController,matchMedia:()=>motion};
-  const source=readFileSync(new URL('../src/scripts/photo-inspection.js',import.meta.url),'utf8').replace('export function','function');runInNewContext(source,scope);
+  const scope={document,window:new EventTarget(),capturePhoto,flyPhoto,HTMLDialogElement:Node,AbortController,matchMedia:()=>motion};
+  const source=readFileSync(new URL('../src/scripts/photo-inspection.js',import.meta.url), 'utf8').replace(/^import .*$/m, '').replace('export function','function');runInNewContext(source,scope);
   const cleanup=scope.mountPhotoInspection(); const dialog=children[0],close=dialog.children[0],figure=dialog.children[1],image=figure.children[0],status=dialog.children[2];
   return {links,dialog,close,image,status,figure,cleanup};
 }

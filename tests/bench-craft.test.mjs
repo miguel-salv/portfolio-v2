@@ -38,7 +38,7 @@ class Element extends EventTarget {
 }
 
 function setup({ phone = false } = {}) {
-  const intro = new Element(), photos = new Element(), portrait = new Element();
+  const builds = new Element(), intro = new Element(), photos = new Element(), portrait = new Element();
   intro.classList.add('workshop-section-intro');
   const nav = new Element(); nav.id = 'nav-links'; nav.selected = new Element();
   nav.rect = { top: 0, left: 700, width: 500, height: 44 };
@@ -57,7 +57,7 @@ function setup({ phone = false } = {}) {
   const document = new EventTarget();
   document.body = new Element(); document.hidden = false;
   document.querySelector = selector => ({
-    '[data-workshop-hero]': new Element(), '.projects-grid': photos,
+    '[data-workshop-hero]': new Element(), '.projects-grid': photos, '.bay-builds': builds,
     '.portrait-card': portrait, '#nav-links': nav, '[data-matcher-modes]': modes
   })[selector] || null;
   document.querySelectorAll = selector => selector.includes('workshop-section-intro')
@@ -87,7 +87,7 @@ function setup({ phone = false } = {}) {
   const flush = () => { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback()); };
   const cleanup = () => document.dispatchEvent(new Event('astro:before-preparation'));
   load();
-  return { document, window, reduced, compact, intro, photos, portrait, nav, modes, button, icon,
+  return { document, window, reduced, compact, builds, intro, photos, portrait, nav, modes, button, icon,
     animations, frames, observers, load, flush, cleanup };
 }
 
@@ -158,4 +158,26 @@ test('phone content stays seated while controls retain feedback and desktop moti
   p.compact.dispatchEvent(new Event('change')); p.flush();
   assert.ok(parseFloat(p.intro.values.get('--bench-heading-y')) > 0);
   p.cleanup();
+});
+
+test('personal builds reverse the blush, single glint and stagger from current scroll position', () => {
+  const p = setup();
+  const sample = top => {
+    p.builds.rect.top = top;
+    p.photos.rect.top = top + 220;
+    p.window.dispatchEvent(new Event('scroll'));
+    p.flush();
+    return [...p.builds.values.values(), ...p.photos.values.values()].map(parseFloat);
+  };
+  assert.deepEqual(sample(1000), [0, 0, 22, 32]);
+  const midway = sample(571);
+  assert.ok(midway[0] > 50 && midway[0] < 100);
+  assert.equal(midway[1], 1);
+  assert.ok(midway[2] < midway[3]);
+  assert.deepEqual(sample(200), [100, 0, 0, 0]);
+  assert.deepEqual(sample(571), midway);
+  p.reduced.matches = true;
+  assert.deepEqual(sample(571), [100, 0, 0, 0]);
+  p.cleanup();
+  assert.equal(p.builds.values.size + p.photos.values.size, 0);
 });

@@ -1572,3 +1572,24 @@ html:not(.chrome-ready) .nav-tools {
   }
 }
 
+
+/* The separately persisted header stays outside the page shutter. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-shutter-active] { view-transition-name: workshop-page; }
+  html[data-shutter-active]::view-transition-old(workshop-page) {
+    animation: shutter-exit 480ms ease-out both;
+    mix-blend-mode: normal;
+  }
+  html[data-shutter-active]::view-transition-new(workshop-page) {
+    animation: shutter-enter 480ms cubic-bezier(.55,0,.2,1) both;
+    mix-blend-mode: normal;
+    transform-origin: 72% 40%;
+  }
+}
+@keyframes shutter-exit {
+  to { transform: translateY(-20px); }
+}
+@keyframes shutter-enter {
+  from { clip-path: polygon(0 100%, 100% calc(100% + 21vw), 100% 100%, 0 100%); transform: scale(1.04); }
+  to { clip-path: polygon(0 -21vw, 100% 0, 100% 100%, 0 100%); transform: none; }
+}

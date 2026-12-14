@@ -1,3 +1,4 @@
+import { installProjectMotion } from "./project-motion.js";
 import { navigate } from "astro:transitions/client";
 import { installNavigationGuard } from "./navigation-guard.js";
 import { installHeaderSelection } from "./header-selection.js";
@@ -29,6 +30,7 @@ function resetProjectHandoff() {
 
 installNavigationGuard({ document, window, resetHandoff: resetProjectHandoff });
 installHeaderSelection({ document, window });
+installProjectMotion(motionQuery);
 installSectionDestinationCover({ document, window, storage: sessionStorage });
 
 function writePageScroll(y) {
@@ -461,7 +463,7 @@ window.addEventListener("pageshow", (event) => {
 
 // Deterministic image-only FLIP handoff. Source image + framed bounds survive
 // navigation through sessionStorage; a document-relative clone and shadow then
-// travel into the real hero image/frame. Back navigation remains ordinary.
+// travel into the real hero image/frame. Return trips start after scroll restoration.
 // The source clone lives in an Astro-persisted stage so it survives the
 // client-router body swap; the destination animation starts after that swap.
 const initializedProjectCards = new WeakSet();
@@ -503,6 +505,8 @@ const setupProjectCards = () => {
         }
       }
       if (prefersReducedMotion()) return;
+      // The shutter owns next-project navigation when native snapshots exist.
+      if (document.startViewTransition && card.hasAttribute("data-shutter")) return;
       // The project opens on the front photo. A turning or reversed board
       // cannot supply a matching starting rectangle for that image.
       if (card.classList.contains("is-flipped") || card.classList.contains("is-turning")) return;
@@ -598,6 +602,8 @@ const runProjectFlipDestination = () => {
     document.documentElement.classList.add("project-flip-pending");
     window.clearTimeout(window.__projectFlipAbort);
     window.__projectFlipAbort = window.setTimeout(resetProjectHandoff, 2500);
+    const interrupt = () => flight.abort();
+    const inputs = ["wheel", "touchstart", "pointerdown", "keydown"];
     const imageStart = handoff.rect;
     const frameStart = handoff.frameRect || handoff.rect;
     let clone = document.querySelector(".project-flip-clone");
@@ -757,6 +763,16 @@ const runProjectFlipDestination = () => {
       shadow.style.width = `${frameEnd.width}px`;
       shadow.style.height = `${frameEnd.height}px`;
       const timing = { duration: handoff.kind === "continuation" ? 420 : 560, easing: "linear", fill: "forwards" };
+      const heading = document.querySelector(".project-hero-intro h1");
+      if (heading && handoff.kind === "card") {
+        // Measure actual line breaks without splitting the accessible heading.
+        const lines = Math.max(1, Math.round(heading.offsetHeight / parseFloat(getComputedStyle(heading).lineHeight)));
+        const mask = Array.from({ length: lines + 1 }, (_, i) => ({
+          clipPath: `inset(-10% -5% ${i === lines ? -10 : 100 - i * 100 / lines}% -5%)`,
+          easing: "cubic-bezier(.25,.65,.35,1)"
+        }));
+        animations.push(heading.animate(mask, { delay: 150, duration: 290, fill: "backwards" }));
+      }
       const animation = wrap.animate(wrapFrames, timing);
       const imageAnimation = clone.animate(imgFrames, timing);
       const shadowAnimation = shadow.animate(shadowFrames, timing);
@@ -782,6 +798,7 @@ const runProjectFlipDestination = () => {
           window.clearTimeout(window.__projectFlipAbort);
         }
         if (activeProjectFlip === flight) activeProjectFlip = null;
+        for (const type of inputs) window.removeEventListener(type, interrupt);
         window.removeEventListener("resize", finishEarly);
         window.removeEventListener("orientationchange", finishEarly);
       };
@@ -797,6 +814,9 @@ const runProjectFlipDestination = () => {
       animation.finished.then(cleanup, cleanup);
     };
 
+    if (typeof clone.animate === "function") {
+      for (const type of inputs) window.addEventListener(type, interrupt, { passive: true, signal: flight.signal });
+    }
     const decodeClone = clone.decode?.().catch(() => undefined) || Promise.resolve();
     decodeClone.then(() => {
       requestAnimationFrame(() => requestAnimationFrame(reveal));
@@ -873,7 +893,7 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   try {
     sessionStorage.setItem("portfolio-scroll", url.hash);
-    void navigate(`${url.pathname}${url.search}`);
+    void navigate(`${url.pathname}${url.search}`, { sourceElement: link });
   } catch (_) {
     window.location.assign(`${url.pathname}${url.search}${url.hash}`);
   }

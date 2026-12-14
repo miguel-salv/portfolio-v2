@@ -33,6 +33,8 @@
   .bench-scroll-ready .workshop-section-intro h2, .bench-scroll-ready .projects-intro h2 { translate: 0 var(--bench-heading-y, 0px); }
   .bench-scroll-ready .workshop-section-intro > p, .bench-scroll-ready .projects-intro .workshop-builds-intro { translate: 0 var(--bench-copy-y, 0px); }
   .bench-scroll-ready .workshop-play-build { translate: 0 var(--bench-photo-y, 0px); }
+  .bench-scroll-ready .workshop-play-build + .workshop-play-build { translate: 0 var(--bench-keychain-y, 0px); }
+  .bench-scroll-ready .projects-grid .workshop-play-build:has(:focus-visible) { translate: none; }
   .bench-scroll-ready .portrait-card img { transform: translateY(var(--bench-portrait-y, 0px)) scale(1.04); }
   .home-story .role-details summary > svg { transition: transform 340ms var(--bench-ease); }
   .home-story .footer-links a::after, .home-story .hero-contact a::after, .bench-return::after { transition: transform 360ms var(--bench-ease); }

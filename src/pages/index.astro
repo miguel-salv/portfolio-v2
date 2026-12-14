@@ -53,7 +53,7 @@ const structuredData = {
 <WorkshopHero />
 <SelectedWork />
       <article id="project-vehicle" class="shell workshop-rtos" aria-labelledby="rtos-title" tabindex="-1">
-        <a class="workshop-rtos-link" href={projects.vehicle.route} aria-labelledby="rtos-title rtos-action">
+        <a class="workshop-rtos-link" data-shutter href={projects.vehicle.route} aria-labelledby="rtos-title rtos-action">
           <Picture src={rtosCarrierBoard} formats={["avif", "webp"]} widths={[240, 480]} sizes="(max-width: 620px) 122px, 214px" alt="STM32 carrier board for the RTOS test platform" loading="lazy" decoding="async" />
           <div>
             <h2 id="rtos-title">{projects.vehicle.title}</h2>
@@ -77,7 +77,7 @@ const structuredData = {
         </div>
         <div class="shell projects-rest">
           <div class="projects-grid">
-          <div class="workshop-play-build">
+          <div class="workshop-play-build" id="project-companion">
           <a class="project-card project-card--companion project-card--personal" href="project-companion.html" data-fx="swap" data-cinematic-card>
             <span class="cinematic-card-scan" data-cinematic-card-scan aria-hidden="true"></span>
             <ProjectCover project={projects.companion} class="card-img-default" />
@@ -85,7 +85,7 @@ const structuredData = {
             <div class="project-copy"><span class="workshop-build-meta">ESP32-S3 · 2 weeks</span><h3>Kirby Companion</h3><p>A touchscreen Kirby for the desk with Wi-Fi and I²S audio. I printed the shell and painted the feet by hand.</p><span class="workshop-card-action">Try the touchscreen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span></div>
           </a>
           </div>
-          <div class="workshop-play-build">
+          <div class="workshop-play-build" id="project-keychain">
           <button class="workshop-play-button" type="button" data-workshop-flip aria-pressed="false" hidden>Flip the board<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h17m-4-4 4 4-4 4m5 2H4m4-4-4 4 4 4" /></svg></button>
           <div class="keychain-hotspot-layer">
             <button class="keychain-switch" type="button" data-workshop-switch aria-label="Press the keychain switch to run the LED chase">

@@ -127,3 +127,15 @@ test('only a fresh continuation skips the competing document snapshot', () => {
   reduced = true; context.window.skip(event);
   assert.equal(skipped, 1);
 });
+
+test('direct input releases the destination even while the photograph is loading', async () => {
+  for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart']) {
+    const h = harness('card');
+    if (type !== 'touchstart') await h.flush();
+    h.window.dispatchEvent(new Event(type));
+    await h.flush();
+    assert.ok(h.target.revealed, type);
+    assert.equal(h.classes.size, 0);
+    assert.ok(h.animations.every(animation => animation.cancelled));
+  }
+});

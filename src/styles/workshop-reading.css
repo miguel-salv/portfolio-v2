@@ -37,7 +37,7 @@
 .project-page .writeup-section .visual--bare > figcaption { margin-top: 18px; }
 .project-page .writeup-section .visual > figcaption.sr-only { display: block; }
 .project-continuation { width: min(1160px, 100%); margin: 80px auto 30px; padding-top: 48px; border-top: 1px solid var(--rule); }
-.project-continuation-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; margin-bottom: 32px; }
+.project-continuation-heading { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-bottom: 32px; }
 .project-continuation h2 { font-family: var(--font-display); font-weight: 500; font-size: 48px; line-height: 1.1; letter-spacing: -.03em; margin: 0; }
 .project-return { display: inline-flex; gap: 12px; align-items: center; min-height: 44px; color: var(--ink); font-size: 13px; text-decoration: none; }
 .project-return svg { width: 18px; height: 18px; }
@@ -208,3 +208,23 @@ html:has(.photo-dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 900px) { .project-page .writeup-section > .context-walkthrough { scroll-margin-top: calc(var(--header-offset) + 66px); } }
 @media print { .photo-inspect, .photo-dialog, .context-controls { display: none !important; } }
+
+.project-return picture {
+  width: 64px;
+  aspect-ratio: 4 / 3;
+  flex: none;
+}
+.project-return img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-aperture:has(.is-inspecting) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .photo-dialog[open] { animation: inspection-paper 350ms ease-out both; }
+  .photo-dialog[open]::backdrop { animation: inspection-dim 350ms ease-out both; }
+  .photo-dialog[open] .photo-dialog-close { animation: inspection-dim 140ms 210ms backwards; }
+  .photo-dialog[open].is-closing { animation: inspection-clear 350ms ease-in both; }
+  .photo-dialog[open].is-closing::backdrop { animation: inspection-undim 350ms ease-in both; }
+  .photo-dialog[open].is-closing :is(.photo-dialog-close, .photo-dialog-footer) { animation: inspection-undim 120ms both; }
+}
+@keyframes inspection-paper { from { background-color: transparent; } }
+@keyframes inspection-clear { to { background-color: transparent; } }
+@keyframes inspection-dim { from { opacity: 0; } }
+@keyframes inspection-undim { to { opacity: 0; } }

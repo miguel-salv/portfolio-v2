@@ -25,12 +25,13 @@ function initBenchCraft() {
   };
 
   const sectionIntros = [...document.querySelectorAll('.workshop-section-intro, .projects-intro')];
+  const builds = document.querySelector('.bay-builds');
   const photoGroup = document.querySelector('.projects-grid');
   const portrait = document.querySelector('.portrait-card');
   const ruleRoots = [document.querySelector('.bay-career .section-head')].filter(Boolean);
   ruleRoots.forEach(node => node.classList.add('bench-rule'));
   // Observe parents that never move, so reverse scrolling cannot feed back into geometry.
-  const spatialRoots = [...new Set([...sectionIntros, ...ruleRoots, photoGroup, portrait].filter(Boolean))];
+  const spatialRoots = [...new Set([...sectionIntros, ...ruleRoots, builds, photoGroup, portrait].filter(Boolean))];
   const visible = new Set(spatialRoots);
   const selections = [];
 
@@ -79,7 +80,18 @@ function initBenchCraft() {
         root.style.setProperty('--bench-heading-y', `${((1 - seated) * 24).toFixed(2)}px`);
         root.style.setProperty('--bench-copy-y', `${((1 - seated) * 10).toFixed(2)}px`);
       }
-      if (root === photoGroup) root.style.setProperty('--bench-photo-y', `${((1 - seated) * 22).toFixed(2)}px`);
+      if (root === builds) {
+        // One reversible glint as the title settles, independent of scroll speed.
+        const wash = enabled ? clamp((height - rect.top) / (height * .64)) : 1;
+        const glint = Math.sin(Math.PI * clamp((wash - .46) / .42)) ** 2;
+        root.style.setProperty('--bench-blush', `${(100 * wash * wash * (3 - 2 * wash)).toFixed(2)}%`);
+        root.style.setProperty('--bench-glint', glint.toFixed(3));
+      }
+      if (root === photoGroup) {
+        const delayed = clamp((entry - .17) / .83);
+        root.style.setProperty('--bench-photo-y', `${((1 - seated) * 22).toFixed(2)}px`);
+        root.style.setProperty('--bench-keychain-y', `${(Math.pow(1 - delayed, 3) * 32).toFixed(2)}px`);
+      }
       if (root === portrait) {
         const travel = enabled ? (clamp((height - rect.top) / (height + rect.height)) - .5) * 20 : 0;
         root.style.setProperty('--bench-portrait-y', `${travel.toFixed(2)}px`);
@@ -150,7 +162,7 @@ function initBenchCraft() {
     document.body.classList.remove('bench-scroll-ready');
     spatialRoots.forEach(root => {
       root.classList.remove('bench-rule');
-      ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-photo-y', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
+      ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-photo-y', '--bench-keychain-y', '--bench-blush', '--bench-glint', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
     });
   };
 }

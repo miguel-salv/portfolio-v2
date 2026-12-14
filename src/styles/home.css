@@ -72,7 +72,8 @@ html[data-theme="dark"] .home-story {
     mask-image: linear-gradient(transparent, black 20% 75%, transparent);
   }
   .bay-builds {
-    background-image: radial-gradient(ellipse at 32% 36%, rgb(255 204 145 / 16%), transparent 65%);
+    --build-warmth: radial-gradient(ellipse at 32% 36%, rgb(255 204 145 / 16%), transparent 65%);
+    background-image: var(--build-warmth);
   }
 }
 
@@ -229,6 +230,21 @@ html[data-theme="dark"] .home-story {
 .bay-builds {
   padding: var(--section-y) 0;
   background-color: var(--kirby-ground);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (min-width: 761px) {
+  .bench-scroll-ready .bay-builds {
+    background-color: color-mix(in srgb, var(--paper), var(--kirby-ground) var(--bench-blush, 100%));
+    background-image:
+      linear-gradient(var(--paper), transparent var(--section-y)),
+      var(--build-warmth, none);
+  }
+  .bench-scroll-ready .kirby-star .kirby-star-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    scale: calc(1 + .18 * var(--bench-glint, 0));
+    opacity: calc(.35 + .65 * var(--bench-glint, 0));
+    transition: none;
+  }
 }
 .bay-builds :is(.section-title, .workshop-build-meta, .workshop-card-action) { color: var(--kirby-ink); }
 .home-story .kirby-star { display: inline-block; width: .9em; height: .76em; vertical-align: .06em; overflow: visible; }
@@ -952,3 +968,5 @@ html[data-workshop-hidden] .project-card--keychain .fx-frame { animation-play-st
     flex: 0 0 24px;
   }
 }
+
+#project-companion, #project-keychain { scroll-margin-top: calc(var(--header-offset) + 24px); }
