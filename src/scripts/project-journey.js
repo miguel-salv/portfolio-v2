@@ -104,6 +104,7 @@ function createHeroMatcherHandoff({ root, track, stage, signal, requestPaint }) 
     const pose = heroMatcherPose(from, to, progress);
     if (model.parentNode !== layer) layer.append(model);
     layer.style.transform = `translate3d(${pose.left.toFixed(3)}px,${pose.top.toFixed(3)}px,0) scale(${(pose.width / 1920).toFixed(6)})`;
+    layer.style.setProperty('--shadow-opacity', String(1 - clamp(progress * 2)));
     layer.style.willChange = 'transform';
     layer.hidden = false;
     hero.classList.add('is-handoff-source');

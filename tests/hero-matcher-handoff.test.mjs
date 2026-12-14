@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../src/scripts/project-journey.js', import.
 const code = source.slice(source.indexOf('function containedMatcherRect'), source.indexOf('function journeyFilmExtension'));
 class Node extends EventTarget {
   children = []; dataset = {}; complete = true; naturalWidth = 1920;
-  style = { removeProperty(name) { delete this[name]; } }; hidden = false;
+  style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } }; hidden = false;
   tokens = new Set();
   classList = { add: n => this.tokens.add(n), remove: n => this.tokens.delete(n), contains: n => this.tokens.has(n) };
   get parentNode() { return this.parent; }
@@ -61,7 +61,9 @@ test('forward, reverse and fast scrolling use the current coordinate without que
   const h = setup();
   h.handoff.paint(); assert.equal(h.layer.hidden, false);
   assert.equal(h.layer.children[0], h.target);
+  assert.equal(h.layer.style['--shadow-opacity'], '1');
   h.window.scrollY = 470; h.handoff.paint();
+  assert.ok(Number(h.layer.style['--shadow-opacity']) < .01);
   const halfway = h.layer.style.transform;
   assert.equal(h.layer.hidden, false);
   assert.equal(h.hero.tokens.has('is-handoff-source'), true);

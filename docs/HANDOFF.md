@@ -1,5 +1,11 @@
 # Current handoff
 
+## Homepage composition · 2026-12-14
+
+[WorkshopHero](../src/components/WorkshopHero.astro) restores the single-line headline above 760 px and removes the Explore the matcher link. Phones retain a two-line title and live exhibit. [Home styles](../src/styles/home.css) keep directional light and an [SVG contact shadow](../src/assets/matcher-shadow.svg) aligned to the landscape render. The shadow fades with scroll progress. The power-on sequence remains in place.
+
+Lockfile install, Astro check, all 326 tests, build and verification passed for 11 pages and 963 references. Local Chromium checks covered widths from 320 to 1920 px, dark mode, reduced motion and no JavaScript. Deployment and the Drive-by-Wire visitor check remain pending.
+
 ## Homepage power-on · 2026-12-14
 
 [WorkshopHero](../src/components/WorkshopHero.astro) reads the existing per-tab greeting flag before paint. [Home styles](../src/styles/home.css) bring the matcher into focus, sweep a masked highlight across it, reveal the heading in two parts and wake the display over 900 ms. Desktop keeps the still visible during startup. Phones use the first exhibit directly. Scroll, pointer or keyboard input ends the sequence immediately.

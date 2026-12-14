@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-108 -81 1296 972">
+  <!-- Footprint in the 1080 × 810 opening camera, with 10% bleed for the penumbra. -->
+  <defs>
+    <filter id="ambient" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="contact"><feGaussianBlur stdDeviation="8"/></filter>
+    <path id="base" d="M140 472 452 271 1043 473 790 674 712 650 663 702 558 665 519 692 273 606 216 544 138 516Z"/>
+  </defs>
+  <g fill="#170f08">
+    <use href="#base" transform="translate(20 18)" opacity=".27" filter="url(#ambient)"/>
+    <use href="#base" transform="translate(3 4)" opacity=".44" filter="url(#contact)"/>
+  </g>
+</svg>
