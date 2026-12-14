@@ -1,5 +1,11 @@
 # Current handoff
 
+## Homepage power-on · 2026-12-14
+
+[WorkshopHero](../src/components/WorkshopHero.astro) reads the existing per-tab greeting flag before paint. [Home styles](../src/styles/home.css) bring the matcher into focus, sweep a masked highlight across it, reveal the heading in two parts and wake the display over 900 ms. Desktop keeps the still visible during startup. Phones use the first exhibit directly. Scroll, pointer or keyboard input ends the sequence immediately.
+
+Astro reported zero diagnostics, all 326 tests passed and the fresh build verified 11 pages and 964 local references. Checked Chromium from 320 to 1440 px, including reloads, scroll, direct section entry, reduced motion and disabled JavaScript. Use a fresh tab without an opener to replay. Live deployment and the Drive-by-Wire visitor check below remain pending.
+
 ## Updated catalogue media · 2026-11-24
 
 The Drive-by-Wire and collection robot videos and posters are installed in `public/assets/stories/moments/catalogue/` from the reviewed 32-sample frame sequences. Drive-by-Wire uses 84 frames at 24 fps. The robot uses 62 frames at 30 fps in both landscape and portrait. The original phone crop fits the robot throughout the updated clip. The encoded WebM and Safari MOV files retain transparency and a keyframe on every frame for seeking. The updated Drive-by-Wire render manifest records the matching archived controller hash.

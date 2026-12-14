@@ -2,6 +2,33 @@
 import MatcherScreen from "./MatcherScreen.astro";
 ---
 <section class="workshop-hero" id="top" aria-labelledby="workshop-title" data-workshop-hero>
+  <script is:inline data-astro-rerun>
+    (() => {
+      const hero = document.querySelector("[data-workshop-hero]");
+      if (!hero || location.hash || window.scrollY || document.hidden ||
+          document.documentElement.classList.contains("hash-pending") ||
+          !matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) return;
+      // Read before first paint. Workshop owns the session flag and returning greeting.
+      try {
+        if (sessionStorage.getItem("portfolio-home-seen")) return;
+      } catch { return; }
+
+      hero.dataset.powerOn = "";
+      const controller = new AbortController();
+      const finish = () => {
+        delete hero.dataset.powerOn;
+        controller.abort();
+      };
+      const { signal } = controller;
+      window.addEventListener("scroll", finish, { signal, passive: true });
+      window.addEventListener("pointerdown", finish, { signal, passive: true });
+      window.addEventListener("keydown", finish, { signal });
+      window.addEventListener("pagehide", finish, { signal });
+      document.addEventListener("astro:before-swap", finish, { signal });
+      const timeout = setTimeout(finish, 950);
+      signal.addEventListener("abort", () => clearTimeout(timeout));
+    })();
+  </script>
   <div class="workshop-room" role="img" aria-label="A studio portrait of Miguel’s impedance matcher: machined aluminum, brass shafts, air capacitor plates and a blue controller enclosure.">
     <picture class="workshop-scene workshop-scene--still" aria-hidden="true">
       <source media="(max-width: 760px)" srcset="/assets/matcher/film/portrait-machine.webp" />
@@ -10,7 +37,7 @@ import MatcherScreen from "./MatcherScreen.astro";
     <MatcherScreen />
   </div>
   <div class="workshop-hero-copy">
-    <h1 id="workshop-title">Hardware <span>&amp; firmware.</span></h1>
+    <h1 id="workshop-title"><span>Hardware</span> <span>&amp; firmware.</span></h1>
     <div class="workshop-hero-intro">
       <p>I'm Miguel, an electrical &amp; computer engineer at Carnegie Mellon.</p>
       <noscript><a class="workshop-link" href="#project-matcher">Explore the matcher</a></noscript>

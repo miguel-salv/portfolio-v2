@@ -53,7 +53,7 @@ html[data-theme="dark"] .home-story {
 }
 .workshop-hero-copy { display: contents; }
 .workshop-hero h1 { position: absolute; top: 56px; left: 52px; right: 52px; font-family: var(--font-display); font-size: clamp(76px, 7.2vw, 96px); line-height: .98; letter-spacing: -.04em; margin: 0; text-wrap: nowrap; }
-.workshop-hero h1 span { color: var(--brand); }
+.workshop-hero h1 span:last-child { color: var(--brand); }
 .workshop-hero .workshop-link { color: var(--brand); }
 .workshop-hero-intro { position: absolute; left: 52px; bottom: 124px; width: 27%; max-width: 34ch; }
 .workshop-hero-intro p { font-size: 17px; line-height: 1.65; margin: 0 0 18px; }
@@ -337,7 +337,6 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .workshop-link svg, .workshop-card-action svg, .journey-evidence-action svg { transition: transform 250ms cubic-bezier(.16,1,.3,1); }
   .workshop-link:hover svg, .project-card--personal:hover .workshop-card-action svg { transform: translateX(5px); }
   .mail-plane-link:is(:hover, :focus-visible) .mail-plane-fold { animation: mail-plane-lift 480ms cubic-bezier(.2, .7, .25, 1); }
-  .workshop-screen-preview { animation: matcher-screen-wake 420ms ease-out 240ms both; }
   .kirby-star-spark { transition: opacity 160ms ease-out; }
   .journey-evidence-link:is(:hover, :focus-visible) .journey-evidence-action svg { transform: translate(3px,-3px); }
   .journey-evidence-link img { transition: transform 450ms cubic-bezier(.16,1,.3,1); }
@@ -349,6 +348,54 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .project-card--keychain .fx-frame:nth-of-type(4) { animation-delay: .2s; }
   .project-card--keychain .fx-frame:nth-of-type(5) { animation-delay: .3s; }
   .project-card--keychain .fx-frame:nth-of-type(6) { animation-delay: .4s; }
+}
+/* The opening still stays visible while the shared scroll surface prepares. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-power-on] h1 span {
+    display: inline-block;
+    animation: workshop-title-rise 290ms cubic-bezier(.2,.7,.25,1) 400ms backwards;
+  }
+  [data-power-on] h1 span:last-child { animation-delay: 460ms; }
+  [data-power-on].is-handoff-source :is(.workshop-scene, .workshop-screen-preview) { visibility: visible; }
+  .home-story:has([data-power-on]) .hero-matcher-handoff { visibility: hidden; }
+
+  @media (min-width: 761px) {
+    [data-power-on] .workshop-room {
+      --opening-mask: url("/assets/matcher/film/landscape-machine.webp");
+      --opening-focus: matcher-focus;
+    }
+  }
+  @media (max-width: 760px) {
+    [data-power-on] ~ .workshop-work #project-matcher .matcher-model {
+      --opening-mask: url("/assets/matcher/film/portrait-machine.webp");
+      --opening-focus: matcher-focus;
+    }
+  }
+  [data-power-on] .workshop-room,
+  [data-power-on] ~ .workshop-work #project-matcher .matcher-model {
+    animation: var(--opening-focus, none) 550ms ease-in-out;
+    & > .workshop-screen-preview { animation: matcher-screen-wake 250ms ease-out 650ms backwards; }
+    @supports (mask-image: url("")) {
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        mask: var(--opening-mask, linear-gradient(transparent, transparent)) center / contain no-repeat;
+        background: linear-gradient(110deg, transparent 40%, rgb(255 249 224 / 32%) 50%, transparent 60%) 0 0 / 300% 100%;
+        animation: matcher-glint 370ms ease-in-out 210ms both;
+      }
+    }
+  }
+}
+@keyframes matcher-focus {
+  from { filter: blur(5px) brightness(.82); }
+  to { filter: blur(0) brightness(1); }
+}
+@keyframes matcher-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes workshop-title-rise {
+  from { clip-path: inset(0 0 100%); transform: translateY(.18em); }
+  to { clip-path: inset(-10%); transform: none; }
 }
 @keyframes matcher-screen-wake { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mail-plane-lift {
