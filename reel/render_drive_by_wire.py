@@ -1,7 +1,9 @@
 """Render the drive-by-wire catalogue film from the Lab 4 CAD exports.
 
-Run Blender in background mode with this script, then pass the archived
-chassis-data directory and a frame output directory after `--`.
+Run Blender in background mode with this script, then pass the CAD source and
+a frame output directory after `--`. The source is either the assembled
+drive-by-wire-cad.glb (chassis, printed body, controller and Pi in one scene)
+or the archived chassis-data directory of mesh caches and controller.glb.
 """
 
 import argparse
@@ -19,6 +21,10 @@ from mathutils import Matrix, Vector
 FPS = 24
 FRAME_COUNT = 84
 WIDTH, HEIGHT = 1440, 1080
+# The printed body and rear wing make the assembly taller than the bare
+# chassis. Measured from the projected bounds at the opening and end poses:
+# view centre (x, y in 0..1) and the zoom-out factor the end pose needs.
+ASSEMBLY_FRAMING = {"start": (.546, .585), "end": (.59, .585), "zoom": .27}
 
 
 def material(name, color, metallic=0.0, roughness=0.55):
@@ -41,8 +47,8 @@ def ease(value):
     return value * value * (3 - 2 * value)
 
 
-def load_chassis(source):
-    materials = [
+def chassis_materials():
+    return [
         material("Satin black sheet metal", (.026, .026, .026), roughness=.43),
         material("Black fasteners", (.045, .045, .045), .6),
         material("Motor and hub housings", (.055, .055, .055), .5, .48),
@@ -57,6 +63,10 @@ def load_chassis(source):
         material("Red wheel hubs", (.42, .035, .025), .5),
         material("Encoder boards", (.58, .62, .65), .2),
     ]
+
+
+def load_chassis(source):
+    materials = chassis_materials()
     objects = {}
     index = json.loads((source / "chassis-mesh-index.json").read_text())
     for item in index["objects"]:
@@ -78,8 +88,8 @@ def load_chassis(source):
     return objects
 
 
-def finish_pi(controller):
-    """Translate the archived Pi STEP colors into part-specific Cycles finishes."""
+def pi_materials():
+    """Build the part-specific Cycles finishes for the Raspberry Pi."""
     soldermask = material("Pi green solder mask", (.018, .115, .058), 0, .48)
     mask_shader = soldermask.node_tree.nodes["Principled BSDF"]
     mask_shader.inputs["Specular IOR Level"].default_value = .42
@@ -133,6 +143,12 @@ def finish_pi(controller):
     }
     led = material("Pi Ethernet indicator lens", (.045, .25, .039), 0, .40)
     amber = material("Pi amber Ethernet indicator lens", (.38, .25, .027), 0, .40)
+    return soldermask, steel, chip_lid, tin, finishes, led, amber
+
+
+def finish_pi(controller):
+    """Translate the archived Pi STEP colors into part-specific Cycles finishes."""
+    soldermask, steel, chip_lid, tin, finishes, led, amber = pi_materials()
     receivers = []
     for obj in controller:
         if obj.type != "MESH" or ", RPi4ModelB" not in obj.data.name:
@@ -178,14 +194,69 @@ def light_pi_metal(receivers):
     light.light_linking.receiver_collection = collection
 
 
+def controller_materials():
+    return (
+        material("Black soldermask", (.009, .011, .014), .10, .52),
+        material("White silkscreen", (.85, .87, .84), 0, .65),
+        material("ENIG pads", (.55, .34, .07), .75, .28),
+        material("Illustrated brass standoffs", (.44, .32, .16), .25, .52),
+        material("Nylon Pi supports", (.36, .34, .29), 0, .62),
+    )
+
+
+def load_assembly(path):
+    """Import the assembled CAD GLB and restore the script's Cycles finishes.
+
+    The GLB was exported from this scene, so its material names match the ones
+    built here. glTF drops the procedural detail (edge bevel, roughness noise,
+    light linking), so each imported material is swapped for the script's
+    version by name. Materials with no counterpart, such as the printed body
+    shell, keep their imported glTF settings.
+    """
+    library = {}
+    for item in chassis_materials():
+        library[item.name] = item
+    for item in controller_materials():
+        library[item.name] = item
+    _, steel, chip_lid, _, finishes, led, amber = pi_materials()
+    for item in (steel, chip_lid, led, amber, *finishes.values()):
+        library[item.name] = item
+    for item in bpy.data.materials:
+        if item.name.startswith("Pi "):
+            library[item.name] = item
+
+    previous = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    imported = set(bpy.data.objects) - previous
+    # The export wraps the scene in a scaled, turned display root. Clearing
+    # it puts every part back in the chassis coordinates, in metres.
+    root = next(obj for obj in imported if obj.parent is None and obj.children)
+    root.matrix_world = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+
+    receivers = []
+    for obj in imported:
+        if obj.type != "MESH":
+            continue
+        for slot in obj.material_slots:
+            if not slot.material:
+                continue
+            name = slot.material.name
+            base = name.rsplit(".", 1)[0] if name.rsplit(".", 1)[-1].isdigit() else name
+            if base in library and library[base] is not slot.material:
+                slot.material = library[base]
+            if slot.material in (steel, chip_lid) and obj not in receivers:
+                receivers.append(obj)
+    light_pi_metal(receivers)
+    return {obj.name: obj for obj in imported}
+
+
 def load_controller(source):
     previous = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(source / "controller.glb"))
     controller = set(bpy.data.objects) - previous
     bpy.context.view_layer.update()
-    mask = material("Black soldermask", (.009, .011, .014), .10, .52)
-    silk = material("White silkscreen", (.85, .87, .84), 0, .65)
-    pads = material("ENIG pads", (.55, .34, .07), .75, .28)
+    mask, silk, pads, brass, nylon = controller_materials()
     body = next(obj for obj in controller if obj.type == "MESH" and obj.data.name == "controller_PCB")
     board_z = min((body.matrix_world @ Vector(vertex)).z for vertex in body.bound_box)
     # Preserve the transform from the archived mounted-fit render.
@@ -201,8 +272,6 @@ def load_controller(source):
         if surface:
             obj.data.materials.clear()
             obj.data.materials.append(surface)
-    brass = material("Illustrated brass standoffs", (.44, .32, .16), .25, .52)
-    nylon = material("Nylon Pi supports", (.36, .34, .29), 0, .62)
     for obj in controller:
         if obj.type == "MESH" and "polyamide" in obj.data.name.lower():
             obj.data.materials.clear()
@@ -213,6 +282,32 @@ def load_controller(source):
         bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=.0028, depth=.010, location=(x, y, .086117693))
         bpy.context.object.data.materials.append(brass)
     light_pi_metal(finish_pi(controller))
+
+
+def assembly_steering_pivots(objects):
+    # The assembly groups each wheel. Turn the front groups and their stub
+    # axle hardware about the same kingpins as the mesh-cache render.
+    groups = [
+        ((-.0528, -.08838, .0418), ["Wheel front right", "ChassisCAD_0", "ChassisCAD_122",
+                                    "ChassisCAD_128", "ChassisCAD_129", "ChassisCAD_130"]),
+        ((.0577, -.08838, .0418), ["Wheel front left", "ChassisCAD_15", "ChassisCAD_121",
+                                   "ChassisCAD_125", "ChassisCAD_126", "ChassisCAD_127"]),
+    ]
+    pivots = []
+    for location, names in groups:
+        pivot = bpy.data.objects.new("Front steering pivot", None)
+        bpy.context.collection.objects.link(pivot)
+        pivot.location = location
+        bpy.context.view_layer.update()
+        for name in names:
+            obj = objects.get(name)
+            if obj is None:
+                continue
+            world = obj.matrix_world.copy()
+            obj.parent = pivot
+            obj.matrix_world = world
+        pivots.append(pivot)
+    return pivots
 
 
 def steering_pivots(chassis):
@@ -242,14 +337,19 @@ def setup_scene(samples):
     scene.cycles.adaptive_threshold = .025
     try:
         preferences = bpy.context.preferences.addons["cycles"].preferences
-        preferences.compute_device_type = "METAL"
-        preferences.get_devices()
-        devices = [device for device in preferences.devices if device.type == "METAL"]
-        for device in preferences.devices:
-            device.use = device in devices
-        if devices:
-            scene.cycles.device = "GPU"
-    except (RuntimeError, TypeError):
+        for backend in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
+            try:
+                preferences.compute_device_type = backend
+            except TypeError:
+                continue
+            preferences.get_devices()
+            devices = [device for device in preferences.devices if device.type == backend]
+            if devices:
+                for device in preferences.devices:
+                    device.use = device in devices
+                scene.cycles.device = "GPU"
+                break
+    except (KeyError, RuntimeError, TypeError):
         pass
     scene.cycles.max_bounces = 5
     scene.render.use_persistent_data = True
@@ -291,12 +391,21 @@ def setup_scene(samples):
     return scene, camera
 
 
-def pose(camera, pivots, progress):
+def pose(camera, pivots, progress, framing=None):
     rise = ease((progress - .32) / .66)
     drift = ease(progress)
     camera.location = (.30 + .055 * drift, -.48 + .11 * drift, .23 + .30 * rise)
     aim(camera, (.002, -.015 - .010 * rise, .060 + .010 * rise))
     camera.data.ortho_scale = .384 + .014 * rise
+    if framing:
+        # Keep the authored move and recentre it with lens shift, which is a
+        # fraction of the frame width.
+        factor = 1 + framing["zoom"] * rise
+        (x0, y0), (x1, y1) = framing["start"], framing["end"]
+        centre_x, centre_y = x0 + (x1 - x0) * rise, y0 + (y1 - y0) * rise
+        camera.data.ortho_scale *= factor
+        camera.data.shift_x = (centre_x - .5) / factor
+        camera.data.shift_y = (centre_y - .5) * HEIGHT / WIDTH / factor
     sweep = ease(progress / .32) * (1 - ease((progress - .40) / .34))
     for pivot, degrees in zip(pivots, (17, 21)):
         pivot.rotation_euler.z = math.radians(degrees * sweep)
@@ -304,7 +413,8 @@ def pose(camera, pivots, progress):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("chassis_data", type=Path)
+    parser.add_argument("source", type=Path,
+                        help="drive-by-wire-cad.glb, or the archived chassis-data directory")
     parser.add_argument("output", type=Path)
     parser.add_argument("--samples", type=int, default=32)
     mode = parser.add_mutually_exclusive_group()
@@ -315,22 +425,29 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    chassis = load_chassis(args.chassis_data)
-    load_controller(args.chassis_data)
-    pivots = steering_pivots(chassis)
+    if args.source.suffix.lower() == ".glb":
+        model = args.source
+        framing = ASSEMBLY_FRAMING
+        pivots = assembly_steering_pivots(load_assembly(model))
+    else:
+        model = args.source / "controller.glb"
+        framing = None
+        chassis = load_chassis(args.source)
+        load_controller(args.source)
+        pivots = steering_pivots(chassis)
     scene, camera = setup_scene(args.samples)
     if args.prepare_only:
-        pose(camera, pivots, 1)
+        pose(camera, pivots, 1, framing)
         scene.render.filepath = str(args.output / "drive-by-wire-preview.png")
         bpy.ops.wm.save_as_mainfile(filepath=str(args.output / "drive-by-wire.blend"))
         return
     frames = [1, 35, FRAME_COUNT] if args.sample else range(1, FRAME_COUNT + 1)
     for number in frames:
-        pose(camera, pivots, (number - 1) / (FRAME_COUNT - 1))
+        pose(camera, pivots, (number - 1) / (FRAME_COUNT - 1), framing)
         scene.render.filepath = str(args.output / f"frame-{number:04d}.png")
         bpy.ops.render.render(write_still=True)
-    with (args.chassis_data / "controller.glb").open("rb") as mesh:
-        print("Controller mesh SHA-256:", hashlib.file_digest(mesh, "sha256").hexdigest())
+    with model.open("rb") as mesh:
+        print(f"{model.name} SHA-256:", hashlib.file_digest(mesh, "sha256").hexdigest())
 
 
 if __name__ == "__main__":

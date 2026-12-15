@@ -1,5 +1,11 @@
 # Current handoff
 
+## Drive-by-Wire assembled CAD film · 2026-12-14
+
+The Drive-by-Wire film and poster now render from the assembled `drive-by-wire-cad.glb` (SHA-256 `af1210d8…b070`), which adds the printed body shell, grille and rear wing to the chassis, controller and Pi. The GLB is not in the repo; it was rendered from `~/Downloads`. [The render script](../reel/render_drive_by_wire.py) accepts either the GLB or the older chassis-data directory. In GLB mode it clears the export's display root, swaps each imported material for the script's Cycles version by name, turns the front wheel groups about the original kingpins, and widens the camera framing with lens shift so the wing stays in frame. GPU selection now tries Metal, OptiX, CUDA, HIP and oneAPI.
+
+Rendered on Windows with Blender 5.3.1 (portable, `C:\Users\alpac\tools`) at 32 samples. The webm uses VP9 with alpha. The Safari `.mov` previously came from macOS `hevc_videotoolbox`; this one uses `libx265` with an alpha layer from the BtbN ffmpeg build, because the winget Gyan build lacks x265 alpha support. Decoded alpha matches the source frames in both files. **Pending:** check the `.mov` in Safari and on an iPhone. If the alpha drops to black there, re-encode on a Mac with the `hevc_videotoolbox` command in [render_catalogue_loops.py](../reel/render_catalogue_loops.py) at 24 fps.
+
 ## Homepage personality refresh · 2026-12-14
 
 The homepage uses smooth backgrounds, a stronger controller blue in the opening headline, brighter Kirby pink, and yellow text selection. The About section ties the engineering work to the gifts. On wide screens, the Build18 collection robot fades in once scrolling begins and rolls along the header’s bottom border. Transforms move the robot and bottle without changing their layout positions. Robot travel is capped per frame, and its wheels rotate with the distance covered. It waits at the bottle until the visible 3D clip reaches its closed-gripper frame, then carries the bottle. Reversing the visible clip sets it down. Skipping the clip or seeing only the poster leaves the bottle on the ground. The desktop matcher’s opening screen toggles a pixel smile with pointer or keyboard input. Reduced motion parks the robot and skips the fade, and phones keep the standard header and live matcher exhibit.
