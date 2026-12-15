@@ -58,6 +58,150 @@ function setupMatcherLight(hero, signal) {
   signal.addEventListener("abort", clear);
 }
 
+function setupHomepageDetails(hero, signal) {
+  const greeting = hero.querySelector("[data-matcher-greeting]");
+  const robot = document.querySelector("[data-header-robot]");
+  const desktop = matchMedia("(min-width: 1101px) and (forced-colors: none)");
+  const scrolling = document.scrollingElement;
+  const journey = document.querySelector("[data-continuous-journey]");
+  const track = journey?.querySelector("[data-journey-track]");
+  const stage = track?.querySelector(".project-journey-stage");
+  const robotFigure = journey?.querySelector("#project-robot .project-journey-still");
+  const pickupProgress = .68;
+  const trackClearance = 88;
+  const wheelRadius = 8;
+  let frame = 0;
+  let displayedProgress;
+  let previousFrame;
+  let robotFrame = 0;
+  let holdingBottle = false;
+  let bottleWasHeld = false;
+  let bottleProgress;
+  let bottleOffset = 0;
+  let route;
+
+  greeting.hidden = false;
+  greeting.addEventListener("click", () => {
+    const smiling = greeting.getAttribute("aria-pressed") === "true";
+    greeting.setAttribute("aria-pressed", String(!smiling));
+  }, { signal });
+
+  document.addEventListener("portfolio:robot-frame", ({ detail: { frame: displayedFrame } }) => {
+    if (!desktop.matches || reduced.matches) return;
+    robotFrame = displayedFrame;
+    // render_story_world.py seats the robot at frame 48 and closes its gripper at 62.
+    holdingBottle = robotFrame >= 62;
+    queuePaint();
+  }, { signal });
+
+  function measureRoute(scrollY) {
+    const distance = scrolling.scrollHeight - scrolling.clientHeight;
+    const travelWidth = Math.max(0, robot.getBoundingClientRect().width - trackClearance);
+    const viewport = window.innerHeight;
+    if (!stage || !robotFigure) return { distance, travelWidth, viewport, start: distance, end: distance };
+    let start, end;
+    if (journey.classList.contains("is-static")) {
+      const figure = robotFigure.getBoundingClientRect();
+      start = scrollY + figure.top - viewport * .75;
+      end = start + Math.min(figure.height, viewport * .7) + viewport * .15;
+    } else {
+      const pin = parseFloat(getComputedStyle(stage).top) || 0;
+      const travel = Math.max(1, track.offsetHeight - stage.offsetHeight);
+      end = scrollY + track.getBoundingClientRect().bottom - stage.offsetHeight - pin;
+      start = end - travel / 3;
+    }
+    return { start, end, viewport, distance, travelWidth };
+  }
+
+  function routeTarget(scrollY) {
+    const { start, end, viewport, distance } = route;
+    if (reduced.matches || distance <= 0) return 0;
+    // An anchor jump can bypass the reverse frames entirely.
+    if (scrollY < start - viewport * .25) {
+      holdingBottle = false;
+      robotFrame = 0;
+    }
+    const approach = Math.max(1, start + .65 * (end - start));
+    if (!holdingBottle) {
+      const arrived = robotFrame >= 48 && scrollY >= start;
+      return pickupProgress * (arrived ? 1 : Math.max(0, Math.min(1, scrollY / approach)));
+    }
+    const exitProgress = Math.max(0, Math.min(1, (scrollY - end) / Math.max(1, distance - end - 2)));
+    return pickupProgress + (1 - pickupProgress) * exitProgress;
+  }
+
+  function paint(now) {
+    frame = 0;
+    hero.toggleAttribute("data-greeting-available", window.scrollY <= 3);
+    if (!robot || !scrolling) return;
+    robot.hidden = !desktop.matches;
+    if (robot.hidden || document.hidden) {
+      displayedProgress = undefined;
+      bottleProgress = undefined;
+      bottleOffset = 0;
+      previousFrame = undefined;
+      return;
+    }
+    route ??= measureRoute(window.scrollY);
+    const target = routeTarget(window.scrollY);
+    const elapsed = Math.min(now - (previousFrame ?? now - 16), 32);
+    // A slow frame in the 3D decoder should not make the header jump farther.
+    const frameLimit = 9 / Math.max(1, route.travelWidth);
+    const remaining = target - (displayedProgress ?? target);
+    if (reduced.matches || Math.abs(remaining) < .0005) {
+      displayedProgress = target;
+    } else {
+      // Chapter pacing and anchor jumps can move the scroll position in large steps.
+      const step = Math.min(Math.abs(remaining) * (1 - Math.exp(-elapsed / 68)), elapsed / 500, frameLimit);
+      displayedProgress += Math.sign(remaining) * step;
+      queuePaint();
+    }
+    const collected = holdingBottle && !reduced.matches;
+    const bottleTarget = collected ? displayedProgress : pickupProgress;
+    if (collected !== bottleWasHeld) {
+      // Preserve the bottle’s screen position when the gripper changes state mid-scroll.
+      bottleOffset = (bottleProgress ?? bottleTarget) - bottleTarget;
+      bottleWasHeld = collected;
+    }
+    const bottleStep = Math.min(Math.abs(bottleOffset) * (1 - Math.exp(-elapsed / 55)), frameLimit);
+    bottleOffset -= Math.sign(bottleOffset) * bottleStep;
+    if (Math.abs(bottleOffset) > .0005) queuePaint();
+    else bottleOffset = 0;
+    bottleProgress = bottleTarget + bottleOffset;
+    previousFrame = frame ? now : undefined;
+    // Match the artwork’s tire radius. Distance determines the angle in either direction.
+    const position = displayedProgress * route.travelWidth;
+    const wheelAngle = position / wheelRadius;
+    robot.style.setProperty("--robot-x", `${position.toFixed(2)}px`);
+    robot.style.setProperty("--bottle-x", `${(bottleProgress * route.travelWidth).toFixed(2)}px`);
+    robot.style.setProperty("--robot-wheel-angle", `${wheelAngle.toFixed(3)}rad`);
+    robot.toggleAttribute("data-collected", collected);
+  }
+  function queuePaint() {
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
+  window.addEventListener("scroll", queuePaint, { signal, passive: true });
+  function invalidateRoute() {
+    route = undefined;
+    queuePaint();
+  }
+  window.addEventListener("resize", invalidateRoute, { signal });
+  window.addEventListener("pageshow", invalidateRoute, { signal });
+  document.addEventListener("visibilitychange", invalidateRoute, { signal });
+  desktop.addEventListener("change", invalidateRoute, { signal });
+  reduced.addEventListener("change", invalidateRoute, { signal });
+  const observer = new ResizeObserver(invalidateRoute);
+  observer.observe(document.body);
+  if (track) observer.observe(track);
+  if (robot) observer.observe(robot);
+  signal.addEventListener("abort", () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    if (robot) robot.hidden = true;
+  });
+  paint(performance.now());
+}
+
 function initWorkshop() {
   cleanup();
   const hero = document.querySelector("[data-workshop-hero]");
@@ -66,6 +210,7 @@ function initWorkshop() {
   const { signal } = controller;
   let chaseTimer = 0;
   setupMatcherLight(hero, signal);
+  setupHomepageDetails(hero, signal);
 
   // Astro can reinitialize the same page after an anchor jump or cancelled swap.
   if (!hero.dataset.greeting) {

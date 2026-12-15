@@ -367,9 +367,20 @@ function initJourney() {
     const phase=phases.find(phase=>phase.loop===video);
     const id=phase?.id||video.dataset.filmId||video.closest('[data-journey-film]')?.dataset.journeyFilm;
     const playbackRate=id==='vehicle'||id==='robot'||id==='drive-by-wire'?1.5:0;
+    let robotFrame = -1;
     mechanismScrubbers.set(video,createMechanismScrubber(video,{signal,playbackRate,onFrame:()=>{
       if(phase)phase.still?.classList.add('has-loop');
       else video.closest('[data-journey-film]')?.classList.add('has-video');
+      if (id === 'robot') {
+        const frame = Math.round(video.currentTime * 30) + 1;
+        if (frame !== robotFrame) {
+          const rect = video.getBoundingClientRect();
+          if (rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+            robotFrame = frame;
+            document.dispatchEvent(new CustomEvent('portfolio:robot-frame', { detail: { frame } }));
+          }
+        }
+      }
       const complete=Boolean(mechanismScrubbers.get(video)?.complete),wasComplete=mechanismCompleted.has(video);
       if(complete){
         mechanismCompleted.add(video);
@@ -543,6 +554,8 @@ function initJourney() {
     return chapterFinished(phases[index]?.id);
   }});
   let scrollGoal=null,skipPacing=Boolean(window.__portfolioExplicitHash||window.__portfolioScrollY||window.__portfolioRestoringScroll||location.hash),correctingScroll=false,correctedY=null,observedY=window.scrollY;
+  let pacedFrameTime;
+  let pacedSpeed = 0;
   function scrollRange(){
     const pin=parseFloat(getComputedStyle(track.stage).top)||0;
     const start=track.node.getBoundingClientRect().top+window.scrollY-pin;
@@ -571,7 +584,7 @@ function initJourney() {
     correctedY=window.scrollY;observedY=window.scrollY;
     correctingScroll=false;
   }
-  function cancelPacing(){scrollGoal=null;skipPacing=true;correctedY=null;}
+  function cancelPacing(){scrollGoal=null;skipPacing=true;correctedY=null;pacedFrameTime=undefined;}
   function paceWheel(event){
     if(!continuous||documentFlow||event.defaultPrevented||event.ctrlKey||!Number.isFinite(event.deltaY)||!event.deltaY)return;
     skipPacing=false;
@@ -581,6 +594,11 @@ function initJourney() {
     const accepted=pacedTarget(y);
     if(Math.abs(y-accepted)>.001||pending){
       event.preventDefault();
+      if (direction > 0) {
+        queueScroll(y, window.scrollY);
+        sync();
+        return;
+      }
       if(Math.abs(y-accepted)>.001)queueScroll(y,accepted);
       else scrollGoal=null;
       movePage(accepted);sync();
@@ -595,16 +613,39 @@ function initJourney() {
     correctedY=null;
     const y=window.scrollY,accepted=pacedTarget(y,previous);
     if(Math.abs(y-accepted)>.001){
+      if (y > previous && accepted > previous) {
+        queueScroll(y, previous);
+        movePage(previous);
+        sync();
+        return;
+      }
       queueScroll(y,accepted);
       movePage(accepted);
     }else scrollGoal=null;
   }
-  function continueScroll(){
-    if(!scrollGoal||skipPacing)return;
-    const goal=scrollGoal;
-    const accepted=pacedTarget(goal.y);
-    if(Math.abs(accepted-goal.y)<1)scrollGoal=null;
-    if(Math.abs(accepted-window.scrollY)>1)movePage(accepted);
+  function continueScroll(now) {
+    if (!scrollGoal || skipPacing) {
+      pacedFrameTime = undefined;
+      return false;
+    }
+    const goal = scrollGoal;
+    const current = window.scrollY;
+    const accepted = pacedTarget(goal.y);
+    const distance = accepted - current;
+    if (goal.direction > 0 && distance > 1) {
+      // Brake into each reachable edge. A decoded frame can open the next
+      // stretch while the page keeps moving from its last rendered position.
+      const elapsed = Math.min(24, Math.max(1, now - (pacedFrameTime ?? now - 16)));
+      pacedSpeed = Math.min(3.2, Math.sqrt(distance) / 9, (pacedFrameTime === undefined ? 0 : pacedSpeed) + elapsed * .025);
+      const step = Math.min(distance, Math.max(1.5, pacedSpeed * elapsed));
+      pacedFrameTime = now;
+      movePage(current + step);
+      return Boolean(scrollGoal);
+    }
+    pacedFrameTime = undefined;
+    if (Math.abs(accepted - goal.y) < 1) scrollGoal = null;
+    if (Math.abs(distance) > 1 || (goal.direction > 0 && distance > .1)) movePage(accepted);
+    return false;
   }
   track.films.forEach(scene => {
     const poster = scene.querySelector('[data-scene-poster]');
@@ -1009,7 +1050,7 @@ function initJourney() {
       heroHandoff?.paint();
       return;
     }
-    if(continuous)continueScroll();
+    const advancingScroll = continuous && continueScroll(now);
     const progress = progressFor();
     const wanted = phaseAt(progress);
     // Prepare the latest destination even while its predecessor is being held.
@@ -1037,7 +1078,7 @@ function initJourney() {
       // Decode/load events wake a held chapter. Do not spin animation frames
       // while waiting for a film, or replace completion with a wall-clock cut.
       const waiting=state.id==='matcher'?!chapterFinished('matcher'):film&&!film.dataset.failed&&(!film.dataset.ready||film.seeking);
-      if(projectTransition.running||(scrollGoal&&!waiting))sync();
+      if(projectTransition.running||advancingScroll||(scrollGoal&&!waiting))sync();
     }
   }
   function tick(now) {

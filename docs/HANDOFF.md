@@ -1,5 +1,13 @@
 # Current handoff
 
+## Homepage personality refresh · 2026-12-14
+
+The homepage uses smooth backgrounds, a stronger controller blue in the opening headline, brighter Kirby pink, and yellow text selection. The About section ties the engineering work to the gifts. On wide screens, the Build18 collection robot fades in once scrolling begins and rolls along the header’s bottom border. Transforms move the robot and bottle without changing their layout positions. Robot travel is capped per frame, and its wheels rotate with the distance covered. It waits at the bottle until the visible 3D clip reaches its closed-gripper frame, then carries the bottle. Reversing the visible clip sets it down. Skipping the clip or seeing only the poster leaves the bottle on the ground. The desktop matcher’s opening screen toggles a pixel smile with pointer or keyboard input. Reduced motion parks the robot and skips the fade, and phones keep the standard header and live matcher exhibit.
+
+Large forward scrolls now ease into and out of the desktop chapter boundaries. Each boundary still waits for its displayed completion frame. The final robot frame releases the stage, and fresh scroll input carries the header robot through Contact.
+
+Lockfile install, Astro check, 330 tests, fresh build and verification passed. Local Chromium checks covered the settled light and dark themes, widths from 320 to 1440 px, pointer and keyboard activation, navigation to Resume and back, reduced motion, forced colors, and disabled JavaScript. The synchronized pickup and set-down passed in the sticky and short-window layouts using the actual clip. A large wheel gesture progressed through intermediate positions, waited for the grip, and left the robot visible at Contact. Live deployment remains pending.
+
 ## Personal builds transition · 2026-12-14
 
 The personal builds section starts at a crisp color boundary after RTOS. Both Kirby projects use bordered cards with padded copy. The heading rise, star glint and photo stagger follow scroll on desktop, with static layouts on phones and with reduced motion. Both the hero and catalogue use flat model backdrops in dark mode. Chromium checks covered the card layout, both themes, phone width and keyboard flip. Astro check, 330 tests, build and verification passed.

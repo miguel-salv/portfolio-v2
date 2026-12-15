@@ -15,6 +15,10 @@ const navLabel = variant === "project" ? "Project navigation" : variant === "res
   <span class="glass-frost" aria-hidden="true"></span>
   <nav class="nav" aria-label={navLabel}>
     <a class="brand" href="/" aria-label="Miguel Salvacion home"><Image src={avatar} alt="" width={30} height={30} densities={[1, 2]} sizes="30px" loading="eager" decoding="async" /><span>{site.name}</span></a>
+    <span class="header-robot" data-header-robot aria-hidden="true" hidden>
+      <span class="header-robot-sprite"></span>
+      <span class="header-robot-bottle"></span>
+    </span>
     <ul class="nav-links" id="nav-links" role="list">
       {site.navigation.map((item) => <li><a data-nav-item={item.label.toLowerCase()} href={variant === "home" && item.href.startsWith("/#") ? item.href.slice(1) : item.href} aria-current={variant === "resume" && item.label === "Resume" ? "page" : variant === "project" && item.label === "Projects" ? "true" : undefined}><span class="nav-label">{item.label}</span></a></li>)}
       <li class="header-selection" aria-hidden="true" role="presentation"></li>

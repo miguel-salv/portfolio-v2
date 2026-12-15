@@ -773,16 +773,23 @@ test('a fast scroll beyond the entire stage visits each chapter and discards ove
 
 test('repeated large wheel inputs cannot accumulate a jump past the models',async()=>{
   const h=setup({continuous:true});await settle();
+  const before=h.scrollCalls.length;
   for(let i=0;i<12;i++){
     const wheel=new Event('wheel',{cancelable:true});
     Object.defineProperty(wheel,'deltaY',{value:12000});
     h.window.dispatchEvent(wheel);
     assert.equal(wheel.defaultPrevented,true);
   }
+  assert.equal(h.scrollCalls.length,before,'intercepted forward input waits for an animation frame');
   await settle();
   assert.equal(h.root.dataset.activeChapter,'robot');
   assert.equal(h.window.scrollY,8100);
   assert.ok(h.scrollCalls.every(call=>call.top<=8100),'no deferred correction may leave the stage');
+  let previous=0;
+  for(const { top } of h.scrollCalls.slice(before)){
+    assert.ok(top>=previous&&top-previous<=77,`forward pacing jumped from ${previous} to ${top}`);
+    previous=top;
+  }
   h.advance(200);
   const next=new Event('wheel',{cancelable:true});
   Object.defineProperty(next,'deltaY',{value:400});
