@@ -32,6 +32,12 @@
   .home-story .theme-toggle[aria-pressed="true"] .theme-icon-moon { transform: rotate(65deg) scale(.65); }
   .bench-scroll-ready .workshop-section-intro h2, .bench-scroll-ready .projects-intro h2 { translate: 0 var(--bench-heading-y, 0px); }
   .bench-scroll-ready .workshop-section-intro > p, .bench-scroll-ready .projects-intro .workshop-builds-intro { translate: 0 var(--bench-copy-y, 0px); }
+  .bench-scroll-ready .hiring-close h2 { translate: 0 var(--bench-heading-y, 0px); }
+  .bench-scroll-ready .hiring-close h2 + p, .bench-scroll-ready .hiring-close-actions { translate: 0 var(--bench-copy-y, 0px); }
+  .bench-scroll-ready .hiring-close-actions:has(:focus-visible) { translate: none; }
+  .bench-scroll-ready .story-about-copy > h2, .bench-scroll-ready .bay-career .section-head h2 { translate: 0 var(--bench-heading-y, 0px); }
+  .bench-scroll-ready .story-about-copy > :is(p, .hero-contact, .site-story-link) { translate: 0 var(--bench-copy-y, 0px); }
+  .bench-scroll-ready .story-about-copy > :is(.hero-contact, .site-story-link):has(:focus-visible), .bench-scroll-ready .story-about-copy > .site-story-link:focus-visible { translate: none; }
   .bench-scroll-ready .workshop-play-build { translate: 0 var(--bench-photo-y, 0px); }
   .bench-scroll-ready .workshop-play-build + .workshop-play-build { translate: 0 var(--bench-keychain-y, 0px); }
   .bench-scroll-ready .projects-grid .workshop-play-build:has(:focus-visible) { translate: none; }

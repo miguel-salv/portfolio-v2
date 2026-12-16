@@ -133,7 +133,7 @@ test('late mode controls remeasure the complete grid before copy releases to the
   h.handoff.destroy();
 });
 
-test('the chapter rail is accessible only while the complete stage is seated',()=>{
+test('the chapter rail stays with the stage once it has seated',()=>{
   const h=setup();
   h.window.scrollY=1000;h.handoff.paint();
   assert.equal(h.rail.inert,false);assert.ok(h.root.tokens.has('is-chapters-ready'));
@@ -141,7 +141,8 @@ test('the chapter rail is accessible only while the complete stage is seated',()
   assert.equal(h.rail.inert,true);assert.ok(!h.root.tokens.has('is-chapters-ready'));
   h.window.scrollY=1000;h.handoff.paint();
   assert.equal(h.rail.inert,false);
+  // Leaving past the robot chapter: the rail scrolls away with the stage.
   h.stage.bottom=970;h.handoff.paint();
-  assert.equal(h.rail.inert,true);assert.ok(!h.root.tokens.has('is-chapters-ready'));
+  assert.equal(h.rail.inert,false);assert.ok(h.root.tokens.has('is-chapters-ready'));
   h.handoff.destroy();
 });

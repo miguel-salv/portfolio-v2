@@ -98,3 +98,6 @@ PRODUCT.md
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Claude Code local settings
+.claude/

@@ -1,5 +1,47 @@
 # Current handoff
 
+## Scroll pacer loosening · 2026-12-15
+
+The desktop journey no longer blocks scrolling until a film finishes. [journey-transition.js](../src/scripts/journey-transition.js) `createJourneyPacer` now allows an unfinished chapter action one capped beat (`maxHold`, 450 ms). The beat starts when the page itself reaches the chapter's exit, not when a fling first asks to pass it. A finished film, a painted matcher assembly or a media failure still releases it early, and a released visit stays released. [project-journey.js](../src/scripts/project-journey.js) passes the clock and the current progress to `limit()` and sets a timer from `remaining()` so a held scroll wakes when the beat ends. Native forward scrolls past a held edge now move to that edge and glide on, instead of snapping back to the previous position. Old behavior, scrolling a native jump to y=2600: snapped back to 1560, then crept forward. New: stops at 2228, then glides to the requested position. Handoffs no longer guarantee that the vehicle and robot films reached their last frame; the outgoing film keeps scrubbing while it slides out. Tests were updated to the new rule (`npm test` 335 passed, check, build and verify clean). Real frame smoothness wasn't measured, because the Browser pane was hidden. Reverse travel is no longer paced at all: `limit()` only acts on forward progress, so upward wheel, keyboard and scrollbar input stay native, and a big upward jump reaches the hero directly. The artwork's own speed limit in `createJourneyTransition` still slides the models; skipping a chapter upward slides straight to the destination model, which was checked landing cleanly on the matcher from the robot.
+
+## Homepage model material realism · 2026-12-15
+
+[Material realism](../reel/material_realism.py) adds shading-only detail after each scene's existing material pass. It makes no geometry, camera, animation or displacement changes. `finish()` layers bevel normals, an only-local AO cavity mask (darkening, roughening and dust), bevel-versus-normal edge wear, noise and Voronoi roughness smudges, fine grain, print layer lines, subsurface and coats. Existing linked Base Color, Roughness and Normal inputs are kept. Textures use Object coordinates times each object's world scale (stored as the `realism_scale` property) and are sized in millimetres (robot 60 mm per unit, vehicle 1000, matcher 22). `studio_reflections()` shows only glossy rays a softbox, two strips and a floor. Camera and diffuse rays keep the authored world, so exposure, shadows and the transparent film are unchanged. The shadow catcher's alpha and color were measured unchanged for both the robot and the vehicle.
+
+Hooks: the end of `apply_robot_finish()` (so `build_lab.py` gets the materials too); `studio_reflections` only in `render_catalogue_loops.scene_for`; `render_drive_by_wire.main()` after `setup_scene`; and `render_monograph.py` after the lights. The `mat()` values in `build_matcher_exhibit.py` are untouched, so the live exhibit is unchanged. `render_matcher_film.py` now includes `material_realism.py` in its signature. **A new matcher film needs a fresh frame directory.**
+
+Tuning lessons:
+- Black rubber gets no sheen. A 0.15 sheen made tires about 10% grayer.
+- Keep the studio's ambient level near the authored world. Darker leaves polished metal dull; brighter veils rough black plastic.
+- The studio floor must not be black, because vertical metal such as header pins mirrors it.
+- `boxes` scales the softboxes on their own, so the bright vehicle world doesn't clip the Pi shells.
+
+Controller `mat_*` materials (glTF defaults Metallic 1, Roughness 1) are fixed by name. `mat_7` header gold settled at roughness 0.38: at 0.22 the pins mirrored the black board and read brown. In GLB mode, materials whose names contain body, shell, wing, grille, pla or print get a PLA finish. **This is untested, because `drive-by-wire-cad.glb` isn't on this Mac.**
+
+Review scenes (originals untouched):
+- `.impeccable/renders/robot-realism/robot-realism-materials.blend`
+- `.impeccable/renders/drive-by-wire-realism/drive-by-wire.blend`: built by the hooked script from the archived chassis data. Its 683 mesh transforms and the end camera match `drive-by-wire-pi`, and 52 materials are layered.
+- `.impeccable/renders/matcher-realism/matcher-realism.blend`
+
+Close-up CPU previews at 16–48 samples were compared against the three cover photos. The matcher enclosure now reads as satin cast aluminum and its capacitor plates as silver. After two rounds of owner feedback that it was too bright, the aluminum base is (.68,.69,.70), roughness 0.40, with the studio at ambient (.04,.08) and boxes 0.42. The interior falls off like the photo, the OLED stays dark glass, and 0.2% of the hero frame clips, all on the machined rim. Original, second and current passes are compared in `.impeccable/renders/matcher-realism/brightness-original-pass2-pass3.png`. Final renders are not done; render them on the Mac with Metal from Blender's Python console. Command-line Blender 5.2.1 ran these CPU previews and the `--prepare-only` build here without crashing. Astro and media files are unchanged; `npm test` passed (331).
+
+**Next:**
+1. Render the three films.
+2. For the vehicle, use `drive-by-wire-cad.glb` and check the printed body finish.
+3. Re-encode, and update the render manifests' `materialPass`/origin notes.
+
+## Scroll settle retune · 2026-12-15
+
+The Two Kirbys intro, the About intro (heading, paragraph, contact links and site link), the Experience heading and the hiring close share one rise in [bench-craft.js](../src/scripts/bench-craft.js). Each heading (24 px), line and action row (12 px) is timed from its own layout position, using `offsetTop`, which ignores translate. The rise starts when an element's top reaches 95% of the viewport. It finishes at 55% on a quadratic ease-out, replacing the old cubic curve that finished within the bottom fifth. Section containers still carry the shared values as a fallback. The Kirby photo stagger, portrait drift and Career rule are unchanged. A slide-out-from-under-Career reveal for the close was tried and removed, because no other section moves that way. Phones and reduced motion stay static.
+
+Astro check, 330 tests, build and verification passed. In Chromium at 1280 × 768, measured offsets matched the curve: copy 9.2, 4.7, 1.7 and 0.2 px at 90, 80, 70 and 60% of the viewport, and headings were 18.4 px at 90%. The About heading and Experience heading measured 18.3, 6.0 and 0 px at 90, 75 and 55%, and reversed on scroll-up. The unstyled `cinematic-pending` and `cinematic-in` reveal classes in homepage-details.js are now dead code. Motion smoothness, the light theme and Safari were not checked.
+
+## AI-tell cleanup · 2026-12-15
+
+Project context labels in [projects.ts](../src/data/projects.ts) and the two Kirby build lines are now short phrases instead of dot-separated lists (for example "4-month embedded project at CMU Hacker Fab"). The owner chose to keep the bordered Kirby cards and the "Say hi." close, so those stay as committed. Button arrows were reviewed and left alone, because most are plus or disclosure icons or appear only on hover, and none is doubled.
+
+Astro check, 330 tests, fresh build and verification passed. Live deployment is not checked.
+
 ## Drive-by-Wire assembled CAD film · 2026-12-14
 
 The Drive-by-Wire film and poster now render from the assembled `drive-by-wire-cad.glb` (SHA-256 `af1210d8…b070`), which adds the printed body shell, grille and rear wing to the chassis, controller and Pi. The GLB is not in the repo; it was rendered from `~/Downloads`. [The render script](../reel/render_drive_by_wire.py) accepts either the GLB or the older chassis-data directory. In GLB mode it clears the export's display root, swaps each imported material for the script's Cycles version by name, turns the front wheel groups about the original kingpins, and widens the camera framing with lens shift so the wing stays in frame. GPU selection now tries Metal, OptiX, CUDA, HIP and oneAPI.
@@ -10,7 +52,7 @@ Rendered on Windows with Blender 5.3.1 (portable, `C:\Users\alpac\tools`) at 32 
 
 The homepage uses smooth backgrounds, a stronger controller blue in the opening headline, brighter Kirby pink, and yellow text selection. The About section ties the engineering work to the gifts. On wide screens, the Build18 collection robot fades in once scrolling begins and rolls along the header’s bottom border. Transforms move the robot and bottle without changing their layout positions. Robot travel is capped per frame, and its wheels rotate with the distance covered. It waits at the bottle until the visible 3D clip reaches its closed-gripper frame, then carries the bottle. Reversing the visible clip sets it down. Skipping the clip or seeing only the poster leaves the bottle on the ground. The desktop matcher’s opening screen toggles a pixel smile with pointer or keyboard input. Reduced motion parks the robot and skips the fade, and phones keep the standard header and live matcher exhibit.
 
-Large forward scrolls now ease into and out of the desktop chapter boundaries. Each boundary still waits for its displayed completion frame. The final robot frame releases the stage, and fresh scroll input carries the header robot through Contact.
+Large forward scrolls now ease into and out of the desktop chapter boundaries. Superseded by the scroll pacer loosening below: a boundary no longer waits indefinitely for its completion frame. The final robot frame releases the stage, and fresh scroll input carries the header robot through Contact.
 
 Lockfile install, Astro check, 330 tests, fresh build and verification passed. Local Chromium checks covered the settled light and dark themes, widths from 320 to 1440 px, pointer and keyboard activation, navigation to Resume and back, reduced motion, forced colors, and disabled JavaScript. The synchronized pickup and set-down passed in the sticky and short-window layouts using the actual clip. A large wheel gesture progressed through intermediate positions, waited for the grip, and left the robot visible at Contact. Live deployment remains pending.
 

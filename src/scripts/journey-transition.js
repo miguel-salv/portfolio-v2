@@ -53,28 +53,45 @@ export function createJourneyTransition({duration=500,ready=()=>true}={}){
 
 // Admit one neighboring chapter at a time while the artwork catches up.
 // Progress may extend outside [0,1] so leaving the stage is paced as well.
-export function createJourneyPacer({count=3,half=.04,ready=()=>true}={}){
-  let centered=null;
+// Only forward travel is paced. Going back is the reader looking for
+// something they have seen, so it stays native; the artwork's own speed
+// limit in createJourneyTransition keeps the reverse slide smooth.
+export function createJourneyPacer({count=3,half=.04,ready=()=>true,maxHold=450}={}){
+  // An unfinished action may hold forward travel for one short beat, timed
+  // from when the reader first reaches the chapter's exit, so a fling still
+  // lands on it. The beat is capped: a slow decoder or an unfinished film must
+  // never leave the page feeling stuck. Once released, a visit stays released
+  // so scrolling back and forth at an exit does not re-hold.
+  let centered=null,completed=false,heldAt=null;
   const landing=index=>index/count+(index===0?.025:.065);
+  const released=now=>completed||ready(centered)||(heldAt!==null&&now-heldAt>=maxHold);
   return {
-    observe(state){
+    observe(state,now=0){
       const layer=state.layers.find(layer=>layer.index===state.index);
-      if(layer&&Math.abs(layer.x)<.001)centered=state.index;
-    },
-    limit(progress){
-      if(centered===null)return progress;
-      const next=progress>(centered+1)/count-half?1:progress<centered/count+half?-1:0;
-      if(next>0){
-        const released=ready(centered);
-        const end=centered===count-1?(released?Infinity:1):released?landing(centered+1):(centered+1)/count-half;
-        return Math.min(progress,end);
+      if(layer&&Math.abs(layer.x)<.001){
+        if(centered!==state.index){completed=false;heldAt=null;}
+        centered=state.index;
       }
-      if(next<0){
-        const start=centered===0?-Infinity:landing(centered-1);
-        return Math.max(progress,start);
+      if(centered!==null&&!completed&&released(now))completed=true;
+    },
+    // `current` is where the page is now. The beat starts only once the page
+    // itself has reached the exit, not when a fling first asks to pass it.
+    limit(progress,now=0,current=progress){
+      if(centered===null)return progress;
+      if(progress>(centered+1)/count-half){
+        let free=released(now);
+        const edge=centered===count-1?1:(centered+1)/count-half;
+        if(!free&&heldAt===null&&current>=edge-.002){heldAt=now;free=maxHold<=0;}
+        if(free)completed=true;
+        const end=centered===count-1?(free?Infinity:1):free?landing(centered+1):edge;
+        return Math.min(progress,end);
       }
       return progress;
     },
-    reset(){centered=null;}
+    // Time left in the current beat, so a held scroll can wake when it ends.
+    remaining(now){
+      return centered===null||completed||heldAt===null?0:Math.max(0,maxHold-(now-heldAt));
+    },
+    reset(){centered=null;completed=false;heldAt=null;}
   };
 }

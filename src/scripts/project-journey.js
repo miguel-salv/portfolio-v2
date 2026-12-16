@@ -220,10 +220,13 @@ function createHeroCopyHandoff({ root, track, stage, requestPaint }) {
     const distance = track.getBoundingClientRect().top + window.scrollY - pin;
     const progress = distance > 0 ? clamp(window.scrollY / distance) : 1;
     root.style.setProperty('--hero-aperture-visibility', progress > 0 && stage.getBoundingClientRect().bottom > pin ? 'visible' : 'hidden');
-    // The chapter rail is pinned to the stage. Show it only after that stage
-    // sticks, so it fades in place instead of sliding up with the page.
+    // The chapter rail is anchored to the stage. Reveal it only after the
+    // stage sticks, so it fades in place instead of sliding up with the page.
+    // Past the last chapter it stays opaque and scrolls away with the stage;
+    // fading there left it floating over the next section, and returning
+    // showed an empty strip until the stage reseated.
     const rail=root.querySelector('.journey-chapters');
-    const railReady=!document.hidden&&progress>=1&&stage.getBoundingClientRect().bottom>=window.innerHeight-.5;
+    const railReady=!document.hidden&&progress>=1;
     if(rail)rail.inert=!railReady;
     if (railReady) root.classList.add('is-chapters-ready');
     else root.classList.remove('is-chapters-ready');
@@ -556,6 +559,8 @@ function initJourney() {
   let scrollGoal=null,skipPacing=Boolean(window.__portfolioExplicitHash||window.__portfolioScrollY||window.__portfolioRestoringScroll||location.hash),correctingScroll=false,correctedY=null,observedY=window.scrollY;
   let pacedFrameTime;
   let pacedSpeed = 0;
+  let holdTimer = 0;
+  signal.addEventListener('abort', () => clearTimeout(holdTimer));
   function scrollRange(){
     const pin=parseFloat(getComputedStyle(track.stage).top)||0;
     const start=track.node.getBoundingClientRect().top+window.scrollY-pin;
@@ -567,7 +572,7 @@ function initJourney() {
     const current=(currentY-start)/travel,requested=(y-start)/travel;
     if(!scrollGoal&&((current<0&&requested<0)||(current>1&&requested>1)))return y;
     const story=(requested-introEnd)/(1-introEnd);
-    const limited=scrollPacer.limit(story);
+    const limited=scrollPacer.limit(story,performance.now(),(current-introEnd)/(1-introEnd));
     return start+(introEnd+limited*(1-introEnd))*travel;
   }
   function queueScroll(y,accepted){
@@ -614,8 +619,10 @@ function initJourney() {
     const y=window.scrollY,accepted=pacedTarget(y,previous);
     if(Math.abs(y-accepted)>.001){
       if (y > previous && accepted > previous) {
-        queueScroll(y, previous);
-        movePage(previous);
+        // Keep the reader's progress up to the reachable edge and glide on
+        // from there. Returning to the previous position read as a snap back.
+        queueScroll(y, accepted);
+        movePage(accepted);
         sync();
         return;
       }
@@ -1065,7 +1072,7 @@ function initJourney() {
     }
     if (window.__portfolioSectionNavigation || window.__portfolioRestoringScroll || outside) projectTransition.reset();
     const motion=continuous?projectTransition.sample(wanted,now):wanted;
-    if(continuous)scrollPacer.observe(motion);
+    if(continuous)scrollPacer.observe(motion,now);
     const phase=phases[motion.index];
     const state={...motion,id:phase.id,side:phase.side,phase,local:motion.locals?.[motion.index]??motion.local};
     applyPhase(state);
@@ -1075,10 +1082,14 @@ function initJourney() {
     heroCopyHandoff?.paint();
     if(continuous){
       const film=track.films.find(scene=>scene.dataset.journeyFilm===state.id)?.querySelector('[data-journey-video]');
-      // Decode/load events wake a held chapter. Do not spin animation frames
-      // while waiting for a film, or replace completion with a wall-clock cut.
+      // Decode/load events wake a held chapter early. Do not spin animation
+      // frames while waiting for a film; the end of the capped beat wakes it.
       const waiting=state.id==='matcher'?!chapterFinished('matcher'):film&&!film.dataset.failed&&(!film.dataset.ready||film.seeking);
       if(projectTransition.running||advancingScroll||(scrollGoal&&!waiting))sync();
+      else if(scrollGoal&&!holdTimer){
+        const wait=scrollPacer.remaining(now);
+        if(wait>0)holdTimer=setTimeout(()=>{holdTimer=0;if(!signal.aborted)sync();},wait+16);
+      }
     }
   }
   function tick(now) {

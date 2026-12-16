@@ -31,6 +31,14 @@ scene.world = world
 for light in studio['lights']:
     data=bpy.data.lights.new(light['name'],'AREA'); data.energy=light['power']; data.shape='RECTANGLE'; data.size=light['width']; data.size_y=light['height']; data.color=light['color']
     obj=bpy.data.objects.new(light['name'],data);scene.collection.objects.link(obj);obj.location=light['position'];aim(obj,(0,0,0))
+# Render-only realism: bead-blasted aluminum, printed layers, worn steppers and
+# studio reflections. The builder's mat() values still feed the live exhibit.
+sys.path.insert(0, str(ROOT / 'reel'))
+import material_realism, matcher_leads
+# Stepper leads drape over each motor and run under the housing; they join the
+# film's part list so they travel with the motors during assembly.
+namespace['meshes'].extend(matcher_leads.route(scene, namespace['normal']))
+material_realism.apply_matcher(scene)
 camera=bpy.data.objects.new('Portrait camera',bpy.data.cameras.new('Portrait camera'));scene.collection.objects.link(camera)
 camera.data.type='ORTHO'; scene.camera=camera
 scene.render.engine='CYCLES';scene.cycles.samples=48;scene.cycles.use_denoising=True

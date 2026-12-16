@@ -28,11 +28,22 @@ function initBenchCraft() {
   const builds = document.querySelector('.bay-builds');
   const photoGroup = document.querySelector('.projects-grid');
   const portrait = document.querySelector('.portrait-card');
+  const close = document.querySelector('.bay-close');
+  const aboutCopy = document.querySelector('.story-about-copy');
   const ruleRoots = [document.querySelector('.bay-career .section-head')].filter(Boolean);
   ruleRoots.forEach(node => node.classList.add('bench-rule'));
   // Observe parents that never move, so reverse scrolling cannot feed back into geometry.
-  const spatialRoots = [...new Set([...sectionIntros, ...ruleRoots, builds, photoGroup, portrait].filter(Boolean))];
+  const spatialRoots = [...new Set([...sectionIntros, ...ruleRoots, builds, photoGroup, portrait, close, aboutCopy].filter(Boolean))];
   const visible = new Set(spatialRoots);
+  // Each heading, line and action row settles from its own position, not its section's top.
+  const risers = new Map([
+    ...sectionIntros.map(root => [root, [[root.querySelector('h2'), '--bench-heading-y', 24], [root.querySelector('.workshop-builds-intro, :scope > p'), '--bench-copy-y', 12]]]),
+    [close, [[close?.querySelector('h2'), '--bench-heading-y', 24], [close?.querySelector('.hiring-close h2 + p'), '--bench-copy-y', 12], [close?.querySelector('.hiring-close-actions'), '--bench-copy-y', 12]]],
+    [aboutCopy, [[aboutCopy?.querySelector('h2'), '--bench-heading-y', 24], ...[...(aboutCopy?.querySelectorAll(':scope > p, :scope > .hero-contact, :scope > .site-story-link') || [])].map(node => [node, '--bench-copy-y', 12])]],
+    ...ruleRoots.map(root => [root, [[root.querySelector('h2'), '--bench-heading-y', 24]]])
+  ].map(([root, items]) => [root, items.filter(([node]) => node)]));
+  // Layout offsets ignore translate, so reading them cannot feed back into the motion.
+  const layoutTop = node => { let y = 0; for (; node; node = node.offsetParent) y += node.offsetTop || 0; return y; };
   const selections = [];
 
   const addSelection = (root, selector) => {
@@ -71,15 +82,22 @@ function initBenchCraft() {
     const enabled = !reduced.matches && !phone.matches;
     document.body.classList.toggle('bench-scroll-ready', enabled);
     // All geometry reads precede style writes; no new permanent render loop.
-    const measurements = spatialRoots.filter(root => visible.has(root)).map(root => [root, root.getBoundingClientRect()]);
-    for (const [root, rect] of measurements) {
+    const measurements = spatialRoots.filter(root => visible.has(root)).map(root => {
+      const rect = root.getBoundingClientRect(), base = layoutTop(root);
+      return [root, rect, (risers.get(root) || []).map(([node, key, distance]) => [node, key, distance, rect.top + layoutTop(node) - base])];
+    });
+    // Rises finish when an element reaches 55% of the viewport, on a gentle curve, so they play where readers look.
+    const rise = top => enabled ? 1 - Math.pow(1 - clamp((height * .95 - top) / (height * .4)), 2) : 1;
+    for (const [root, rect, items] of measurements) {
       const entry = enabled ? clamp((height * .92 - rect.top) / (height * .46)) : 1;
       const seated = 1 - Math.pow(1 - entry, 3);
       if (ruleRoots.includes(root)) root.style.setProperty('--bench-rule', String(.16 + .84 * seated));
-      if (sectionIntros.includes(root)) {
-        root.style.setProperty('--bench-heading-y', `${((1 - seated) * 24).toFixed(2)}px`);
-        root.style.setProperty('--bench-copy-y', `${((1 - seated) * 10).toFixed(2)}px`);
+      if (sectionIntros.includes(root) || root === close) {
+        const settled = rise(rect.top);
+        root.style.setProperty('--bench-heading-y', `${((1 - settled) * 24).toFixed(2)}px`);
+        root.style.setProperty('--bench-copy-y', `${((1 - settled) * 12).toFixed(2)}px`);
       }
+      for (const [node, key, distance, top] of items) node.style.setProperty(key, `${((1 - rise(top)) * distance).toFixed(2)}px`);
       if (root === builds) {
         // One reversible glint as the title settles, independent of scroll speed.
         const progress = enabled ? clamp((height - rect.top) / (height * .64)) : 1;
@@ -163,6 +181,7 @@ function initBenchCraft() {
       root.classList.remove('bench-rule');
       ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-photo-y', '--bench-keychain-y', '--bench-glint', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
     });
+    risers.forEach(items => items.forEach(([node, key]) => node.style.removeProperty(key)));
   };
 }
 

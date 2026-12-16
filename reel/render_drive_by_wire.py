@@ -17,6 +17,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import material_realism  # noqa: E402
+
 
 FPS = 24
 FRAME_COUNT = 84
@@ -436,6 +439,8 @@ def main():
         load_controller(args.source)
         pivots = steering_pivots(chassis)
     scene, camera = setup_scene(args.samples)
+    # Controller component fix, wear, cavity dust and studio reflections.
+    material_realism.apply_vehicle(scene)
     if args.prepare_only:
         pose(camera, pivots, 1, framing)
         scene.render.filepath = str(args.output / "drive-by-wire-preview.png")

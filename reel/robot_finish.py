@@ -5,9 +5,14 @@ changed. Meshes, modifiers, transforms, camera keys and mechanism keys remain
 the authored scene. All detail is procedural shading, never displacement.
 """
 from math import pi
+from pathlib import Path
+import sys
 
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import material_realism  # noqa: E402
 
 
 def _surface(mat, roughness, specular=.45, metallic=0, coat=0):
@@ -269,3 +274,5 @@ def apply_robot_finish(scene):
         background.inputs['Color'].default_value = (.78, .80, .82, 1)
         background.inputs['Strength'].default_value = .14
     scene.view_settings.exposure = .1
+    # Wear, cavity dust, subsurface and coats; shading only.
+    material_realism.apply_robot(scene)

@@ -800,7 +800,7 @@ test('repeated large wheel inputs cannot accumulate a jump past the models',asyn
   h.dispose();
 });
 
-test('a fast pass cannot leave the matcher until its painted assembly is complete',async()=>{
+test('a fast pass holds on the matcher until its painted assembly completes within the beat',async()=>{
   const h=setup({continuous:true,matcher:true});await settle();
   let handedOff=false;
   h.document.addEventListener('portfolio:journey-progress',event=>{
@@ -812,12 +812,27 @@ test('a fast pass cannot leave the matcher until its painted assembly is complet
   Object.defineProperty(wheel,'deltaY',{value:12000});h.window.dispatchEvent(wheel);await settle();
   assert.equal(h.root.dataset.activeChapter,'matcher');
   assert.ok(Math.abs(h.window.scrollY-8100*(1/3-.04))<.01);
-  h.advance(5500);h.window.scrollTo({top:12000});await settle();
-  assert.equal(h.root.dataset.activeChapter,'matcher','elapsed time cannot replace the displayed assembly');
   h.matcherExhibit.dataset.assemblyComplete='true';
   h.document.dispatchEvent(new CustomEvent('portfolio:matcher-motion'));await settle();
   assert.equal(handedOff,true,'the final canvas paint wakes the held scroll');
   assert.equal(h.window.scrollY,8100,'gesture overflow stays inside the models');
+  h.dispose();
+});
+
+test('a stalled matcher assembly holds a fast pass for one beat, not indefinitely',async()=>{
+  const h=setup({continuous:true,matcher:true});await settle();
+  const fling=()=>{
+    const wheel=new Event('wheel',{cancelable:true});
+    Object.defineProperty(wheel,'deltaY',{value:12000});
+    h.window.dispatchEvent(wheel);return wheel;
+  };
+  fling();await settle();
+  assert.equal(h.root.dataset.activeChapter,'matcher');
+  const held=h.window.scrollY;
+  assert.ok(Math.abs(held-8100*(1/3-.04))<.01,'the fling lands on the matcher first');
+  h.advance(500);fling();await settle();
+  assert.ok(h.window.scrollY>held+1,'the page moves on once the beat ends');
+  assert.notEqual(h.matcherExhibit.dataset.assemblyComplete,'true');
   h.dispose();
 });
 
@@ -840,7 +855,7 @@ test('native layouts never correct gesture scrolling when matcher or chapter dec
   }
 });
 
-test('robot exit waits for its decoded grip and resumes without replaying overflow',async()=>{
+test('robot exit holds one beat for its decoded grip and resumes without replaying overflow',async()=>{
   const h=setup({continuous:true});await settle();
   h.buttons[2].click();await settle();
   const robot=h.videos[1];robot.seeking=true;
@@ -851,9 +866,6 @@ test('robot exit waits for its decoded grip and resumes without replaying overfl
     return wheel;
   };
   assert.equal(fling().defaultPrevented,true);await settle();
-  assert.equal(h.window.scrollY,8100);
-  h.advance(500);
-  assert.equal(fling().defaultPrevented,true,'elapsed time cannot release an unfinished grip');
   assert.equal(h.window.scrollY,8100);
   robot.seeking=false;robot.dispatchEvent(new Event('seeked'));await settle();
   assert.equal(Number(robot.dataset.motionProgress),1);
@@ -867,7 +879,7 @@ test('robot exit waits for its decoded grip and resumes without replaying overfl
   h.dispose();
 });
 
-test('fractional wheel and native scroll cannot escape the robot endpoint before the grip',async()=>{
+test('fractional wheel and native scroll cannot escape the robot endpoint during its beat',async()=>{
   const h=setup({continuous:true});await settle();
   h.buttons[2].click();await settle();
   const robot=h.videos[1];robot.seeking=true;
@@ -882,11 +894,24 @@ test('fractional wheel and native scroll cannot escape the robot endpoint before
   h.window.scrollTo({top:8100.5});await settle();
   assert.equal(h.window.scrollY,8100,'a native fractional scroll is corrected too');
   assert.equal(wheel(12000).defaultPrevented,true);
-  h.advance(5500);
-  assert.equal(wheel(12000).defaultPrevented,true,'elapsed time cannot stand in for the actual grip');
+  h.advance(500);
+  assert.equal(wheel(400).defaultPrevented,false,'a stalled decoder releases the reader when the beat ends');
+  h.dispose();
+});
+
+test('an explicit robot media failure releases the endpoint before the beat ends',async()=>{
+  const h=setup({continuous:true});await settle();
+  h.buttons[2].click();await settle();
+  const robot=h.videos[1];robot.seeking=true;
+  const wheel=delta=>{
+    const event=new Event('wheel',{cancelable:true});
+    Object.defineProperty(event,'deltaY',{value:delta});
+    h.window.dispatchEvent(event);return event;
+  };
+  wheel(12000);await settle();
   assert.equal(h.window.scrollY,8100);
   robot.dataset.failed='1';
-  assert.equal(wheel(400).defaultPrevented,false,'an explicit media failure releases the fallback');
+  assert.equal(wheel(400).defaultPrevented,false);
   h.dispose();
 });
 
@@ -945,18 +970,19 @@ test('cross-page scroll restoration reaches sections after the models before nor
   }
 });
 
-test('a fast forward pass finishes the vehicle before its handoff to the robot',async()=>{
+test('a fast forward pass gives the vehicle its beat before the handoff to the robot',async()=>{
   const h=setup({continuous:true});await settle();
-  let finished=false;
+  let arrived=null,handedOff=false;
   h.document.addEventListener('portfolio:journey-progress',event=>{
-    if(event.detail.boundary?.from===1&&event.detail.boundary.to===2&&event.detail.boundary.eased>.001){
-      assert.equal(Number(h.videos[0].dataset.motionProgress),1);
-      assert.equal(h.videos[0].seeking,false);
-      finished=true;
+    if(arrived===null&&event.detail.id==='drive-by-wire'&&!event.detail.boundary)arrived=h.now();
+    if(!handedOff&&event.detail.boundary?.from===1&&event.detail.boundary.to===2&&event.detail.boundary.eased>.001){
+      const finished=Number(h.videos[0].dataset.motionProgress)===1&&!h.videos[0].seeking;
+      assert.ok(finished||h.now()-arrived>=450,'the vehicle finishes or holds its full beat');
+      handedOff=true;
     }
   });
   h.window.scrollTo({top:16200});await settle();
-  assert.equal(finished,true);
+  assert.equal(handedOff,true);
   h.dispose();
 });
 

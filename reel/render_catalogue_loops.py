@@ -25,6 +25,7 @@ if bpy is not None:
     from mathutils import Vector
     import render_story_world as story
     from robot_finish import apply_robot_finish
+    from material_realism import studio_reflections
 
 WORK = ROOT / '.impeccable' / 'renders' / 'catalogue-motion'
 OUT = ROOT / 'public' / 'assets' / 'stories' / 'moments' / 'catalogue'
@@ -183,6 +184,8 @@ def scene_for(moment, sample):
     scene.render.use_persistent_data = True
     if moment == 'robot':
         apply_robot_finish(scene)
+        # Glossy rays see a studio; the lab keeps its own room reflections.
+        studio_reflections(scene, strength=.6)
     return scene
 
 
