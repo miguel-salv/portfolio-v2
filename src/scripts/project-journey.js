@@ -1075,7 +1075,14 @@ function initJourney() {
       const video=scene?.querySelector('[data-journey-video]');
       if(near&&!motionPaused&&!staticMode&&!document.hidden&&video&&video.dataset.source!==asset(id,codec))load(video,id).then(()=>{if(!signal.aborted)sync();});
     }
-    if (window.__portfolioSectionNavigation || window.__portfolioRestoringScroll || outside) projectTransition.reset();
+    // The models only travel while the stage is pinned. Once it is scrolling
+    // in or out (a big jump, back/forward, a header link), a model still
+    // catching up would ride the stage over the next section, so seat the
+    // destination model at once instead.
+    const travel = Math.max(1, track.node.offsetHeight - track.stage.offsetHeight);
+    const pinned = (pin - track.node.getBoundingClientRect().top) / travel;
+    const unpinned = continuous && (pinned < -.001 || pinned > 1.001);
+    if (window.__portfolioSectionNavigation || window.__portfolioRestoringScroll || outside || unpinned) projectTransition.reset();
     const motion=continuous?projectTransition.sample(wanted,now):wanted;
     if(continuous)scrollPacer.observe(motion,now);
     const phase=phases[motion.index];

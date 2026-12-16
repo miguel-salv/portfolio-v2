@@ -14,11 +14,13 @@ export function installProjectMotion(motion) {
     stop();
     if (motion.matches || event.from.pathname === event.to.pathname) return;
     const link = event.sourceElement?.closest('a');
-    const shutter = link?.hasAttribute('data-shutter') && document.startViewTransition;
     const returning = document.body.classList.contains('project-page') &&
       event.to.pathname === '/' && (link?.matches('.project-return') || event.navigationType === 'traverse');
-    const expanding = link?.hasAttribute('data-cinematic-card') && document.querySelector('.project-flip-clone');
-    if (!shutter && !returning && !expanding) return;
+    // A staged photo (from a click or from browser back/forward) carries the
+    // trip into a project; the page around it dims while the photo flies.
+    const expanding = (link?.hasAttribute('data-cinematic-card') || (event.navigationType === 'traverse' && !returning)) &&
+      document.querySelector('.project-flip-clone');
+    if (!returning && !expanding) return;
 
     const controller = new AbortController();
     trip = controller;
@@ -27,19 +29,6 @@ export function installProjectMotion(motion) {
     event.signal.addEventListener('abort', interrupt, { once: true, signal });
     for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'resize']) {
       window.addEventListener(type, interrupt, { passive: true, signal });
-    }
-
-    if (shutter) {
-      const root = document.documentElement;
-      root.dataset.shutterActive = '';
-      signal.addEventListener('abort', () => delete root.dataset.shutterActive);
-      document.addEventListener('astro:before-swap', swap => {
-        swap.newDocument.documentElement.dataset.shutterActive = '';
-        const transition = swap.viewTransition;
-        signal.addEventListener('abort', () => transition.skipTransition(), { once: true });
-        transition.finished.then(interrupt, interrupt);
-      }, { once: true, signal });
-      return;
     }
 
     if (expanding) {

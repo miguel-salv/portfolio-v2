@@ -44,7 +44,7 @@ export function flyPhoto(host, source, target, duration, reverse = false) {
   });
   host.append(image);
   const animation = image.animate(reverse ? [end, source.frame] : [source.frame, end], {
-    duration, easing: 'cubic-bezier(.22,.75,.24,1)', fill: 'both'
+    duration, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' // --ease-out
   });
   animation.finished.then(() => image.remove(), () => image.remove());
   return animation;

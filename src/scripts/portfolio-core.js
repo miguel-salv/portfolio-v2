@@ -30,6 +30,9 @@ function resetProjectHandoff() {
 
 installNavigationGuard({ document, window, resetHandoff: resetProjectHandoff });
 installHeaderSelection({ document, window });
+// Registered before project motion, which looks for the staged photo when it
+// decides how to dim the outgoing page.
+document.addEventListener("astro:before-preparation", (event) => stageTraverseHandoff(event));
 installProjectMotion(motionQuery);
 installSectionDestinationCover({ document, window, storage: sessionStorage });
 
@@ -467,9 +470,103 @@ window.addEventListener("pageshow", (event) => {
 // The source clone lives in an Astro-persisted stage so it survives the
 // client-router body swap; the destination animation starts after that swap.
 const initializedProjectCards = new WeakSet();
+const PROJECT_LINKS = "a.project-card[href^='project-'], a.project-card[href^='/project-'], a.project-next[href^='/project-'], a.workshop-rtos-link[href^='/project-']";
+
+// Capture the link's cover photo and stage a persisted clone of it, so the
+// destination page can fly it into its hero. Returns false when the link has
+// no usable photo.
+function stageProjectHandoff(card) {
+  const picture = card.querySelector("picture[data-project-cover]");
+  const image = picture?.querySelector("img");
+  if (!picture || !image) return false;
+  if (!image.complete || !image.naturalWidth) return false;
+  // A second selection replaces any unfinished flight before capturing its source.
+  resetProjectHandoff();
+  const imageBox = image.getBoundingClientRect();
+  const aperture = picture.getBoundingClientRect();
+  const imageRect = { left: aperture.left, top: aperture.top, width: aperture.width, height: aperture.height };
+  const sourceImageRect = { left: imageBox.left, top: imageBox.top, width: imageBox.width, height: imageBox.height };
+  // Evidence border lives on the featured wrap (impedance) or the card itself.
+  // Inflate the image box so the flying shadow starts as a real framed unit.
+  const frameSource = card.closest(".project-card-wrap.featured") || card;
+  const frameStyle = getComputedStyle(frameSource);
+  const borderTop = parseFloat(frameStyle.borderTopWidth) || 0;
+  const borderRight = parseFloat(frameStyle.borderRightWidth) || 0;
+  const borderBottom = parseFloat(frameStyle.borderBottomWidth) || 0;
+  const borderLeft = parseFloat(frameStyle.borderLeftWidth) || 0;
+  const frameRect = {
+    left: imageRect.left - borderLeft,
+    top: imageRect.top - borderTop,
+    width: imageRect.width + borderLeft + borderRight,
+    height: imageRect.height + borderTop + borderBottom,
+  };
+  const style = getComputedStyle(image);
+  const handoff = {
+    kind: card.classList.contains("project-next") ? "continuation" : "card",
+    path: new URL(card.href, location.href).pathname,
+    src: image.currentSrc || image.src,
+    alt: image.alt,
+    rect: imageRect,
+    sourceImageRect,
+    frameRect,
+    objectPosition: style.objectPosition,
+    filter: style.filter,
+    time: Date.now(),
+  };
+  try {
+    sessionStorage.setItem("project-image-handoff", JSON.stringify(handoff));
+  } catch (_) { return false; }
+
+  const stage = document.getElementById("project-flip-stage") || document.body;
+  stage.querySelector(".project-flip-clone")?.remove();
+  stage.querySelector(".project-flip-shadow")?.remove();
+  const clone = document.createElement("img");
+  clone.className = "project-flip-clone";
+  clone.src = handoff.src;
+  clone.alt = "";
+  clone.setAttribute("aria-hidden", "true");
+  clone.width = Math.max(1, Math.round(sourceImageRect.width));
+  clone.height = Math.max(1, Math.round(sourceImageRect.height));
+  clone.style.objectPosition = handoff.objectPosition || "50% 50%";
+  clone.style.filter = handoff.filter || "none";
+  clone.style.left = `${window.scrollX + sourceImageRect.left}px`;
+  clone.style.top = `${window.scrollY + sourceImageRect.top}px`;
+  clone.style.width = `${sourceImageRect.width}px`;
+  clone.style.height = `${sourceImageRect.height}px`;
+  clone.style.clipPath = `inset(${Math.max(0, imageRect.top-sourceImageRect.top)}px ${Math.max(0, sourceImageRect.left+sourceImageRect.width-imageRect.left-imageRect.width)}px ${Math.max(0, sourceImageRect.top+sourceImageRect.height-imageRect.top-imageRect.height)}px ${Math.max(0, imageRect.left-sourceImageRect.left)}px)`;
+  const shadow = document.createElement("span");
+  shadow.className = "project-flip-shadow";
+  shadow.setAttribute("aria-hidden", "true");
+  shadow.style.left = `${window.scrollX + frameRect.left}px`;
+  shadow.style.top = `${window.scrollY + frameRect.top}px`;
+  shadow.style.width = `${frameRect.width}px`;
+  shadow.style.height = `${frameRect.height}px`;
+  stage.append(shadow, clone);
+  return true;
+}
+
+// Browser back/forward into a project plays the same flight as a click, from
+// the visible link to that project. Only when the project was last left at its
+// top: the flight lands on the hero, and a deeper saved position must win.
+function stageTraverseHandoff(event) {
+  if (prefersReducedMotion() || event.navigationType !== "traverse") return;
+  const to = event.to.pathname;
+  if (event.from.pathname === to || !/^\/project-/.test(to)) return;
+  const savedY = Number(history.state?.scrollY) || 0;
+  if (savedY > RESTORE_MIN) return;
+  const visible = (card) => {
+    const image = card.querySelector("picture[data-project-cover] img");
+    if (!image || getComputedStyle(image).visibility !== "visible") return false;
+    const rect = image.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+  };
+  const card = [...document.querySelectorAll(PROJECT_LINKS)]
+    .find((link) => new URL(link.href, location.href).pathname === to && visible(link));
+  if (card) stageProjectHandoff(card);
+}
 
 const setupProjectCards = () => {
-  document.querySelectorAll("a.project-card[href^='project-'], a.project-card[href^='/project-'], a.project-next[href^='/project-']").forEach((card) => {
+  document.querySelectorAll(PROJECT_LINKS).forEach((card) => {
     if (initializedProjectCards.has(card)) return;
     initializedProjectCards.add(card);
     let prefetched = false;
@@ -505,77 +602,10 @@ const setupProjectCards = () => {
         }
       }
       if (prefersReducedMotion()) return;
-      // The shutter owns next-project navigation when native snapshots exist.
-      if (document.startViewTransition && card.hasAttribute("data-shutter")) return;
       // The project opens on the front photo. A turning or reversed board
       // cannot supply a matching starting rectangle for that image.
       if (card.classList.contains("is-flipped") || card.classList.contains("is-turning")) return;
-      const picture = card.querySelector("picture[data-project-cover]");
-      const image = picture?.querySelector("img");
-      if (!picture || !image) return;
-      if (!image.complete || !image.naturalWidth) return;
-      // A second selection replaces any unfinished flight before capturing its source.
-      resetProjectHandoff();
-      const imageBox = image.getBoundingClientRect();
-      const aperture = picture.getBoundingClientRect();
-      const imageRect = { left: aperture.left, top: aperture.top, width: aperture.width, height: aperture.height };
-      const sourceImageRect = { left: imageBox.left, top: imageBox.top, width: imageBox.width, height: imageBox.height };
-      // Evidence border lives on the featured wrap (impedance) or the card itself.
-      // Inflate the image box so the flying shadow starts as a real framed unit.
-      const frameSource = card.closest(".project-card-wrap.featured") || card;
-      const frameStyle = getComputedStyle(frameSource);
-      const borderTop = parseFloat(frameStyle.borderTopWidth) || 0;
-      const borderRight = parseFloat(frameStyle.borderRightWidth) || 0;
-      const borderBottom = parseFloat(frameStyle.borderBottomWidth) || 0;
-      const borderLeft = parseFloat(frameStyle.borderLeftWidth) || 0;
-      const frameRect = {
-        left: imageRect.left - borderLeft,
-        top: imageRect.top - borderTop,
-        width: imageRect.width + borderLeft + borderRight,
-        height: imageRect.height + borderTop + borderBottom,
-      };
-      const style = getComputedStyle(image);
-      const handoff = {
-        kind: card.classList.contains("project-next") ? "continuation" : "card",
-        path: new URL(card.href, location.href).pathname,
-        src: image.currentSrc || image.src,
-        alt: image.alt,
-        rect: imageRect,
-        sourceImageRect,
-        frameRect,
-        objectPosition: style.objectPosition,
-        filter: style.filter,
-        time: Date.now(),
-      };
-      try {
-        sessionStorage.setItem("project-image-handoff", JSON.stringify(handoff));
-      } catch (_) { return; }
-
-      const stage = document.getElementById("project-flip-stage") || document.body;
-      stage.querySelector(".project-flip-clone")?.remove();
-      stage.querySelector(".project-flip-shadow")?.remove();
-      const clone = document.createElement("img");
-      clone.className = "project-flip-clone";
-      clone.src = handoff.src;
-      clone.alt = "";
-      clone.setAttribute("aria-hidden", "true");
-      clone.width = Math.max(1, Math.round(sourceImageRect.width));
-      clone.height = Math.max(1, Math.round(sourceImageRect.height));
-      clone.style.objectPosition = handoff.objectPosition || "50% 50%";
-      clone.style.filter = handoff.filter || "none";
-      clone.style.left = `${window.scrollX + sourceImageRect.left}px`;
-      clone.style.top = `${window.scrollY + sourceImageRect.top}px`;
-      clone.style.width = `${sourceImageRect.width}px`;
-      clone.style.height = `${sourceImageRect.height}px`;
-      clone.style.clipPath = `inset(${Math.max(0, imageRect.top-sourceImageRect.top)}px ${Math.max(0, sourceImageRect.left+sourceImageRect.width-imageRect.left-imageRect.width)}px ${Math.max(0, sourceImageRect.top+sourceImageRect.height-imageRect.top-imageRect.height)}px ${Math.max(0, imageRect.left-sourceImageRect.left)}px)`;
-      const shadow = document.createElement("span");
-      shadow.className = "project-flip-shadow";
-      shadow.setAttribute("aria-hidden", "true");
-      shadow.style.left = `${window.scrollX + frameRect.left}px`;
-      shadow.style.top = `${window.scrollY + frameRect.top}px`;
-      shadow.style.width = `${frameRect.width}px`;
-      shadow.style.height = `${frameRect.height}px`;
-      stage.append(shadow, clone);
+      stageProjectHandoff(card);
     });
   });
 };

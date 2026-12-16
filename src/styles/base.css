@@ -135,7 +135,7 @@
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
   --dur-quick: 160ms; /* state: hover, color, icons, exits */
   --dur-base: 280ms; /* entrances and disclosures */
-  --dur-slow: 480ms; /* travel: selection lines, page shutter, image settles */
+  --dur-slow: 480ms; /* travel: selection lines, photo flights, image settles */
   --dur-fast: var(--dur-quick);
   --dur-disclosure: var(--dur-base);
   --ease: var(--ease-out);
@@ -1581,24 +1581,4 @@ html:not(.chrome-ready) .nav-tools {
 }
 
 
-/* The separately persisted header stays outside the page shutter. */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-shutter-active] { view-transition-name: workshop-page; }
-  html[data-shutter-active]::view-transition-old(workshop-page) {
-    /* Both halves share one curve so the outgoing page moves with the wipe. */
-    animation: shutter-exit var(--dur-slow) var(--ease-in-out) both;
-    mix-blend-mode: normal;
-  }
-  html[data-shutter-active]::view-transition-new(workshop-page) {
-    animation: shutter-enter var(--dur-slow) var(--ease-in-out) both;
-    mix-blend-mode: normal;
-    transform-origin: 72% 40%;
-  }
-}
-@keyframes shutter-exit {
-  to { transform: translateY(-20px); }
-}
-@keyframes shutter-enter {
-  from { clip-path: polygon(0 100%, 100% calc(100% + 21vw), 100% 100%, 0 100%); transform: scale(1.04); }
-  to { clip-path: polygon(0 -21vw, 100% 0, 100% 100%, 0 100%); transform: none; }
-}
+

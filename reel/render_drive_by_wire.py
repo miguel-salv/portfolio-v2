@@ -237,6 +237,14 @@ def load_assembly(path):
     root = next(obj for obj in imported if obj.parent is None and obj.children)
     root.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
+    # The exported rear lid (with its wing struts) and wing sit 7 mm behind
+    # and 3 mm above the pod: the lid's 53 mm outer length matches the pod's
+    # top face (y 121-174 mm) but spans 128-181, and its plate's underside is
+    # at z 114 mm over the pod's 111 mm rim. Seat both on the pod.
+    for obj in imported:
+        if obj.name.split(".")[0] in ("Rear pod lid and wing struts", "Blue rear wing"):
+            obj.matrix_world = Matrix.Translation((0, -.007, -.003)) @ obj.matrix_world
+    bpy.context.view_layer.update()
 
     receivers = []
     for obj in imported:

@@ -22,7 +22,7 @@ const sharedPhoto = !["vehicle", "drive-by-wire"].includes(project.id);
       Back to the workshop
     </a>
   </div>
-  <a class="project-next internal" data-shutter href={next.route} aria-label={`Next project: ${next.title}`}>
+  <a class="project-next internal" href={next.route} aria-label={`Next project: ${next.title}`}>
     <ProjectCover project={next} />
     <div><h3>{next.title}</h3><p>{next.card.summary}</p><span>Explore the project<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span></div>
   </a>

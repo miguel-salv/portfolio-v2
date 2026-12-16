@@ -18,7 +18,6 @@ import keychainBack from "../assets/keychain-back-fine-grain.jpg";
 import cmuLogo from "../assets/logo-cmu.png";
 import fordLogo from "../assets/logo-ford.png";
 import hackerFabLogo from "../assets/logo-hacker-fab.png";
-import rtosCarrierBoard from "../assets/vehicle-pcb.jpg";
 import "../styles/home.css";
 import "../styles/workshop-stage.css";
 import "../styles/matcher-exhibit.css";
@@ -53,8 +52,8 @@ const structuredData = {
 <WorkshopHero />
 <SelectedWork />
       <article id="project-vehicle" class="shell workshop-rtos" aria-labelledby="rtos-title" tabindex="-1">
-        <a class="workshop-rtos-link" data-shutter href={projects.vehicle.route} aria-labelledby="rtos-title rtos-action">
-          <Picture src={rtosCarrierBoard} formats={["avif", "webp"]} widths={[240, 480]} sizes="(max-width: 620px) 122px, 214px" alt="STM32 carrier board for the RTOS test platform" loading="lazy" decoding="async" />
+        <a class="workshop-rtos-link" data-cinematic-card href={projects.vehicle.route} aria-labelledby="rtos-title rtos-action">
+          <ProjectCover project={projects.vehicle} sizes="(max-width: 620px) 122px, 214px" />
           <div>
             <h2 id="rtos-title">{projects.vehicle.title}</h2>
             <p>{projects.vehicle.card.summary}</p>
