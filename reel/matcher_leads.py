@@ -2,30 +2,29 @@
 
 The 17HM15 STEP export ends its red, green, blue and black leads as 20 mm
 straight stubs above the motor. This removes those stub faces and replaces
-each lead with a curve that leaves the motor top, drapes over the front edge,
-runs down the motor face onto the bench and inward under the housing's
-overhanging front lip, then turns into the housing's lower front wall. The
-lip hides the bench run and the ends from the hero and inspection cameras.
+each lead with a curve that leaves the motor's top slot, lies along the motor
+top as a tight 2x2 bundle and rises gently into the nearest rectangular
+opening in the housing's side wall (about 7 x 6 mm, just above motor height).
+The run is about 20 mm and keeps only a slight lift, with no loop to the bench.
 
 Lengths are metres in the source CAD frame. `normal` is the builder's
 presentation transform, applied last so the routes follow the rescaled scene.
 Call after build_matcher_exhibit.py's normalisation; the live exhibit export
 happens before that and is unchanged.
 """
-import math
-
 import bmesh
 import bpy
 from mathutils import Vector
 
 LEAD_RADIUS = .00055        # 22 AWG PVC lead, about 1.1 mm across
-PITCH = .00118              # leads laid side by side
-BENCH_Z = -.0225            # underside of the enclosure and housing
-LANE_Y = -.0778             # under the front lip: 4.7 mm clear at -0.0785
-WALL_Y = -.0742             # housing's lower front wall (closed floor from -0.0735)
-STUB_BASE_Z = .0272         # top face of the motor where the stubs start
+MOTOR_TOP_Z = .0291         # motor top face; the stubs start in a slot at .0272
+STUB_BASE_Z = .0272
 HOUSING_X = (.0052, .0873)  # housing side walls
-FRONT_Y = -.0710            # motor front face
+# Side-wall openings (centre y, centre z) found by ray casting the housing.
+OPENINGS = {
+    'right': [(-.0710, .0355), (-.0560, .0365)],
+    'left': [(-.0635, .0385), (-.0448, .0385)],
+}
 
 # 17HM15-0904S lead colours, keyed by the STEP colour material names.
 LEAD_COLOURS = {
@@ -84,26 +83,29 @@ def _strip_stubs(mesh):
     mesh.update()
 
 
-def _route(stub, slot, inward, housing_face):
+def _route(stub, centre, inward, housing_face, opening):
     """Control points for one lead, in CAD metres."""
-    x, y = stub.x, stub.y
-    # Fan the 2x2 bundle into a flat row over the edge and down the face.
-    row_x = x + (slot - 1.5) * PITCH
-    lane_y = LANE_Y - slot * PITCH
-    sag = .0009 * math.sin(1.7 + slot)  # leads never lie perfectly parallel
-    floor = BENCH_Z + LEAD_RADIUS
+    hole_y, hole_z = opening
+    # Keep the bundle's 2x2 order: offset across the motor becomes height.
+    dy = stub.y - centre.y
+    dz = (stub.x - centre.x) * -inward
+    lie = MOTOR_TOP_Z + LEAD_RADIUS + .0006  # bundle centre resting on the top
+
+    def along(t):
+        x = centre.x + (housing_face - centre.x) * t
+        y = centre.y + (hole_y - centre.y) * t + dy
+        z = lie + (hole_z - lie) * t * t + dz
+        return (x, y, z)
+
     return [
-        (x, y, STUB_BASE_Z - .0010),                       # hidden in the motor top
-        (x, y, STUB_BASE_Z + .0035),
-        (row_x, FRONT_Y + .0010, STUB_BASE_Z + .0042),      # over the front edge
-        (row_x, FRONT_Y - .0022, STUB_BASE_Z - .0010),
-        (row_x + sag, FRONT_Y - .0028 - .0002 * slot, .0080),
-        (row_x + .0012 * inward, FRONT_Y - .0040 - .0003 * slot, -.0150),
-        (row_x + .0050 * inward, lane_y + .0012, floor + .0005),
-        (housing_face + .0040 * inward, lane_y, floor),     # under the lip
-        (housing_face + (.0150 + .0015 * slot) * inward, lane_y + .0004, floor + .0002),
-        (housing_face + (.0185 + .0015 * slot) * inward, WALL_Y - .0006, floor + .0016),
-        (housing_face + (.0190 + .0015 * slot) * inward, WALL_Y + .0012, floor + .0020),  # into the wall
+        (stub.x, stub.y, STUB_BASE_Z - .0010),   # hidden in the slot
+        (stub.x, stub.y, MOTOR_TOP_Z + .0006),
+        (centre.x + .0035 * inward, centre.y + dy, lie + dz),
+        along(.45),
+        along(.80),
+        (housing_face - .0020 * inward, hole_y + dy, hole_z + dz),
+        (housing_face + .0040 * inward, hole_y + dy, hole_z + dz),
+        (housing_face + .0120 * inward, hole_y + dy * .8, hole_z + dz - .0010),  # out of sight
     ]
 
 
@@ -127,10 +129,10 @@ def route(scene, normal, collection=None):
         centre = sum(stubs.values(), Vector()) / len(stubs)
         inward = -1 if centre.x > centre_x else 1
         housing_face = HOUSING_X[1] if inward < 0 else HOUSING_X[0]
-        # Order across the row so neighbours on the motor stay neighbours.
-        ordered = sorted(stubs.items(), key=lambda item: (item[1].x * -inward, item[1].y))
+        side = 'right' if inward < 0 else 'left'
+        opening = min(OPENINGS[side], key=lambda o: abs(o[0] - centre.y))
         origin = normal @ centre
-        for slot, (key, stub) in enumerate(ordered):
+        for key, stub in stubs.items():
             colour, rgb = LEAD_COLOURS[key]
             curve = bpy.data.curves.new(f'{stepper.name} lead {colour}', 'CURVE')
             curve.dimensions = '3D'
@@ -138,7 +140,7 @@ def route(scene, normal, collection=None):
             curve.bevel_resolution = 3
             curve.use_fill_caps = True
             spline = curve.splines.new('BEZIER')
-            points = [normal @ Vector(p) - origin for p in _route(stub, slot, inward, housing_face)]
+            points = [normal @ Vector(p) - origin for p in _route(stub, centre, inward, housing_face, opening)]
             spline.bezier_points.add(len(points) - 1)
             for bezier, point in zip(spline.bezier_points, points):
                 bezier.co = point

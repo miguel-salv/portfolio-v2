@@ -811,7 +811,12 @@ function initJourney() {
     phases.forEach((phase, index) => {
       const shown = documentFlow || (!state.isIntro && index === state.index);
       const participating = shown || Boolean(continuous && state.layers?.some(layer => layer.index === index));
+      // The chapter that just handed over stays on stage while it slides out,
+      // so its words can leave visibly instead of vanishing at the midpoint.
+      const leaving = continuous && !shown && participating &&
+        (phase.node.classList.contains('is-active') || phase.node.classList.contains('is-leaving'));
       phase.node.classList.toggle('is-active', shown);
+      phase.node.classList.toggle('is-leaving', leaving);
       if (continuous) phase.node.classList.toggle('is-participating', participating);
       phase.node.inert = !shown;
       phase.node.setAttribute('aria-hidden', String(!shown));

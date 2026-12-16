@@ -122,8 +122,8 @@
   .matcher-callouts button { font-size: 11px; padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .project-journey:not([data-continuous-journey]).is-enhanced:not(.is-static) #project-matcher.is-active .matcher-model { animation: matcher-arrive 600ms cubic-bezier(.16,1,.3,1); }
-  .matcher-callouts button { transition: color 200ms ease-out, background 200ms ease-out; }
+  .project-journey:not([data-continuous-journey]).is-enhanced:not(.is-static) #project-matcher.is-active .matcher-model { animation: matcher-arrive var(--dur-slow) var(--ease-out); }
+  .matcher-callouts button { transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
 }
 .project-journey[data-scene-direction="reverse"] { --matcher-slide-from: -110%; }
 @keyframes matcher-arrive { from { transform: translateX(var(--matcher-slide-from,110%)); } to { transform: none; } }

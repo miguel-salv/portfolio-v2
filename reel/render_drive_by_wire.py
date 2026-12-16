@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import material_realism  # noqa: E402
+import vehicle_wiring  # noqa: E402
 
 
 FPS = 24
@@ -438,6 +439,8 @@ def main():
         chassis = load_chassis(args.source)
         load_controller(args.source)
         pivots = steering_pivots(chassis)
+    # Harnesses, battery and connectors from the assembled-car photos.
+    vehicle_wiring.add()
     scene, camera = setup_scene(args.samples)
     # Controller component fix, wear, cavity dust and studio reflections.
     material_realism.apply_vehicle(scene)

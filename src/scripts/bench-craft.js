@@ -4,6 +4,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const phone = window.matchMedia('(max-width: 760px)');
 let cleanup = () => {};
 const clamp = (n) => Math.max(0, Math.min(1, n));
+// Web Animations need literal values: the --ease-out curve and --dur-base.
 const ease = 'cubic-bezier(.16, 1, .3, 1)';
 
 function initBenchCraft() {
@@ -14,7 +15,7 @@ function initBenchCraft() {
   const observers = [], disposers = [], animations = new Map();
   let frame = 0;
   const motionAllowed = () => !reduced.matches && !document.hidden;
-  const animate = (node, frames, duration = 380) => {
+  const animate = (node, frames, duration = 280) => {
     if (!node?.animate || !motionAllowed()) return;
     // Repeated input starts from the currently displayed pose.
     const current = getComputedStyle(node).transform;
@@ -45,6 +46,13 @@ function initBenchCraft() {
   // Layout offsets ignore translate, so reading them cannot feed back into the motion.
   const layoutTop = node => { let y = 0; for (; node; node = node.offsetParent) y += node.offsetTop || 0; return y; };
   const selections = [];
+  // A heading or line rises and fades in together, so it reads as an entrance
+  // rather than a drift. Opacity leads the rise: it is full by 2/3 of the way.
+  const opacityKey = key => key.replace(/-y$/, '-o');
+  const seat = (node, key, distance, settled) => {
+    node.style.setProperty(key, `${((1 - settled) * distance).toFixed(2)}px`);
+    node.style.setProperty(opacityKey(key), clamp(settled * 1.5).toFixed(3));
+  };
 
   const addSelection = (root, selector) => {
     if (!root) return;
@@ -94,10 +102,10 @@ function initBenchCraft() {
       if (ruleRoots.includes(root)) root.style.setProperty('--bench-rule', String(.16 + .84 * seated));
       if (sectionIntros.includes(root) || root === close) {
         const settled = rise(rect.top);
-        root.style.setProperty('--bench-heading-y', `${((1 - settled) * 24).toFixed(2)}px`);
-        root.style.setProperty('--bench-copy-y', `${((1 - settled) * 12).toFixed(2)}px`);
+        seat(root, '--bench-heading-y', 24, settled);
+        seat(root, '--bench-copy-y', 12, settled);
       }
-      for (const [node, key, distance, top] of items) node.style.setProperty(key, `${((1 - rise(top)) * distance).toFixed(2)}px`);
+      for (const [node, key, distance, top] of items) seat(node, key, distance, rise(top));
       if (root === builds) {
         // One reversible glint as the title settles, independent of scroll speed.
         const progress = enabled ? clamp((height - rect.top) / (height * .64)) : 1;
@@ -179,9 +187,9 @@ function initBenchCraft() {
     document.body.classList.remove('bench-scroll-ready');
     spatialRoots.forEach(root => {
       root.classList.remove('bench-rule');
-      ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-photo-y', '--bench-keychain-y', '--bench-glint', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
+      ['--bench-rule', '--bench-heading-y', '--bench-copy-y', '--bench-heading-o', '--bench-copy-o', '--bench-photo-y', '--bench-keychain-y', '--bench-glint', '--bench-portrait-y'].forEach(key => root.style.removeProperty(key));
     });
-    risers.forEach(items => items.forEach(([node, key]) => node.style.removeProperty(key)));
+    risers.forEach(items => items.forEach(([node, key]) => { node.style.removeProperty(key); node.style.removeProperty(opacityKey(key)); }));
   };
 }
 

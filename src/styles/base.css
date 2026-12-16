@@ -126,11 +126,19 @@
   --radius-lg: 12px;
   --radius-full: 999px;
   --radius: var(--radius-lg);
-  --dur-fast: 170ms;
-  --dur-base: 200ms;
-  --dur-disclosure: 250ms;
-  --dur-slow: 300ms;
-  --ease: cubic-bezier(.2, 0, .2, 1);
+  /* Motion: three curves and three durations for the whole site.
+     --ease-out enters or settles, --ease-in leaves, and --ease-in-out
+     travels from one place to another. Bespoke choreography (the opening
+     power-on, keychain chase) keeps its own timings but uses these curves. */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.5, 0, .75, 0);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --dur-quick: 160ms; /* state: hover, color, icons, exits */
+  --dur-base: 280ms; /* entrances and disclosures */
+  --dur-slow: 480ms; /* travel: selection lines, page shutter, image settles */
+  --dur-fast: var(--dur-quick);
+  --dur-disclosure: var(--dur-base);
+  --ease: var(--ease-out);
   --frame-border: var(--surface-evidence-border);
   --frame-background: var(--paper);
   --frame-shadow: var(--surface-evidence-shadow);
@@ -272,7 +280,7 @@ html.is-lighting[data-theme="dark"] body {
 @media (prefers-reduced-motion: no-preference) {
   html.is-lighting,
   html.is-lighting body {
-    transition: background-color var(--lighting-ms, 480ms) cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color var(--lighting-ms, var(--dur-slow)) var(--ease-out);
   }
 }
 
@@ -413,7 +421,7 @@ p {
   width: 100%;
   background: transparent;
   border-bottom: 1px solid transparent;
-  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-slow) var(--ease), opacity var(--dur-slow) var(--ease);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease);
 }
 
 .site-header > .glass-frost {
@@ -605,7 +613,7 @@ html:not(.js) .site-header > .glass-frost {
 @media (prefers-reduced-motion: no-preference) {
   .theme-toggle .theme-icon-sun,
   .theme-toggle .theme-icon-moon {
-    transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity var(--dur-quick) var(--ease-out);
   }
 }
 
@@ -662,8 +670,8 @@ html:not(.js) .site-header > .glass-frost {
     display: flex !important;
     transform-origin: top;
   }
-  .nav-links.open { animation: mobile-nav-open 210ms cubic-bezier(.16, 1, .3, 1) both; }
-  .nav-links.is-closing { animation: mobile-nav-close 160ms ease-in both; }
+  .nav-links.open { animation: mobile-nav-open var(--dur-base) var(--ease-out) both; }
+  .nav-links.is-closing { animation: mobile-nav-close var(--dur-quick) var(--ease-in) both; }
 }
 
 @keyframes mobile-nav-open {
@@ -719,7 +727,7 @@ h1 {
   [data-reveal].is-in {
     opacity: 1;
     transform: none;
-    transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
+    transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
   }
 }
 
@@ -1057,7 +1065,7 @@ h1 {
   background: var(--scrim);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
-  animation: cmdk-scrim-in 200ms ease-out both;
+  animation: cmdk-scrim-in var(--dur-quick) var(--ease-out) both;
 }
 
 .cmdk-dialog {
@@ -1090,8 +1098,8 @@ h1 {
   }
 }
 
-.cmdk.is-closing .cmdk-dialog { animation: cmdk-out 140ms ease-in both; }
-.cmdk.is-closing .cmdk-scrim { animation: cmdk-scrim-out 140ms ease-in both; }
+.cmdk.is-closing .cmdk-dialog { animation: cmdk-out var(--dur-quick) var(--ease-in) both; }
+.cmdk.is-closing .cmdk-scrim { animation: cmdk-scrim-out var(--dur-quick) var(--ease-in) both; }
 
 @keyframes cmdk-in {
   from { transform: translateY(-8px) scale(.99); }
@@ -1577,11 +1585,12 @@ html:not(.chrome-ready) .nav-tools {
 @media (prefers-reduced-motion: no-preference) {
   html[data-shutter-active] { view-transition-name: workshop-page; }
   html[data-shutter-active]::view-transition-old(workshop-page) {
-    animation: shutter-exit 480ms ease-out both;
+    /* Both halves share one curve so the outgoing page moves with the wipe. */
+    animation: shutter-exit var(--dur-slow) var(--ease-in-out) both;
     mix-blend-mode: normal;
   }
   html[data-shutter-active]::view-transition-new(workshop-page) {
-    animation: shutter-enter 480ms cubic-bezier(.55,0,.2,1) both;
+    animation: shutter-enter var(--dur-slow) var(--ease-in-out) both;
     mix-blend-mode: normal;
     transform-origin: 72% 40%;
   }
