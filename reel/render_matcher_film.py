@@ -62,7 +62,7 @@ def render(variant, preview=False, only=None, cpu=False, project_from_portrait=F
     frames = WORK / variant
     frames.mkdir(parents=True, exist_ok=True)
     signature = hashlib.sha256(b''.join((ROOT / p).read_bytes() for p in
-        ['reel/render_monograph.py', 'reel/material_realism.py', 'reel/matcher_leads.py', 'reel/build_matcher_exhibit.py',
+        ['reel/render_monograph.py', 'reel/material_realism.py', 'reel/matcher_leads.py', 'reel/matcher_hardware.py', 'reel/build_matcher_exhibit.py',
          'reel/matcher_geometry.py', 'reel/matcher_studio.json', 'reel/render_matcher_film.py'])).hexdigest()
     stamp = frames / 'signature.txt'
     metadata = []

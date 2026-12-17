@@ -150,11 +150,11 @@ def _metal_parts(scene):
             aluminum = mat
             bsdf = _surface(mat, .32, .5, metallic=1)
             bsdf.inputs['Base Color'].default_value = (.59, .61, .63, 1)
-    connector_prefixes = ('PiUSB', 'PiEthernet', 'PiHDMI', 'UnoUSB',
-                          'PowerBankUSB', 'WebcamUSB', 'USBPlug', 'UnoPlug')
+    # The Pi is CAD with its own finishes (render_drive_by_wire.pi_materials).
+    connector_prefixes = ('UnoUSB', 'PowerBankUSB', 'WebcamUSB', 'USBPlug', 'UnoPlug')
     for obj in scene.objects:
         target = None
-        if obj.name.startswith('MotorCap') or obj.name == 'PiSoCCan':
+        if obj.name.startswith('MotorCap'):
             target = aluminum
         elif obj.name.startswith(connector_prefixes) and '_slot' not in obj.name:
             target = tin
@@ -163,25 +163,6 @@ def _metal_parts(scene):
                 if slot.material and slot.material.name in (
                         'Brushed steel', tin.name, aluminum.name):
                     slot.material = target
-
-
-def _pi_board_edge(scene):
-    board = scene.objects.get('PiBoard')
-    if not board or board.type != 'MESH':
-        return
-    laminate = bpy.data.materials.get('Pi board laminate edge')
-    if laminate is None:
-        laminate = bpy.data.materials.new('Pi board laminate edge')
-        laminate.use_nodes = True
-    bsdf = _surface(laminate, .64, .32)
-    bsdf.inputs['Base Color'].default_value = (.12, .092, .058, 1)
-    slot = board.data.materials.find(laminate.name)
-    if slot == -1:
-        slot = len(board.data.materials)
-        board.data.materials.append(laminate)
-    for face in board.data.polygons:
-        if abs(face.normal.z) < .5:
-            face.material_index = slot
 
 
 def apply_robot_finish(scene):
@@ -237,17 +218,13 @@ def apply_robot_finish(scene):
             _bump(mat, brushing, .035, .00015, bsdf)
         elif name == 'Dark anodized metal':
             _surface(mat, .34, .5, metallic=.82)
-        elif name in ('White cable', 'Red cable', 'Orange cable', 'Black cable'):
+        elif name in ('White cable', 'Red cable', 'Orange cable', 'Black cable') or name.endswith(' jumper'):
             _surface(mat, .40 if name == 'White cable' else .44, .43)
         elif name == 'Camera glass':
             bsdf = _surface(mat, .065, .5, coat=.20)
             bsdf.inputs['IOR'].default_value = 1.49
-        elif name == 'Neutral bottle':
-            bsdf = _surface(mat, .26, .48, coat=.13)
-            bsdf.inputs['IOR'].default_value = 1.46
 
     _metal_parts(scene)
-    _pi_board_edge(scene)
 
     # Split the already-existing chassis faces into veneer and laminated edge.
     chassis = scene.objects.get('CreamChassis')

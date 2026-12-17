@@ -3,7 +3,7 @@
   "source": "reel/models/impedance-studio.blend; src/assets/impedance-cover.jpg; reel/build_matcher_exhibit.py; reel/matcher_geometry.py",
   "reconstruction": "CAD mounting envelopes and motor axes retained. Both inductor leads terminate at visible hardware: the common capacitor junction and chassis ground, following the documented RF schematic. Salvaged central capacitor outline, plate counts/thickness and physical wire routes are photo estimates.",
   "rf_schematic": "https://raw.githubusercontent.com/hacker-fab/gitbook/main/.gitbook/assets/image%20%283%29.png",
-  "created_at": "2026-10-04T15:40:58.042792+00:00",
+  "created_at": "2026-12-16T21:33:12.528812+00:00",
   "resolution": [
     1440,
     1080

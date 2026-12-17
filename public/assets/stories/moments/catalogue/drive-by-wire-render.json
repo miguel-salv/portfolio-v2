@@ -1,12 +1,12 @@
 {
-  "origin": "Blender Cycles animation of the assembled Lab 4 drive-by-wire CAD: chassis, printed body shell, controller board and Raspberry Pi. The steering sweep is an illustration of the chassis mechanism. Photo-referenced Raspberry Pi materials and neutral chassis finishes were applied in Blender; the printed body keeps its exported glTF finishes.",
+  "origin": "Blender Cycles animation of the assembled Lab 4 drive-by-wire CAD: chassis, printed body shell, controller board and Raspberry Pi. The steering sweep is an illustration of the chassis mechanism. Photo-referenced Raspberry Pi materials and neutral chassis finishes were applied in Blender; the printed body keeps its exported glTF finishes. Photo-referenced wiring harnesses, a ten-AA battery holder with XT60 connector, black-oxide body screws and a lowered Pi ribbon were added in Blender (reel/vehicle_wiring.py); the rear lid is re-seated flush with the pod.",
   "sources": [
     "drive-by-wire-cad.glb",
     "reel/render_drive_by_wire.py"
   ],
   "modelSha256": "af1210d8f283689ea417d8fdcd295c2c32b7461347042cb375a3bc4b4aa1b070",
   "renderer": "Cycles",
-  "blender": "5.3.1",
+  "blender": "5.2.1",
   "samples": 32,
   "width": 1440,
   "height": 1080,
@@ -21,6 +21,6 @@
   ],
   "encoding": {
     "webm": "libvpx-vp9 yuva420p, CRF 29",
-    "mov": "libx265 HEVC with alpha layer (yuva420p), CRF 24, hvc1 tag"
+    "mov": "hevc_videotoolbox HEVC with alpha (bgra), q 45, hvc1 tag"
   }
 }

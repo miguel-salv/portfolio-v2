@@ -34,24 +34,39 @@ for light in studio['lights']:
 # Render-only realism: bead-blasted aluminum, printed layers, worn steppers and
 # studio reflections. The builder's mat() values still feed the live exhibit.
 sys.path.insert(0, str(ROOT / 'reel'))
-import material_realism, matcher_leads
+import material_realism, matcher_hardware, matcher_leads
 # Stepper leads drape over each motor and run under the housing; they join the
 # film's part list so they travel with the motors during assembly.
 namespace['meshes'].extend(matcher_leads.route(scene, namespace['normal']))
+# Black plastic encoder knob (travels with the control housing) and stainless fasteners.
+knob = matcher_hardware.add_knob(scene, namespace['normal'])
+if knob:
+    namespace['meshes'].append(knob)
+matcher_hardware.stainless_fasteners(scene)
+# SO-239 sockets and the capacitor bracket's brass-nutted screws on the back wall.
+namespace['meshes'].extend(matcher_hardware.add_back_wall_hardware(scene, namespace['normal']))
+matcher_hardware.group_housing_hardware(scene, namespace['normal'])
 material_realism.apply_matcher(scene)
 camera=bpy.data.objects.new('Portrait camera',bpy.data.cameras.new('Portrait camera'));scene.collection.objects.link(camera)
 camera.data.type='ORTHO'; scene.camera=camera
 scene.render.engine='CYCLES';scene.cycles.samples=48;scene.cycles.use_denoising=True
+# First available GPU backend: Metal on the Mac, OptiX/CUDA/HIP/oneAPI on Windows.
 try:
     preferences = bpy.context.preferences.addons['cycles'].preferences
-    preferences.compute_device_type = 'METAL'
-    preferences.get_devices()
-    gpu_devices = [device for device in preferences.devices if device.type == 'METAL']
-    for device in preferences.devices:
-        device.use = device in gpu_devices
-    if gpu_devices:
-        scene.cycles.device = 'GPU'
-except (TypeError, RuntimeError):
+    for backend in ('METAL', 'OPTIX', 'CUDA', 'HIP', 'ONEAPI'):
+        try:
+            preferences.compute_device_type = backend
+        except TypeError:
+            continue
+        preferences.get_devices()
+        gpu_devices = [device for device in preferences.devices if device.type == backend]
+        if gpu_devices:
+            for device in preferences.devices:
+                device.use = device in gpu_devices
+            scene.cycles.device = 'GPU'
+            print('Cycles GPU backend:', backend, [device.name for device in gpu_devices], flush=True)
+            break
+except (KeyError, TypeError, RuntimeError):
     pass
 scene.render.threads_mode='FIXED';scene.render.threads=8
 scene.render.use_persistent_data=True

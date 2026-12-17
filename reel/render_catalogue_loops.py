@@ -64,6 +64,9 @@ def refine_materials():
         bsdf = mat.node_tree.nodes.get('Principled BSDF')
         if not bsdf:
             continue
+        # The robot's CAD Raspberry Pi arrives with its own part finishes.
+        if mat.name.startswith('Pi '):
+            continue
         name = mat.name.lower()
         if 'anodized' in name:
             bsdf.inputs['Roughness'].default_value = .41 if 'chassis' in name else .34
@@ -144,16 +147,23 @@ def scene_for(moment, sample):
     ground_mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1
     ground.data.materials.append(ground_mat)
     scene.render.engine = 'CYCLES'
+    # First available GPU backend: Metal on the Mac, OptiX/CUDA/HIP/oneAPI on Windows.
     try:
         preferences = bpy.context.preferences.addons['cycles'].preferences
-        preferences.compute_device_type = 'METAL'
-        preferences.get_devices()
-        gpu_devices = [device for device in preferences.devices if device.type == 'METAL']
-        for device in preferences.devices:
-            device.use = device in gpu_devices
-        if gpu_devices:
-            scene.cycles.device = 'GPU'
-    except (TypeError, RuntimeError):
+        for backend in ('METAL', 'OPTIX', 'CUDA', 'HIP', 'ONEAPI'):
+            try:
+                preferences.compute_device_type = backend
+            except TypeError:
+                continue
+            preferences.get_devices()
+            gpu_devices = [device for device in preferences.devices if device.type == backend]
+            if gpu_devices:
+                for device in preferences.devices:
+                    device.use = device in gpu_devices
+                scene.cycles.device = 'GPU'
+                print('Cycles GPU backend:', backend, [device.name for device in gpu_devices], flush=True)
+                break
+    except (KeyError, TypeError, RuntimeError):
         pass
     scene.cycles.samples = 32
     scene.cycles.use_denoising = True
@@ -184,6 +194,11 @@ def scene_for(moment, sample):
     scene.render.use_persistent_data = True
     if moment == 'robot':
         apply_robot_finish(scene)
+        # The clear bottle shows the page through it, not the studio world.
+        scene.cycles.film_transparent_glass = True
+        scene.cycles.film_transparent_roughness = .1
+        scene.cycles.transmission_bounces = 8
+        scene.cycles.max_bounces = 10
         # Glossy rays see a studio; the lab keeps its own room reflections.
         studio_reflections(scene, strength=.6)
     return scene
@@ -262,7 +277,7 @@ def encode(moment, frames):
         run(base + ['-frames:v', '1', str(png)])
         destination = OUT/f'{moment}-{orientation}-poster.webp'
         run(['cwebp', '-quiet', '-q', '92', str(png), '-o', str(destination)])
-        model_note = ('Photo-reconstructed chassis plates, mounting holes, wheels and bumper from src/assets/vehicle-cover.jpg; an exact manufacturer Ackermann CAD file was not available.' if moment == 'vehicle' else 'Photo-referenced robot chassis, wheels, housings, mounting hardware and tidy cable connections refined. Intentionally redesigned collection arms, wheel rolling radius, hierarchy and pickup animation retained; surface finishes from reel/robot_finish.py. Hidden dimensions and routes remain estimates.')
+        model_note = ('Photo-reconstructed chassis plates, mounting holes, wheels and bumper from src/assets/vehicle-cover.jpg; an exact manufacturer Ackermann CAD file was not available.' if moment == 'vehicle' else 'Photo-referenced robot chassis, wheels, housings and mounting hardware; Raspberry Pi 4 from its archived CAD (as in the Drive-by-Wire model) on brass standoffs; Dupont jumper ribbons, re-laid L298N boards, motor and supply leads routed along surfaces into their terminals; micro servos at the arm pivots with leads to the Uno; clear PET bottle. Intentionally redesigned collection arms, wheel rolling radius, hierarchy and pickup animation retained; surface finishes from reel/robot_finish.py. Hidden dimensions and routes remain estimates.')
         sources = ('reel/vehicle/model.py; src/assets/vehicle-cover.jpg' if moment == 'vehicle' else 'reel/render_robot.py; reel/robot_finish.py; src/assets/robot-cover.jpg')
         origin = f'Origin: authored Cycles render of the photo-referenced {moment} model and animation from reel/render_story_world.py. {model_note} Physical material roughness and normal detail, directional area lights, native transparent contact shadow with diffuse alpha softened and eased to zero at aperture edges. Rendered by reel/render_catalogue_loops.py; forward action from source frames {first}-{last} at the native 30fps cadence, with a fixed low vehicle camera and fixed elevated robot camera. All-keyframe video supports bidirectional browser seeking. Phone crop: {crop}.'
         run(['/Users/miguelsalvacion/.agents/skills/impeccable/scripts/impeccable', 'embed-prompt', str(destination), '--prompt', origin])
@@ -277,6 +292,8 @@ if __name__ == '__main__':
     parser.add_argument('--sample', action='store_true')
     parser.add_argument('--moment', choices=('vehicle', 'robot', 'all'), default='all')
     parser.add_argument('--encode-only', action='store_true')
+    parser.add_argument('--render-only', action='store_true',
+                        help='Write frames and stop; encode later on the Mac with --encode-only')
     parser.add_argument('--start-frame', type=int, default=1,
                         help='Resume with the same source/settings; completed earlier frames are reused and missing ones rendered')
     options = parser.parse_args(args)
@@ -296,5 +313,8 @@ if __name__ == '__main__':
             if not 1 <= options.start_frame <= scene.frame_end:
                 raise ValueError(f'Invalid start frame {options.start_frame} for {moment}')
             render_motion(scene, frames, options.start_frame)
+            if options.render_only:
+                print('RENDERED', moment, flush=True)
+                continue
         encode(moment, frames)
         print('FINISHED', moment, flush=True)

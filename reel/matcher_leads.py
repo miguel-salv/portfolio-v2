@@ -104,8 +104,10 @@ def _route(stub, centre, inward, housing_face, opening):
         along(.45),
         along(.80),
         (housing_face - .0020 * inward, hole_y + dy, hole_z + dz),
-        (housing_face + .0040 * inward, hole_y + dy, hole_z + dz),
-        (housing_face + .0120 * inward, hole_y + dy * .8, hole_z + dz - .0010),  # out of sight
+        (housing_face + .0010 * inward, hole_y + dy, hole_z + dz),
+        # Ends just inside the wall: the leads stay with the motors when the
+        # film slides the housing away, so a longer hidden tail would show.
+        (housing_face + .0030 * inward, hole_y + dy, hole_z + dz),
     ]
 
 
@@ -148,8 +150,30 @@ def route(scene, normal, collection=None):
             curve.materials.append(_lead_material(colour, rgb))
             obj = bpy.data.objects.new(curve.name, curve)
             obj.location = origin
-            # Travel with the motor in the matcher film's assembly.
-            obj['exhibit_group'] = 'motors'
             collection.objects.link(obj)
-            leads.append(obj)
+            leads.append(_as_mesh(obj, collection))
     return leads
+
+
+def _as_mesh(obj, collection):
+    """Bake a bevelled lead curve into a mesh object.
+
+    Cycles' persistent data (render_monograph.py) kept the curve leads in the
+    film's first frame only; from frame 1 on they vanished even before the
+    motors moved. A mesh behaves like every other part of the film.
+    """
+    bpy.context.view_layer.update()
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = bpy.data.meshes.new_from_object(evaluated)
+    lead = bpy.data.objects.new(obj.name, mesh)
+    lead.matrix_world = obj.matrix_world.copy()
+    curve = obj.data
+    bpy.data.objects.remove(obj)
+    bpy.data.curves.remove(curve)
+    lead.name = mesh.name = curve_name = lead.name
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    # Travel with the motor in the matcher film's assembly.
+    lead['exhibit_group'] = 'motors'
+    collection.objects.link(lead)
+    return lead

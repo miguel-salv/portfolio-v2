@@ -17,7 +17,7 @@ import sys
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -450,47 +450,58 @@ def add_wheel(root, x, y, index, mats):
     return pivot
 
 
+PI_MODEL = ROOT / "reel" / "models" / "raspberry-pi-4.blend"
+# The block model drew the 56 x 85 mm Pi 4 as 1.16 x 1.76 units.
+PI_SCALE = 1.76 / 0.085  # scene units per metre
+
+
+def pi_mm(*millimetres):
+    """Pi 4 board millimetres to scene units."""
+    values = tuple(v * PI_SCALE / 1000 for v in millimetres)
+    return values if len(values) > 1 else values[0]
+
+
 def add_raspberry_pi(root, mats, cx, cy, deck_top):
-    """Pi 4 sitting on the power bank. USB / Ethernet face +Y, away from the arms."""
-    stand = 0.014
-    pcb_h = 0.05
-    pcb_z = deck_top + stand + pcb_h * 0.5
-    top = pcb_z + pcb_h * 0.5
-    sx, sy = 1.16, 1.76
-    hx, hy = sx * 0.5, sy * 0.5
+    """The archived Raspberry Pi 4 Model B CAD (from the Drive-by-Wire
+    assembly, see reel/extract_pi_asset.py) on 3 mm brass standoffs.
+    USB / Ethernet face +Y, away from the arms; the GPIO header runs along -X.
+    Port positions below are measured from that CAD, relative to the PCB's
+    underside centre."""
+    stand = pi_mm(3.0)
+    bottom = deck_top + stand
+    with bpy.data.libraries.load(str(PI_MODEL), link=False) as (source, target):
+        target.objects = list(source.objects)
+    for obj in target.objects:
+        bpy.context.scene.collection.objects.link(obj)
+        local = obj.matrix_basis.copy()  # unparented: basis is the CAD placement
+        obj.parent = root
+        obj.matrix_parent_inverse.identity()
+        obj.matrix_basis = (Matrix.Translation((cx, cy, bottom)) @ Matrix.Diagonal((PI_SCALE,) * 3 + (1,))
+                            @ local)
+    # Bevel radii in the Pi finishes were set in metres; the board is scaled up.
+    for mat in {slot.material for obj in target.objects for slot in obj.material_slots if slot.material}:
+        if mat.node_tree and not mat.get("robot_scaled"):
+            for node in mat.node_tree.nodes:
+                if node.type == "BEVEL":
+                    node.inputs["Radius"].default_value *= PI_SCALE
+            mat["robot_scaled"] = True
 
-    holes = ((-hx+.10,-hy+.10),(hx-.10,-hy+.10),(-hx+.10,hy-.10),(hx-.10,hy-.10))
-    pcb_board("PiBoard", (cx,cy,pcb_z),(sx,sy,pcb_h),holes,mats['pcb'],mats,root)
-    for ox, oy in holes:
-        cylinder(f"PiStandoff_{ox}_{oy}", (cx + ox, cy + oy, deck_top + stand * 0.5), 0.035, stand, mats["steel"], root, vertices=12, bevel=0)
+    # M2.5 x 3 mm hex brass standoffs and pan-head screws on the 58 x 49 mm pattern.
+    for ox, oy in ((-24.5, -39.0), (24.5, -39.0), (-24.5, 19.0), (24.5, 19.0)):
+        x, y = cx + pi_mm(ox), cy + pi_mm(oy)
+        cylinder(f"PiStandoff_{ox}_{oy}", (x, y, deck_top + stand * 0.5), pi_mm(2.89), stand,
+                 mats["brass"], root, vertices=6, bevel=0)
+        screw_head(f"PiScrew_{ox}_{oy}", (x, y, bottom + pi_mm(1.6 + 0.7)), pi_mm(2.2), mats["steel"], root)
 
-    cube("PiSoC", (cx + 0.02, cy - 0.08, top + 0.045), (0.34, 0.34, 0.09), mats["charcoal"], root, 0.008)
-    cube("PiSoCCan", (cx + 0.02, cy - 0.08, top + 0.098), (0.28, 0.28, 0.016), mats["steel"], root, 0.004)
-    cube("PiRAM", (cx + 0.02, cy + 0.28, top + 0.028), (0.22, 0.16, 0.055), mats["charcoal"], root, 0.006)
+    def at(x, y, z):
+        return (cx + pi_mm(x), cy + pi_mm(y), bottom + pi_mm(z))
 
-    # Dual stacked USB-A plus Ethernet on the +Y short edge.
-    for i, ux in enumerate((-0.38, -0.06)):
-        cube(f"PiUSB_{i}", (cx + ux, cy + hy + 0.02, top + 0.12), (0.28, 0.22, 0.24), mats["steel"], root, 0.012)
-        cube(f"PiUSB_slot_{i}a", (cx + ux, cy + hy + 0.13, top + 0.18), (0.20, 0.02, 0.08), mats["black"], root, 0.002)
-        cube(f"PiUSB_slot_{i}b", (cx + ux, cy + hy + 0.13, top + 0.07), (0.20, 0.02, 0.08), mats["black"], root, 0.002)
-    cube("PiEthernet", (cx + 0.34, cy + hy + 0.03, top + 0.10), (0.32, 0.24, 0.20), mats["steel"], root, 0.012)
-    cube("PiEthernet_slot", (cx + 0.34, cy + hy + 0.15, top + 0.10), (0.20, 0.02, 0.12), mats["black"], root, 0.002)
-
-    # GPIO along -X; USB-C and micro-HDMI along +X.
-    for i in range(20):
-        yy = cy - 0.72 + i * 0.076
-        for row, ox in enumerate((-0.04, 0.04)):
-            cube(f"PiGPIO_{i}_{row}", (cx - hx + 0.07 + ox, yy, top + 0.04), (0.045, 0.038, 0.08), mats["black"], root, 0.002)
-    cube("PiUSBC", (cx + hx + 0.02, cy + 0.58, top + 0.03), (0.06, 0.16, 0.06), mats["steel"], root, 0.006)
-    for i, hy_off in enumerate((0.22, -0.02)):
-        cube(f"PiHDMI_{i}", (cx + hx + 0.02, cy + hy_off, top + 0.028), (0.05, 0.12, 0.055), mats["steel"], root, 0.005)
-    cube("PiAudio", (cx + hx - 0.02, cy - 0.42, top + 0.03), (0.08, 0.08, 0.06), mats["black"], root, 0.008)
-    cube("PiCSI", (cx + 0.28, cy - hy + 0.06, top + 0.012), (0.22, 0.06, 0.024), mats["charcoal"], root, 0.004)
+    # GPIO outer row: pins 6 (GND), 8 (TXD) and 10 (RXD), pin 1 at the end away from the USB.
     return {
-        "usb_left": (cx - 0.38, cy + hy + 0.14, top + 0.12),
-        "usb_right": (cx - 0.06, cy + hy + 0.14, top + 0.12),
-        "gpio": (cx - hx + 0.07, cy + 0.20, top + 0.08),
-        "usbc": (cx + hx + 0.04, cy + 0.58, top + 0.03),
+        "usb_left": at(0.97, 46.06 + 0.5, 14.5),    # blue USB 3 stack, upper port
+        "usb_right": at(18.97, 46.06 + 0.5, 14.5),  # USB 2 stack, upper port
+        "gpio_pins": [at(-25.8, y, 4.1) for y in (-29.09, -26.55, -24.01)],
+        "usbc": at(29.52 + 0.5, -31.29, 2.8),
         "cy": cy,
     }
 
@@ -504,6 +515,18 @@ def add_webcam(scan, mats):
     cube("WebcamLED", (0.20, -0.24, 0.16), (0.045, 0.018, 0.045), mats["red_emit"], scan, 0.004)
     cube("WebcamUSB", (0, 0.26, 0.0), (0.16, 0.10, 0.08), mats["steel"], scan, 0.01)
     cube("WebcamUSB_slot", (0, 0.32, 0.0), (0.10, 0.018, 0.05), mats["black"], scan, 0.002)
+    # Back and top, the sides the catalogue camera sees: the clip hinge
+    # barrel, a seam between the shells, microphone holes and a status LED.
+    cylinder("WebcamHinge", (0, 0.22, -0.115), 0.05, 0.40, mats["black"], scan,
+             rotation=(0, radians(90), 0), vertices=20, bevel=0.008)
+    for xx in (-0.25, 0.25):
+        cylinder(f"WebcamHingePin_{xx}", (xx, 0.22, -0.115), 0.022, 0.012, mats["steel"], scan,
+                 rotation=(0, radians(90), 0), vertices=12, bevel=0)
+    cube("WebcamSeam", (0, 0.0, 0.10), (0.724, 0.504, 0.008), mats["black"], scan, 0)
+    for i in range(5):
+        cylinder(f"WebcamMic_{i}", (-0.20 + i * 0.022, -0.12, 0.301), 0.007, 0.004, mats["black"], scan,
+                 vertices=8, bevel=0)
+    cube("WebcamTopLED", (0.24, 0.12, 0.300), (0.04, 0.025, 0.006), mats["red_emit"], scan, 0.002)
 
 
 def add_power_bank(root, mats, cx, cy, deck_top):
@@ -585,51 +608,156 @@ def add_arduino_uno(root, mats, cx, cy, deck_top):
 
 
 def add_l298n(root, mats, cx, cy, deck_top, tag):
-    """L298N dual H-bridge: red square, finned heatsink to +Y, blue terminals on the sides."""
+    """L298N dual H-bridge laid out like the module: the upright heatsink on the
+    edge facing the Pi, OUT1/2 and OUT3/4 terminals on the front and rear
+    edges, the power terminal and the ENA/IN1-IN4/ENB header on the outer
+    edge. `m` mirrors the left board so both heatsinks face inward."""
+    m = -1 if tag == "L" else 1
     pcb_h = 0.04
     pcb_z = deck_top + pcb_h * 0.5
     top = pcb_z + pcb_h * 0.5
     s = 0.50
     h = s * 0.5
 
+    def x(offset):
+        return cx + m * offset
+
     holes = ((-h+.08,-h+.08),(h-.08,-h+.08),(-h+.08,h-.08),(h-.08,h-.08))
     pcb_board(f"L298N_{tag}", (cx,cy,pcb_z),(s,s,pcb_h),holes,mats['pcb_red'],mats,root)
 
-    cube(f"L298N_{tag}_sink", (cx, cy + 0.14, top + 0.18), (0.40, 0.09, 0.36), mats["charcoal"], root, 0.008)
+    cube(f"L298N_{tag}_sink", (x(-0.15), cy, top + 0.18), (0.08, 0.32, 0.36), mats["charcoal"], root, 0.008)
+    for i in range(5):
+        cube(f"L298N_{tag}_fin_{i}", (x(-0.16), cy - 0.14 + i * 0.07, top + 0.20),
+             (0.10, 0.024, 0.40), mats["charcoal"], root, 0.004)
+    cube(f"L298N_{tag}_ic", (x(-0.09), cy, top + 0.13), (0.04, 0.24, 0.24), mats["black"], root, 0.006)
+    cylinder(f"L298N_{tag}_screw", (x(-0.065), cy, top + 0.17), 0.02, 0.028, mats["steel"], root,
+             rotation=(0, radians(90), 0), vertices=10, bevel=0)
+    for i, oy in enumerate((-0.08, 0.08)):
+        cylinder(f"L298N_{tag}_cap_{i}", (x(0.05), cy + oy, top + 0.11), 0.05, 0.20, mats["steel"], root, vertices=16, bevel=0.008)
+        cylinder(f"L298N_{tag}_cap_top_{i}", (x(0.05), cy + oy, top + 0.215), 0.043, 0.012, mats["steel_dark"], root, vertices=16, bevel=0)
+
+    # Screw terminals: blocks 0.14 tall, wire entries on the outward face.
+    entries = {}
+    for terminal, (tx, ty), size, pins, face in (
+            ("out_front", (-0.05, -0.22), (0.16, 0.10, 0.14), 2, (0, -1)),
+            ("out_rear", (-0.05, 0.22), (0.16, 0.10, 0.14), 2, (0, 1)),
+            ("power", (0.20, 0.17), (0.10, 0.15, 0.14), 2, (1, 0))):
+        centre = (x(tx), cy + ty)
+        cube(f"L298N_{tag}_term_{terminal}", (*centre, top + 0.07), size, mats["terminal_blue"], root, 0.01)
+        along = (m, 0) if face[0] == 0 else (0, 1)
+        points = []
+        for k in range(pins):
+            offset = (k - (pins - 1) / 2) * 0.075
+            px, py = centre[0] + along[0] * offset, centre[1] + along[1] * offset
+            screw_head(f"L298N_{tag}_{terminal}_terminal_screw_{k}", (px, py, top + .145), .023, mats['steel'], root)
+            fx, fy = m * face[0], face[1]
+            entry = (px + fx * (size[0] / 2 + 0.004), py + fy * (size[1] / 2 + 0.004), top + 0.05)
+            cube(f"L298N_{tag}_{terminal}_entry_{k}", (entry[0] - fx * 0.003, entry[1] - fy * 0.003, entry[2]),
+                 (0.004 if fx else 0.035, 0.004 if fy else 0.035, 0.035), mats["black"], root, 0)
+            points.append((entry, (fx, fy, 0)))
+        entries[terminal] = points
+
+    pins = []
     for i in range(6):
-        cube(
-            f"L298N_{tag}_fin_{i}",
-            (cx - 0.175 + i * 0.07, cy + 0.14, top + 0.20),
-            (0.024, 0.12, 0.40),
-            mats["charcoal"],
-            root,
-            0.004,
-        )
-    cube(f"L298N_{tag}_ic", (cx, cy + 0.07, top + 0.13), (0.26, 0.04, 0.24), mats["black"], root, 0.006)
-    cylinder(f"L298N_{tag}_screw", (cx, cy + 0.14, top + 0.38), 0.02, 0.028, mats["steel"], root, vertices=10, bevel=0)
+        py = cy - 0.215 + i * 0.0526
+        cube(f"L298N_{tag}_hdr_{i}", (x(0.205), py, top + 0.06), (0.045, 0.045, 0.12), mats["black"], root, 0.002)
+        pins.append((x(0.205), py, top + 0.12))
+    for i, (ox, oy) in enumerate(((0.13, -0.15), (0.13, -0.03), (-0.025, 0.0), (0.105, 0.20))):
+        cube(f"L298N_{tag}_smd_{i}", (x(ox), cy + oy, top + 0.012), (0.06, 0.04, 0.02), mats["charcoal"], root, 0.002)
 
-    for i, ox in enumerate((-0.10, 0.10)):
-        cylinder(f"L298N_{tag}_cap_{i}", (cx + ox, cy - 0.02, top + 0.11), 0.055, 0.20, mats["steel"], root, vertices=16, bevel=0.008)
-        cylinder(f"L298N_{tag}_cap_top_{i}", (cx + ox, cy - 0.02, top + 0.215), 0.048, 0.012, mats["steel_dark"], root, vertices=16, bevel=0)
+    return {**entries, "logic": pins}
 
-    cube(f"L298N_{tag}_term_outL", (cx - 0.22, cy + 0.14, top + 0.07), (0.12, 0.16, 0.14), mats["terminal_blue"], root, 0.01)
-    cube(f"L298N_{tag}_term_pwr", (cx - 0.22, cy - 0.02, top + 0.07), (0.12, 0.20, 0.14), mats["terminal_blue"], root, 0.01)
-    cube(f"L298N_{tag}_term_outR", (cx + 0.22, cy + 0.04, top + 0.07), (0.12, 0.16, 0.14), mats["terminal_blue"], root, 0.01)
-    for terminal, tx, ty in (('outL',cx-.22,cy+.14),('pwr',cx-.22,cy-.02),('outR',cx+.22,cy+.04)):
-        for offset in (-.04,.04):
-            screw_head(f"L298N_{tag}_{terminal}_terminal_screw_{offset}",
-                       (tx,ty+offset,top+.145),.023,mats['steel'],root)
-    for i in range(6):
-        cube(f"L298N_{tag}_hdr_{i}", (cx - 0.18 + i * 0.072, cy - h + 0.06, top + 0.06), (0.04, 0.04, 0.12), mats["black"], root, 0.002)
-    for i, (ox, oy) in enumerate(((-0.22, -0.16), (-0.12, -0.16), (0.22, -0.16), (0.12, 0.22))):
-        cube(f"L298N_{tag}_smd_{i}", (cx + ox, cy + oy, top + 0.012), (0.06, 0.04, 0.02), mats["charcoal"], root, 0.002)
 
-    return {
-        "power": (cx - 0.22, cy - 0.02, top + 0.12),
-        "out_rear": (cx - 0.22, cy + 0.14, top + 0.12),
-        "out_front": (cx + 0.22, cy + 0.04, top + 0.12),
-        "logic": (cx, cy - h + 0.06, top + 0.12),
-    }
+def add_arm_servo(root, pivot, mats, x, y, side):
+    """SG90-size micro servo hung upside down against the tower's side, its
+    output spline on the arm's pivot axis. The white horn turns with the arm;
+    the case and its printed bracket stay on the body. Returns the lead exit."""
+    out = 1 if x > 0 else -1
+    top = 1.16                       # hinge hub top
+    horn_z, case_z0 = top + 0.016, top + 0.045
+    case = (0.24, 0.48, 0.47)        # 12 x 23 x 22.5 mm
+    cy = y + 0.12                    # spline sits 6 mm from the case's front end
+    cube(f"{side}ServoHorn", (0, 0, horn_z - 1.02), (0.11, 0.30, 0.032), mats["servo_horn"], pivot, 0.01)
+    cylinder(f"{side}ServoHornHub", (0, 0, horn_z - 1.02 + 0.012), 0.06, 0.05, mats["servo_horn"], pivot,
+             vertices=24, bevel=0.006)
+    for k in (-1, 1):
+        cylinder(f"{side}ServoHornPin_{k}", (0, k * 0.11, horn_z - 1.02 - 0.03), 0.014, 0.05, mats["steel"],
+                 pivot, vertices=10, bevel=0)
+    cylinder(f"{side}ServoSpline", (x, y, case_z0 - 0.012), 0.04, 0.03, mats["servo_horn"], root, vertices=20, bevel=0)
+    cylinder(f"{side}ServoBoss", (x, y, case_z0 + 0.012), 0.09, 0.03, mats["servo_case"], root, vertices=28, bevel=0.006)
+    cube(f"{side}ServoCase", (x, cy, case_z0 + 0.03 + case[2] / 2), case, mats["servo_case"], root, 0.012)
+    # Mounting ears 4.5 mm from the spline face, screwed to a printed shelf.
+    ear_z = case_z0 + 0.03 + 0.10
+    cube(f"{side}ServoEars", (x, cy, ear_z), (case[0], case[1] + 0.20, 0.05), mats["servo_case"], root, 0.008)
+    for k in (-1, 1):
+        ey = cy + k * (case[1] / 2 + 0.06)
+        cube(f"{side}ServoShelf_{k}", (x, ey, ear_z - 0.06), (case[0] + 0.02, 0.14, 0.07),
+             mats["print"], root, 0.01)
+        if k > 0:  # the front shelf hangs from the ear screws; only the rear one needs a web
+            cube(f"{side}ServoShelfWeb_{k}", (out * 0.72, ey, ear_z - 0.13), (0.03, 0.14, 0.12),
+                 mats["print"], root, 0.006)
+        screw_head(f"{side}ServoEarScrew_{k}", (x, ey, ear_z + 0.033), 0.028, mats["steel"], root)
+    cube(f"{side}ServoLabel", (x + out * 0.1215, cy, case_z0 + 0.30), (0.004, 0.30, 0.16), mats["servo_label"], root, 0)
+    lead = (x, cy + case[1] / 2 + 0.006, case_z0 + 0.03 + case[2] - 0.05)
+    cube(f"{side}ServoLeadBoot", (lead[0], lead[1] - 0.004, lead[2]), (0.09, 0.03, 0.04), mats["servo_case"], root, 0.004)
+    return lead
+
+
+DUPONT = (0.0526, 0.0526, 0.29)  # 2.54 x 2.54 x 14 mm housing, scene units
+JUMPER_RADIUS = 0.0145             # 1.4 mm jumper wire
+
+
+def lay_wires(name, starts, ends, via, colours, mats, root, radius=JUMPER_RADIUS,
+              lift_a=(0, 0, 0.14), lift_b=(0, 0, 0.14)):
+    """Wires from `starts` to `ends` that close up into a flat row along `via`.
+
+    Each end leaves along its lift vector (straight up out of a housing, or
+    straight out of a screw terminal's entry). The row is laid in the
+    horizontal plane; ends are paired by their order across the row so the
+    wires never cross between the two connectors."""
+    pitch = radius * 2.1
+    count = len(colours)
+    via = [Vector(v) for v in via]
+    sides = []
+    for index, point in enumerate(via):
+        before, after = via[max(index - 1, 0)], via[min(index + 1, len(via) - 1)]
+        side = (after - before).normalized().cross(Vector((0, 0, 1)))
+        sides.append(side.normalized() if side.length > 1e-4 else Vector((1, 0, 0)))
+    starts = sorted((Vector(v) for v in starts), key=lambda v: v.dot(sides[0]))
+    ends = sorted((Vector(v) for v in ends), key=lambda v: v.dot(sides[-1]))
+    wires = []
+    for slot, (start, end, colour) in enumerate(zip(starts, ends, colours)):
+        offset = (slot - (count - 1) / 2) * pitch
+        points = [start, start + Vector(lift_a)]
+        points += [point + side * offset for point, side in zip(via, sides)]
+        points += [end + Vector(lift_b), end]
+        wires.append(tube(f"{name}_{slot}", [tuple(p) for p in points], radius, mats[colour], root))
+    return wires
+
+
+def jumper_ribbon(name, starts, ends, via, colours, mats, root, lift_a=0.14, lift_b=0.14):
+    """Dupont jumpers: a black housing stands on each header pin and the
+    wires leave the housing tops."""
+    tops = []
+    for end_name, pins in (("a", starts), ("b", ends)):
+        row = []
+        for i, pin in enumerate(pins):
+            pin = Vector(pin)
+            cube(f"{name}_{end_name}_housing_{i}", (pin.x, pin.y, pin.z + DUPONT[2] / 2),
+                 DUPONT, mats["black"], root, 0.004)
+            row.append(pin + Vector((0, 0, DUPONT[2])))
+        tops.append(row)
+    return lay_wires(name, tops[0], tops[1], via, colours, mats, root,
+                     lift_a=(0, 0, lift_a), lift_b=(0, 0, lift_b))
+
+
+def terminal_wires(name, start_points, entries, via, colours, mats, root, radius, lift_a=(0, 0, 0.05)):
+    """Leads ending in a screw terminal: each wire runs straight into its
+    entry along the terminal's face normal."""
+    normal = Vector(entries[0][1])
+    ends = [Vector(point) - normal * 0.012 for point, _ in entries]
+    return lay_wires(name, start_points, ends, via, colours, mats, root, radius,
+                     lift_a=lift_a, lift_b=tuple(normal * 0.085))
 
 
 def build_robot(mats):
@@ -656,23 +784,25 @@ def build_robot(mats):
     drive_r = add_l298n(root, mats, 0.82, 1.06, bank["top"], "R")
 
     # Two long collection arms, hinged at the forward stack. Tips only reach inward.
-    arms = []
+    arms, servo_leads = [], []
     for side, x, open_angle in (("Left", -0.83, -28), ("Right", 0.83, 28)):
         pivot = empty(f"{side}ArmPivot", root, (x, -1.54, 1.02))
-        cylinder(f"{side}ArmHinge", (0, 0, 0), 0.23, 0.28, mats["steel_dark"], pivot, vertices=24)
+        cylinder(f"{side}ArmHinge", (0, 0, 0), 0.23, 0.28, mats["arm_black"], pivot, vertices=32)
         cube(f"{side}ArmBeam", (0, -1.30, 0), (0.20, 2.65, 0.16), mats["arm_black"], pivot, 0.012)
         inward = 1 if side == "Left" else -1
         cube(f"{side}ArmTip", (inward * 0.28, -2.62, 0), (0.40, 0.18, 0.15), mats["arm_black"], pivot, 0.012)
         cylinder(f"{side}TipBolt", (inward * 0.12, -2.62, 0.11), 0.05, 0.032, mats["steel"], pivot, vertices=16, bevel=0.004)
         pivot["open_angle"] = radians(open_angle)
         arms.append(pivot)
+        servo_leads.append(add_arm_servo(root, pivot, mats, x, -1.54, side))
 
     empty("BottleGrab", root, (0, -4.16, 0.02))
 
     usb_l = pi_ports["usb_left"]
     usb_r = pi_ports["usb_right"]
-    cube("USBPlug_L", (usb_l[0], usb_l[1] + 0.04, usb_l[2]), (0.16, 0.10, 0.10), mats["steel"], root, 0.008)
-    cube("USBPlug_R", (usb_r[0], usb_r[1] + 0.04, usb_r[2]), (0.16, 0.10, 0.10), mats["steel"], root, 0.008)
+    # USB-A plug shells are 12 x 4.5 mm; the strain-relief bodies 16 x 8 mm.
+    cube("USBPlug_L", (usb_l[0], usb_l[1] + 0.04, usb_l[2]), (0.245, 0.10, 0.092), mats["steel"], root, 0.006)
+    cube("USBPlug_R", (usb_r[0], usb_r[1] + 0.04, usb_r[2]), (0.245, 0.10, 0.092), mats["steel"], root, 0.006)
     cube("USBPlug_cam", (0.0, 0.30, 0.0), (0.12, 0.07, 0.06), mats["steel"], scan, 0.006)
     cube("UnoPlug", (uno["usb"][0], uno["usb"][1] + 0.02, uno["usb"][2]), (0.14, 0.08, 0.08), mats["steel"], root, 0.006)
     # Short molded connector shells and strain relief; each cable leaves its
@@ -681,41 +811,45 @@ def build_robot(mats):
                                   ('USBPlug_R',usb_r,'wire_white'),
                                   ('UnoPlug',uno['usb'],'wire_white')):
         cube(f'{name}_shell',(port[0],port[1]+.13,port[2]),
-             (.15,.18,.105),mats[cable_mat],root,.018)
+             (.30 if name.startswith('USB') else .15,.18,.15 if name.startswith('USB') else .105),
+             mats[cable_mat],root,.018)
         for i in range(3):
             cube(f'{name}_strain_rib_{i}',(port[0],port[1]+.204+i*.018,port[2]),
                  (.095-i*.015,.012,.077-i*.01),mats[cable_mat],root,.004)
     cube('USBPlug_cam_shell',(0,.385,0),(.13,.13,.075),mats['wire_black'],scan,.014)
-    for name, port in (('PowerBank_power_plug',bank['usb_a1']),('Pi_power_plug',pi_ports['usbc'])):
+    for name, port in (('PowerBank_pi_plug', bank['usb_a0']), ('PowerBank_driver_plug', bank['usb_a1']),
+                       ('Pi_power_plug', pi_ports['usbc'])):
         cube(name,(port[0]+.08,port[1],port[2]),(.16,.115,.075),mats['wire_black'],root,.014)
 
-    gpio = pi_ports["gpio"]
-    for i, mat_name in enumerate(("wire_black", "wire_orange", "wire_red")):
-        spread = (i - 1) * 0.035
-        for end_name, end in (('Pi',gpio),('Uno',uno['hdr_l'])):
-            cube(f'UART_{i}_{end_name}_socket',(end[0],end[1]+spread,end[2]+.022),
-                 (.046,.045,.062),mats['black'],root,.004)
-        tube(
-            f"UART_{i}",
-            [
-                (gpio[0], gpio[1] + spread, gpio[2]+.052),
-                (gpio[0] - 0.10, gpio[1] + 0.04 + spread, gpio[2] + 0.14),
-                (uno["hdr_l"][0] - 0.10, uno["hdr_l"][1] - 0.04 + spread, uno["hdr_l"][2] + 0.14),
-                (uno["hdr_l"][0], uno["hdr_l"][1] + spread, uno["hdr_l"][2]+.052),
-            ],
-            0.010,
-            mats[mat_name],
-            root,
-        )
+    # Dupont jumpers: 2.54 mm black housings, 1.4 mm PVC wire. UART from the
+    # Pi header to the Uno, then a six-wire ribbon from the Uno to each L298N
+    # input header (ENA, IN1-IN4, ENB) on the driver's outer edge.
+    uart_ends = [(uno["hdr_l"][0], uno["hdr_l"][1] - 0.18 + i * 0.046, uno["hdr_l"][2] + 0.02) for i in range(3)]
+    jumper_ribbon("UART", pi_ports["gpio_pins"], uart_ends,
+                  [(-0.46, -0.30, 1.56), (-0.45, 0.30, 1.49), (-0.44, 1.10, 1.66)],
+                  ("wire_black", "wire_yellow", "wire_green"), mats, root, lift_a=0.05, lift_b=0.10)
+    ribbon = ("wire_brown", "wire_red", "wire_orange", "wire_yellow", "wire_green", "wire_blue")
+    for tag, drive, header, sign in (("L", drive_l, uno["hdr_l"], -1), ("R", drive_r, uno["hdr_r"], 1)):
+        first = 0.096 if tag == "L" else 0.05  # left: pins 6-11, freeing 3-5 for the servo
+        starts = [(header[0], header[1] + first + i * 0.046, header[2] + 0.02) for i in range(6)]
+        jumper_ribbon(f"L298N_{tag}_control", starts, drive["logic"],
+                      [(sign * 0.66, 1.84, 1.78), (sign * 1.02, 1.62, 1.82),
+                       (sign * 1.17, 1.28, 1.82), (sign * 1.13, 0.98, 1.82)],
+                      ribbon, mats, root, lift_a=0.12, lift_b=0.10)
 
+    # Camera USB: a short loop up out of the plug, back over the USB stack,
+    # then resting just above the board's components to the scanning head.
     webcam_cable = tube(
         "USB_webcam",
         [
             (usb_l[0], usb_l[1] + 0.242, usb_l[2]),
-            (usb_l[0] - 0.08, usb_l[1] + 0.30, usb_l[2] + 0.10),
-            (-0.72, 0.70, 1.42),
-            (-0.72, -0.20, 1.44),
-            (-0.55, -0.85, 1.48),
+            (usb_l[0], usb_l[1] + 0.34, usb_l[2] + 0.08),
+            (usb_l[0] + 0.04, usb_l[1] + 0.22, usb_l[2] + 0.26),
+            (0.08, 0.92, 1.70),
+            (0.14, 0.60, 1.52),
+            (0.15, 0.30, 1.42),
+            (0.15, -0.20, 1.39),
+            (0.12, -0.70, 1.45),
             (0.00, -0.935, 1.54),
         ],
         0.021,
@@ -735,7 +869,8 @@ def build_robot(mats):
         "USB_uno",
         [
             (usb_r[0], usb_r[1] + 0.242, usb_r[2]),
-            (usb_r[0] + 0.06, usb_r[1] + 0.40, usb_r[2] + 0.17),
+            (usb_r[0] - 0.03, usb_r[1] + 0.40, usb_r[2] + 0.17),
+            (0.22, 1.95, 1.62),
             (0.24, 2.39, 1.51),
             (uno["usb"][0]+.04,uno["usb"][1]+.35,uno["usb"][2]+.10),
             (uno["usb"][0],uno["usb"][1]+.242,uno["usb"][2]),
@@ -744,75 +879,178 @@ def build_robot(mats):
         mats["wire_white"],
         root,
     )
+    # Pi power: from the bank's first USB port over the bank's top edge to the
+    # USB-C at the board's front corner.
+    pi_plug, usbc = bank['usb_a0'], pi_ports['usbc']
     tube(
         "USB_pi_power",
         [
-            (bank['usb_a1'][0]+.16,bank['usb_a1'][1],bank['usb_a1'][2]),
-            (bank['usb_a1'][0]+.22,bank['usb_a1'][1]+.05,bank['usb_a1'][2]+.16),
-            (pi_ports['usbc'][0]+.23,pi_ports['usbc'][1],pi_ports['usbc'][2]+.13),
-            (pi_ports['usbc'][0]+.16,pi_ports['usbc'][1],pi_ports['usbc'][2]),
+            (pi_plug[0] + .16, pi_plug[1], pi_plug[2]),
+            (pi_plug[0] + .22, pi_plug[1] - .08, pi_plug[2] + .08),
+            (1.10, 0.05, 1.12),
+            (0.97, -0.30, 1.16),
+            (usbc[0] + .26, usbc[1], usbc[2] - .01),
+            (usbc[0] + .16, usbc[1], usbc[2]),
         ],
         0.018,
         mats["wire_black"],
         root,
     )
-    for tag, drive, x_sign in (("L", drive_l, -1), ("R", drive_r, 1)):
-        tube(
-            f"Batt_L298N_{tag}",
-            [
-                (bank["usb_a0"][0], bank["usb_a0"][1], bank["usb_a0"][2]),
-                (x_sign * 1.12, bank["usb_a0"][1], 1.20),
-                (x_sign * 1.12, drive["power"][1], 1.24),
-                (drive["power"][0] + x_sign * 0.06, drive["power"][1], drive["power"][2] + 0.06),
-                drive["power"],
-            ],
-            0.024,
-            mats["wire_red"] if tag == "R" else mats["wire_black"],
-            root,
-        )
 
-    for side, my in ((-1, -1.86), (-1, 1.86), (1, -1.86), (1, 1.86)):
+    # Driver supply: a red/black pair from a USB lead in the bank's second
+    # port to the right board's power terminal, then a second pair from that
+    # terminal under the Pi (between its standoffs and the Ethernet jack) to
+    # the left board.
+    lead = bank['usb_a1']
+    terminal_wires("Supply_R", [(lead[0] + .16, lead[1] - .017, lead[2]), (lead[0] + .16, lead[1] + .017, lead[2])],
+                   drive_r["power"],
+                   # One flat U-turn in plan view: out of the plug, round the
+                   # bank's corner and back into the terminal, never twisting.
+                   [(1.32, 0.80, 0.96), (1.38, 0.92, 1.04), (1.37, 1.07, 1.13), (1.30, 1.18, 1.19),
+                    (1.22, 1.225, 1.21)],
+                   ("wire_black", "wire_red"), mats, root, 0.016, lift_a=(0.05, 0, 0))
+    # Second wires share the right board's screws, entering above the first.
+    daisy = [(point[0] - 0.012, point[1], point[2] + 0.034) for point, _ in drive_r["power"]]
+    terminal_wires("Supply_L", daisy, drive_l["power"],
+                   [(1.19, 1.23, 1.29), (1.26, 1.14, 1.31), (1.22, 1.00, 1.28), (1.11, 0.84, 1.20),
+                    (1.03, 0.74, 1.15), (0.80, 0.69, 1.142),
+                    (0.50, 0.565, 1.137), (-0.50, 0.565, 1.137), (-0.80, 0.69, 1.142), (-1.03, 0.74, 1.15),
+                    (-1.11, 0.84, 1.20), (-1.22, 1.00, 1.28), (-1.24, 1.15, 1.30), (-1.16, 1.225, 1.23)],
+                   ("wire_black", "wire_red"), mats, root, 0.016, lift_a=(0.05, 0, 0.04))
+
+    # Servo leads: brown/red/orange flat 26 AWG, back over the tower corner,
+    # along the bank beside the Pi, over the driver heatsink to a 3-pin
+    # housing on the Uno header (left: pins 3-5, right: pins 2-4).
+    for lead, header, first in zip(servo_leads, (uno["hdr_l"], uno["hdr_r"]), (3, 2)):
+        sx = 1 if header[0] > 0 else -1
+        pins = [(header[0], header[1] - 0.18 + (first + i) * 0.046, header[2] + 0.02) for i in range(3)]
+        cube(f"Servo_{sx}_housing", (header[0], pins[1][1], header[2] + 0.02 + DUPONT[2] / 2),
+             (DUPONT[0], 0.046 * 3, DUPONT[2]), mats["black"], root, 0.004)
+        tops = [(px, py, pz + DUPONT[2]) for px, py, pz in pins]
+        # Leads leave the boot's rear face, arch over the Pi's USB-C plug, then
+        # lie flat on the bank lid; close points keep the bezier from sagging.
+        lay_wires(f"ServoLead_{sx}", [(lead[0] + d, lead[1] + 0.012, lead[2]) for d in (-0.025, 0, 0.025)], tops,
+                  [(sx * 0.83, -1.02, 1.62), (sx * 0.76, -0.86, 1.48), (sx * 0.72, -0.70, 1.35),
+                   (sx * 0.70, -0.57, 1.315), (sx * 0.70, -0.45, 1.26), (sx * 0.70, -0.33, 1.175),
+                   (sx * 0.70, -0.20, 1.146), (sx * 0.70, -0.05, 1.146),
+                   (sx * 0.70, 0.20, 1.146), (sx * 0.70, 0.38, 1.15), (sx * 0.69, 0.50, 1.20),
+                   (sx * 0.68, 0.62, 1.34),
+                   (sx * 0.60, 0.95, 1.70), (sx * 0.68, 1.50, 1.86)],
+                  ("wire_brown", "wire_red", "wire_orange"), mats, root, 0.012,
+                  lift_a=(0, 0.06, 0), lift_b=(0, 0, 0.13))
+
+    # TT motor leads: red/black pairs soldered to the motor tabs. Front pairs
+    # lie on the deck beside the bank, climb its side between the USB plugs
+    # and enter the front output terminals; rear pairs drop straight to the
+    # rear output terminals.
+    for side, my in ((-1, -1.86), (1, -1.86), (-1, 1.86), (1, 1.86)):
         drive = drive_l if side < 0 else drive_r
-        dest = drive["out_rear"] if my > 0 else drive["out_front"]
-        cube(f'Motor_wire_socket_{side}_{my}',(side*1.33,my+.12,1.386),
-             (.14,.09,.07),mats['black'],root,.007)
-        for i in range(3):
-            mat = mats[("wire_black", "wire_orange", "wire_red")[i % 3]]
-            spread = (i - 1) * 0.04
-            start = (side*1.33+spread,my+.12,1.423)
-            end = (dest[0] + spread, dest[1] + spread * 0.4, dest[2])
-            if my > 0:
-                points = [
-                    start,
-                    (side * 1.20, my - 0.10, 1.46),
-                    (side * 1.08, dest[1] + 0.18, dest[2] + 0.18),
-                    (side * 0.92 + spread, dest[1] + 0.06, dest[2] + 0.08),
-                    end,
-                ]
-            else:
-                points = [
-                    start,
-                    (side * 1.20, my + 0.10, 1.46),
-                    (side * 1.14, -0.50, 1.40),
-                    (side * 1.12, 0.40, 1.40),
-                    (side * 1.04, dest[1] - 0.16, dest[2] + 0.14),
-                    (side * 0.90 + spread, dest[1] - 0.04, dest[2] + 0.06),
-                    end,
-                ]
-            tube(f"MotorLoom_{side}_{my}_{i}", points, 0.012, mat, root)
+        tabs = [(side * (1.33 + d), my, 1.452) for d in (-0.047, 0.047)]
+        if my < 0:
+            terminal_wires(f"MotorLeads_{side}_front", tabs, drive["out_front"],
+                           [(side * 1.31, -1.68, 1.49), (side * 1.22, -1.58, 1.36), (side * 1.15, -1.50, 1.12),
+                            (side * 1.11, -1.42, 0.90), (side * 1.093, -1.32, 0.77), (side * 1.087, -1.18, 0.737),
+                            (side * 1.085, -0.90, 0.735), (side * 1.085, -0.50, 0.735),
+                            (side * 1.085, -0.10, 0.735), (side * 1.085, 0.30, 0.735),
+                            (side * 1.088, 0.56, 0.80), (side * 1.088, 0.62, 0.98), (side * 1.06, 0.62, 1.16),
+                            (side * 0.92, 0.64, 1.21)],
+                           ("wire_black", "wire_red"), mats, root, 0.012)
+        else:
+            terminal_wires(f"MotorLeads_{side}_rear", tabs, drive["out_rear"],
+                           [(side * 1.30, 1.72, 1.47), (side * 1.14, 1.56, 1.30), (side * 0.93, 1.47, 1.215)],
+                           ("wire_black", "wire_red"), mats, root, 0.012)
 
     return root, wheels, scan, arms
 
 
+def revolve(name, profile, mat, parent, segments=64, radius_at=None, cap_bottom=None, cap_top=None):
+    """Lathe a (radius, z) profile about z. `radius_at(r, z, angle)` may
+    reshape the rings (ribs, petaloid feet); caps close the ends at a point."""
+    vertices, faces = [], []
+    for r, z in profile:
+        for k in range(segments):
+            angle = 2 * pi * k / segments
+            rr = radius_at(r, z, angle) if radius_at else r
+            vertices.append((cos(angle) * rr, sin(angle) * rr, z))
+    rings = len(profile)
+    for i in range(rings - 1):
+        for k in range(segments):
+            j = (k + 1) % segments
+            faces.append((i * segments + k, i * segments + j, (i + 1) * segments + j, (i + 1) * segments + k))
+    for z, ring, flip in ((cap_bottom, 0, True), (cap_top, rings - 1, False)):
+        if z is None:
+            continue
+        centre = len(vertices)
+        vertices.append((0, 0, z))
+        for k in range(segments):
+            j = (k + 1) % segments
+            face = (ring * segments + k, ring * segments + j, centre)
+            faces.append(tuple(reversed(face)) if flip else face)
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    recalculate_normals(mesh)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    parent_local(obj, parent)
+    obj.data.materials.append(mat)
+    return obj
+
+
 def build_bottle(mats):
+    """Small clear PET bottle: petaloid base, two hoop ribs, a label panel,
+    shoulder, neck support ring, and a knurled cap with its tamper band.
+    The wall is a 0.4 mm solidified shell so it reads as thin plastic."""
     bottle = empty("BottleRoot")
-    cylinder("BottleBody", (0, 0, 0.67), 0.34, 1.30, mats["bottle"], bottle, vertices=36, bevel=0.11)
-    cylinder("BottleShoulder", (0, 0, 1.31), 0.26, 0.24, mats["bottle"], bottle, vertices=36, bevel=0.08)
-    cylinder("BottleNeck", (0, 0, 1.53), 0.15, 0.28, mats["bottle"], bottle, vertices=32, bevel=0.04)
-    cylinder("BottleCap", (0, 0, 1.72), 0.18, 0.13, mats["bottle_cap"], bottle, vertices=24, bevel=0.025)
-    label_wrap("BottleLabel", 0.78, 0.348, 0.58, mats["bottle_label"], bottle)
+
+    def petals(r, z, angle):
+        if z < 0.11:
+            # Five feet: valleys pull in toward the base.
+            depth = 0.16 * (1 - z / 0.11) ** 1.4
+            return r * (1 - depth * (0.5 - 0.5 * cos(5 * angle)))
+        return r
+
+    profile = [(0.20, 0.0), (0.27, 0.006), (0.315, 0.03), (0.335, 0.07), (0.34, 0.11), (0.34, 0.20),
+               (0.326, 0.23), (0.34, 0.26), (0.34, 0.33), (0.326, 0.36), (0.34, 0.39),
+               (0.34, 1.02), (0.337, 1.10), (0.326, 1.12), (0.334, 1.15), (0.315, 1.24),
+               (0.27, 1.34), (0.21, 1.42), (0.165, 1.48), (0.152, 1.53), (0.152, 1.565),
+               (0.19, 1.57), (0.19, 1.585), (0.152, 1.59), (0.148, 1.625)]
+    shell = revolve("BottleBody", profile, mats["bottle"], bottle, 72, petals, cap_bottom=0.055)
+    solid = shell.modifiers.new("PET wall", "SOLIDIFY")
+    solid.thickness = 0.008
+    solid.offset = -1
+    solid.use_even_offset = True
+
+    # Cap: 48 knurls around the skirt, a domed top and the tamper band below.
+    knurl = lambda r, z, angle: r * (1 + 0.035 * (cos(48 * angle) > 0))
+    revolve("BottleCap", [(0.172, 1.605), (0.172, 1.775)], mats["bottle_cap"], bottle, 96, knurl)
+    revolve("BottleCapTop", [(0.172, 1.775), (0.165, 1.785), (0.12, 1.79)], mats["bottle_cap"], bottle, 48,
+            cap_top=1.791)
+    revolve("BottleTamperBand", [(0.166, 1.585), (0.17, 1.59), (0.17, 1.60), (0.166, 1.605)],
+            mats["bottle_cap"], bottle, 48)
+
+    # Wrap-around film label on the panel, with an overlapping seam.
+    band = revolve("BottleLabel", [(0.3435, 0.52), (0.3435, 0.98)], mats["bottle_label"], bottle, 72)
+    band.modifiers.new("Label film", "SOLIDIFY").thickness = 0.002
+    revolve("BottleLabelStripe", [(0.345, 0.62), (0.345, 0.70)], mats["bottle_stripe"], bottle, 72)
+    seam = cube("BottleLabelSeam", (0.3445, 0, 0.75), (0.004, 0.05, 0.46), mats["bottle_label"], bottle, 0)
+    seam.rotation_euler.z = radians(-30)
+    seam.location = (cos(radians(-30)) * 0.3445, sin(radians(-30)) * 0.3445, 0.75)
+
     bottle.location = (0, -4.42, 0.02)
     return bottle
+
+
+def pet_material():
+    """Clear PET: full transmission, faint blue-green body tint."""
+    mat = material("Clear PET bottle", (0.92, 0.96, 0.97), 0.035)
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Transmission Weight"].default_value = 1.0
+    bsdf.inputs["IOR"].default_value = 1.57
+    bsdf.inputs["Specular IOR Level"].default_value = 0.5
+    return mat
 
 
 def create_materials():
@@ -842,9 +1080,18 @@ def create_materials():
         "wire_red": material("Red cable", (0.52, 0.025, 0.018), 0.52),
         "wire_orange": material("Orange cable", (0.78, 0.25, 0.025), 0.55),
         "wire_black": material("Black cable", (0.018, 0.020, 0.024), 0.62),
-        "bottle": material("Neutral bottle", (0.45, 0.58, 0.62), 0.34),
-        "bottle_cap": material("Bottle cap", (0.20, 0.27, 0.29), 0.48),
-        "bottle_label": material("Bottle label", (0.70, 0.72, 0.69), 0.66),
+        "wire_brown": material("Brown jumper", (0.20, 0.075, 0.03), 0.52),
+        "wire_yellow": material("Yellow jumper", (0.80, 0.58, 0.04), 0.50),
+        "wire_green": material("Green jumper", (0.05, 0.32, 0.09), 0.52),
+        "wire_blue": material("Blue jumper", (0.03, 0.12, 0.48), 0.50),
+        "servo_case": material("Servo case", (0.03, 0.032, 0.036), 0.42),
+        "servo_horn": material("Servo horn nylon", (0.85, 0.85, 0.82), 0.45),
+        "servo_label": material("Servo label", (0.16, 0.17, 0.18), 0.55),
+        "brass": material("Brass standoffs", (0.78, 0.57, 0.26), 0.30, 1.0),
+        "bottle": pet_material(),
+        "bottle_cap": material("Bottle cap", (0.035, 0.16, 0.42), 0.42),
+        "bottle_label": material("Bottle label film", (0.86, 0.87, 0.85), 0.38),
+        "bottle_stripe": material("Bottle label stripe", (0.05, 0.28, 0.55), 0.38),
     }
 
 

@@ -11,8 +11,10 @@ Lab 4 KiCad board (connector positions) and the Lab 4 accessory BOM.
   side to an Adafruit 2538 NeoPixel segment under the lower plate (unlit; the
   film has no floor to receive its light). One segment is shown; the second
   (J106) is not visible in the photos.
-- J302 Line out: purple/gray twisted pair under the upper plate to the speaker
+- J302 Line out: purple/gray pair, side by side, under the upper plate to the speaker
   box in the rear pod.
+- The Pi's 40-way ribbon folds low over the Pi's edge instead of arcing high.
+- M3 button heads fill the printed body's visible clearance holes.
 - J652 SERVO: black/red/white lead down the left side to the steering servo.
 - J650/J651 MOTOR A/B: black six-wire JST PH harnesses over the board's side
   edges and down through the upper plate's rear slot to the encoder boards.
@@ -207,12 +209,102 @@ def led_strip(collection, x, y0, count=6, pitch=1 / 30):
     return Vector((x, y0 + .002, z - .0008))
 
 
+# M3 clearance holes (3.2 mm) found by ray casting the printed body:
+# (centre on the outer surface, outward direction). Lid and wing positions are
+# after load_assembly() seats them on the pod.
+BODY_SCREWS = [
+    *[((side_x, y, .0700), (sign, 0, 0)) for side_x, sign in ((.0695, 1), (-.0645, -1))
+      for y in (-.1016, -.0834, -.0656)],                       # hood sides
+    *[((x, -.1501, .0521), (0, -1, 0)) for x in (-.0429, .0481)],  # grille into hood front
+    *[((x, y, .1140), (0, 0, 1)) for x in (-.0606, .0656) for y in (.1279, .1630)],  # pod lid
+    *[((x, y, .1376), (0, 0, 1)) for x in (-.0334, .0386) for y in (.1406, .1476)],  # wing to struts
+]
+
+
+def _button_head(name, centre, outward, steel, recess, collection):
+    """ISO 7380 M3 button head: 5.7 mm dome, 1.65 mm tall, 2 mm hex socket."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    rings, segments, radius, height = 6, 24, .00285, .00165
+    previous = None
+    for ring in range(rings + 1):
+        t = ring / rings
+        r = radius * math.cos(t * math.pi / 2) if ring else radius
+        z = height * math.sin(t * math.pi / 2)
+        r = max(r, .00105)  # dome stops at the socket's rim
+        verts = [bm.verts.new((r * math.cos(2 * math.pi * k / segments),
+                               r * math.sin(2 * math.pi * k / segments), z)) for k in range(segments)]
+        if previous:
+            for k in range(segments):
+                bm.faces.new((previous[k], previous[(k + 1) % segments], verts[(k + 1) % segments], verts[k]))
+        previous = verts
+        if r == .00105:
+            break
+    bm.faces.new(list(reversed([bm.verts.new((radius * math.cos(2 * math.pi * k / segments),
+                                               radius * math.sin(2 * math.pi * k / segments), 0))
+                                 for k in range(segments)])))
+    top = previous[0].co.z
+    socket = [bm.verts.new((.00115 * math.cos(math.pi / 3 * k), .00115 * math.sin(math.pi / 3 * k), top - .0001))
+              for k in range(6)]
+    face = bm.faces.new(socket)
+    face.material_index = 1
+    bm.to_mesh(mesh)
+    bm.free()
+    for polygon in mesh.polygons:
+        polygon.use_smooth = polygon.material_index == 0
+    mesh.materials.append(steel)
+    mesh.materials.append(recess)
+    obj = _link(bpy.data.objects.new(name, mesh), collection)
+    obj.location = centre
+    obj.rotation_euler = Vector(outward).to_track_quat('Z', 'Y').to_euler()
+    return obj
+
+
+def body_screws(collection):
+    """Black-oxide M3 button heads in the printed body's visible clearance holes."""
+    if bpy.data.objects.get('Black hood') is None:
+        return  # the archived chassis data has no printed body
+    steel = _mat('black-oxide M3 screw', (.035, .034, .033), .34, metallic=.85)
+    recess = _mat('hex socket recess', (.004, .004, .004), .7)
+    for index, (centre, outward) in enumerate(BODY_SCREWS):
+        _button_head(f'Body M3 button head {index + 1}', centre, outward, steel, recess, collection)
+
+
+RIBBON_HEADER_TOP = .1326  # top of the Pi's GPIO header, where the ribbon plugs in
+
+
+def tighten_ribbon(scene, squash=.5):
+    """Lower the 40-way ribbon's crown toward the Pi, as on the built car.
+
+    The CAD ribbon arcs 19 mm above the Pi's GPIO header in a round loop that
+    reads as a tube. On the car it folds low and flat over the Pi's edge.
+    Heights above the header top are compressed; both ends are unchanged.
+    """
+    for obj in scene.objects:
+        if obj.type != 'MESH' or obj.name.split('.')[0] not in ('ribbon', 'ribbon_ridges'):
+            continue
+        if obj.get('ribbon_tightened'):
+            continue
+        if obj.data.users > 1:
+            obj.data = obj.data.copy()
+        to_world, to_local = obj.matrix_world, obj.matrix_world.inverted()
+        for vertex in obj.data.vertices:
+            point = to_world @ vertex.co
+            if point.z > RIBBON_HEADER_TOP:
+                point.z = RIBBON_HEADER_TOP + (point.z - RIBBON_HEADER_TOP) * squash
+                vertex.co = to_local @ point
+        obj.data.update()
+        obj['ribbon_tightened'] = True
+
+
 def add(collection=None):
     """Build every harness; returns the new objects' collection."""
     scene = bpy.context.scene
+    tighten_ribbon(scene)
     if collection is None:
         collection = bpy.data.collections.new('Photo-referenced wiring')
         scene.collection.children.link(collection)
+    body_screws(collection)
 
     # J700 is the blue four-position terminal on the built car.
     for mat in bpy.data.materials:
@@ -244,13 +336,20 @@ def add(collection=None):
     _cylinder('LED lead heat-shrink', (.0678, -.040, .062), .0024, .020, 'z',
               _mat('white heat-shrink', (.80, .80, .78), .48), collection, 24)
 
-    # J302 Line out: purple/gray twisted pair over the left edge, then rearward
-    # in the gap between the left motor and the upper plate into the pod.
+    # J302 Line out: purple/gray pair, untwisted. A short arc off the plug, tight
+    # over the board's left edge (x -53 mm), around the upper plate's edge,
+    # along the plate's underside, then resting on the left motor's top
+    # (z 69.7 mm), the two wires side by side, 1.2 mm off each surface into the pod.
     exits = _dupont('J302', (-.0475, .0232), 2, 'y', collection)
-    path = [exits[0] + Vector((0, .00127, 0)), exits[0] + Vector((0, .00127, .007)), (-.052, .020, .1130),
-            (-.0620, .024, .0980), (-.0635, .034, .0860), (-.0600, .044, .0770), (-.0530, .058, .0748),
-            (-.0525, .080, .0745), (-.0522, .100, .0745), (-.0520, .1165, .0745)]
-    _bundle('J302 speaker pair', path, ['purple', 'gray'], .0005, collection, spread=(1, 0, 0), twist=55)
+    start = exits[0] + Vector((0, .00127, 0))
+    path = [start, start + Vector((0, 0, .0019)), (-.0495, .0250, .1112), (-.0525, .0258, .1040),
+            (-.0542, .0262, .0950), (-.0546, .0266, .0905), (-.0562, .0272, .0848), (-.0588, .0282, .0800),
+            (-.0587, .0298, .0776), (-.0560, .0325, .0776), (-.0532, .0375, .0777), (-.0525, .0500, .0777),
+            (-.0522, .0610, .0776), (-.0520, .0720, .0745), (-.0520, .0810, .0714), (-.0520, .0885, .0714),
+            (-.0520, .0985, .0727), (-.0520, .1080, .0744), (-.0520, .1165, .0745)]
+    x_row, y_row = (1, 0, 0), (0, 1, 0)
+    spreads = [y_row] * 3 + [y_row] * 5 + [x_row] * 11
+    _bundle('J302 speaker pair', path, ['purple', 'gray'], .0006, collection, spread=spreads)
 
     # J652 servo: black/red/white over the left side, above the steering bracket to the servo.
     exits = _dupont('J652', (-.0110, -.0461), 3, 'y', collection)

@@ -437,8 +437,14 @@ def apply_robot(scene):
     for name in ('Arduino Uno blue', 'L298N red'):
         go(name, coat=.25, coat_rough=.22, cavity=1.5, cavity_dark=.30, vary=.04, vary_mm=4)
     go('Screw terminal blue', bevel=.25, cavity=1.2, cavity_dark=.30, sss=.12, sss_mm=.6)
-    for name in ('White cable', 'Red cable', 'Orange cable', 'Black cable'):
+    for name in ('White cable', 'Red cable', 'Orange cable', 'Black cable',
+                 'Brown jumper', 'Yellow jumper', 'Green jumper', 'Blue jumper'):
         go(name, sheen=.06, sheen_rough=.4, vary=.04, vary_mm=4, cavity=1.5, cavity_dark=.25)
+    # The CAD Raspberry Pi keeps the Drive-by-Wire finishes; its molded parts
+    # and the brass standoffs get the same wear as the car's.
+    go('Pi black molded plastic', bevel=.1, cavity=.8, cavity_dark=.3, vary=.03, vary_mm=2)
+    go('Brass standoffs', base=(.78, .57, .26), metallic=1, roughness=.32, specular=.5, bevel=.15,
+       cavity=1.5, cavity_dark=.35, edge=.6, edge_polish=.08, vary=.05, vary_mm=2, smudge=.06, smudge_mm=6)
     for name in ('Warm cream plywood', 'Cream top veneer'):
         go(name, bevel=.5, cavity=3, cavity_dark=.25, dust=.10, edge=.6, edge_lighten=.05, smudge=.06, smudge_mm=25)
     go('Plywood laminated edge', bevel=.5, cavity=2, cavity_dark=.25, vary=.04)
@@ -570,6 +576,16 @@ def apply_matcher(scene, reflections=False):
     go('Exhibit — OLED glass', roughness=.05, specular=.5)
     go('Exhibit — brass shaft', bevel=.1, cavity=.8, cavity_dark=.35, edge=.6, edge_polish=.08, vary=.04, vary_mm=2)
     go('Exhibit — capacitor frame and hardware', bevel=.15, cavity=1, cavity_dark=.35, edge=.6, edge_polish=.08)
+    # Stainless screws: dark hex sockets, polished rims; black ABS knob with mould sheen.
+    go('Exhibit — stainless fastener', bevel=.12, cavity=1.2, cavity_dark=.55, cavity_rough=.1, edge=.7,
+       edge_polish=.12, vary=.04, vary_mm=1.5, grain=.06, grain_mm=.05)
+    go('Exhibit — black plastic knob', bevel=.25, cavity=1, cavity_dark=.3, edge=.4, edge_lighten=.06,
+       vary=.05, vary_mm=2, smudge=.08, smudge_mm=6)
+    # SO-239 sockets: bright nickel plate, PTFE insulators, silver-plated contacts.
+    go('Exhibit — nickel connector', bevel=.12, cavity=1.2, cavity_dark=.5, edge=.6, edge_polish=.1,
+       vary=.04, vary_mm=2, grain=.05, grain_mm=.05)
+    go('Exhibit — PTFE insulator', bevel=.15, cavity=1, cavity_dark=.2, sss=.2, sss_mm=.8, vary=.03, vary_mm=2)
+    go('Exhibit — silver contact', bevel=.08, cavity=.8, cavity_dark=.4, edge=.4, edge_polish=.08)
     go('Exhibit — brown phenolic support', bevel=.25, cavity=1.5, cavity_dark=.3, vary=.05, vary_mm=3, smudge=.06)
     go('Exhibit — white rear insulating support', bevel=.25, cavity=1.5, cavity_dark=.25, dust=.08,
        vary=.04, vary_mm=4, sss=.15, sss_mm=1)
