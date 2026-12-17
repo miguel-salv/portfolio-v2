@@ -11,7 +11,7 @@
   "action": "scan, approach and grip",
   "keyframeInterval": 1,
   "fps": 30,
-  "portraitCrop": "crop=912:608:66:130,scale=900:600",
+  "portraitCrop": "crop=918:612:64:128,scale=900:600",
   "shadowMatte": "Diffuse alpha power 1.8; aperture-edge feather 7.5%; alpha >=250 retained",
   "geometrySource": "reel/render_robot.py; reel/robot_finish.py; src/assets/robot-cover.jpg",
   "geometryRetained": false,
@@ -19,7 +19,7 @@
   "animationRetained": true,
   "cameraMotionRetained": false,
   "cameraMotion": "fixed elevated pickup view",
-  "modelReference": "Photo-referenced robot chassis, wheels, housings, mounting hardware and tidy cable connections refined. Intentionally redesigned collection arms, wheel rolling radius, hierarchy and pickup animation retained; surface finishes from reel/robot_finish.py. Hidden dimensions and routes remain estimates. This release refines the Pi laminate, solder mask and metal finishes, neutral dark plastics and rubber, and the yellow wheel pigment.",
+  "modelReference": "Photo-referenced robot chassis, wheels, housings and mounting hardware; Raspberry Pi 4 from its archived CAD (as in the Drive-by-Wire model) on brass standoffs; Dupont jumper ribbons, re-laid L298N boards, motor and supply leads routed along surfaces into their terminals; micro servos at the arm pivots with leads to the Uno; clear PET bottle. Intentionally redesigned collection arms, wheel rolling radius, hierarchy and pickup animation retained; surface finishes from reel/robot_finish.py. Hidden dimensions and routes remain estimates.",
   "animationSource": "reel/render_story_world.py",
   "materialPass": "reel/robot_finish.py; reel/render_catalogue_loops.py"
 }
