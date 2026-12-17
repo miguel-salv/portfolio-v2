@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 import argparse, hashlib, json, subprocess, sys, shutil
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'reel'))
+import encode_tools
 WORK = ROOT / '.impeccable/renders/matcher-film'
 OUT = ROOT / 'public/assets/matcher/film'
 FPS = 30
@@ -183,9 +185,10 @@ def render(variant, preview=False, only=None, cpu=False, project_from_portrait=F
         'signature':signature,'routes':ROUTES,'frames':metadata},separators=(',',':'))+'\n')
 
 def run(command):
-    subprocess.run(command,check=True)
+    encode_tools.run(command)
 
 def encode(selected_variant=None, only=None):
+    encode_tools.require_alpha_hevc()
     OUT.mkdir(parents=True,exist_ok=True)
     for variant in (selected_variant,) if selected_variant else ('landscape','portrait'):
         frames = WORK / variant
@@ -203,15 +206,14 @@ def encode(selected_variant=None, only=None):
         # Apple's transparent HEVC retains its independent frames.
         for extension, options in [('webm',['-c:v','libvpx-vp9','-pix_fmt','yuva420p',
             '-auto-alt-ref','0','-deadline','good','-cpu-used','3','-threads','2','-crf','30' if phone else '28','-b:v','0','-g','6']),
-            ('mov',['-c:v','hevc_videotoolbox','-allow_sw','1','-alpha_quality','.85' if phone else '.9',
-             '-pix_fmt','bgra','-q:v','45' if phone else '55','-g','1','-tag:v','hvc1','-movflags','+faststart'])]:
+            ('mov',encode_tools.mov_options('.85' if phone else '.9', 45 if phone else 55, 1))]:
             run(base+options+[str(OUT/f'matcher-{variant}.{extension}')])
         for name, frame in {'machine':0,**VIEWS}.items():
             if only and frame not in only: continue
             destination = OUT / f'{variant}-{name}.webp'
-            run(['cwebp','-quiet','-q','95',str(frames/f'frame_{frame:04d}.png'),'-o',str(destination)])
+            encode_tools.webp(frames/f'frame_{frame:04d}.png', destination, 95)
             origin='Authored transparent Cycles render using the exact hardware hero scene, full-detail photo-referenced CAD, studio emitters, materials, AgX transform, and 48 samples. Same frame as the matcher inspection film. No stock or generated imagery.'
-            run(['/Users/miguelsalvacion/.agents/skills/impeccable/scripts/impeccable','embed-prompt',str(destination),'--prompt',origin])
+            encode_tools.embed_prompt(destination, origin)
             destination.with_suffix('.webp.json').write_text(json.dumps({
                 'origin':origin,'prompt':origin,
                 'source':'reel/render_matcher_film.py; reel/render_monograph.py; reel/matcher_geometry.py',

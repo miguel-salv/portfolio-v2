@@ -17,6 +17,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'reel'))
+import encode_tools
 try:
     import bpy
 except ModuleNotFoundError:
@@ -228,7 +229,7 @@ def render_motion(scene, frames, start_frame):
 
 
 def run(cmd):
-    subprocess.run(cmd, check=True)
+    encode_tools.run(cmd)
 
 
 def encode(moment, frames):
@@ -247,13 +248,14 @@ def encode(moment, frames):
     rendered_frames = list(frames.glob('frame_*.png'))
     if len(rendered_frames) != last - first + 1:
         raise RuntimeError(f'{moment}: forward frame directory contains stale or missing frames')
+    encode_tools.require_alpha_hevc()
     OUT.mkdir(parents=True, exist_ok=True)
-    dimensions = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', str(frames/'frame_0001.png')], capture_output=True, text=True, check=True)
+    dimensions = subprocess.run(encode_tools.tool(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', str(frames/'frame_0001.png')]), capture_output=True, text=True, check=True)
     stream = json.loads(dimensions.stdout)['streams'][0]
     source_width, source_height = stream['width'], stream['height']
     # Union of subject bounds, excluding the soft contact shadow, protects every
     # animated silhouette when making the 3:2 phone aperture.
-    result = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'info', '-framerate', '30', '-i', str(frames/'frame_%04d.png'), '-vf', 'alphaextract,bbox=min_val=100', '-f', 'null', '-'], capture_output=True, text=True, check=True)
+    result = subprocess.run(encode_tools.tool(['ffmpeg', '-hide_banner', '-loglevel', 'info', '-framerate', '30', '-i', str(frames/'frame_%04d.png'), '-vf', 'alphaextract,bbox=min_val=100', '-f', 'null', '-']), capture_output=True, text=True, check=True)
     import re, math
     boxes = [tuple(map(int, box)) for box in re.findall(r'x1:(\d+) x2:(\d+) y1:(\d+) y2:(\d+)', result.stderr)]
     x1, x2 = min(b[0] for b in boxes), max(b[1] for b in boxes)
@@ -272,15 +274,15 @@ def encode(moment, frames):
         filters = ['-vf', ','.join([*filter_chain, shadow_matte])]
         base = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-framerate', '30', '-i', str(frames/'frame_%04d.png'), *filters, '-an']
         run(base + ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', '-deadline', 'good', '-cpu-used', '3', '-crf', '29', '-b:v', '0', '-g', '1', str(OUT/f'{moment}-{orientation}.webm')])
-        run(base + ['-c:v', 'hevc_videotoolbox', '-allow_sw', '1', '-alpha_quality', '.75', '-pix_fmt', 'bgra', '-q:v', '45', '-g', '1', '-tag:v', 'hvc1', '-movflags', '+faststart', str(OUT/f'{moment}-{orientation}.mov')])
+        run(base + encode_tools.mov_options('.75', 45, 1) + [str(OUT/f'{moment}-{orientation}.mov')])
         png = WORK/f'{moment}-{orientation}-poster.png'
         run(base + ['-frames:v', '1', str(png)])
         destination = OUT/f'{moment}-{orientation}-poster.webp'
-        run(['cwebp', '-quiet', '-q', '92', str(png), '-o', str(destination)])
+        encode_tools.webp(png, destination, 92)
         model_note = ('Photo-reconstructed chassis plates, mounting holes, wheels and bumper from src/assets/vehicle-cover.jpg; an exact manufacturer Ackermann CAD file was not available.' if moment == 'vehicle' else 'Photo-referenced robot chassis, wheels, housings and mounting hardware; Raspberry Pi 4 from its archived CAD (as in the Drive-by-Wire model) on brass standoffs; Dupont jumper ribbons, re-laid L298N boards, motor and supply leads routed along surfaces into their terminals; micro servos at the arm pivots with leads to the Uno; clear PET bottle. Intentionally redesigned collection arms, wheel rolling radius, hierarchy and pickup animation retained; surface finishes from reel/robot_finish.py. Hidden dimensions and routes remain estimates.')
         sources = ('reel/vehicle/model.py; src/assets/vehicle-cover.jpg' if moment == 'vehicle' else 'reel/render_robot.py; reel/robot_finish.py; src/assets/robot-cover.jpg')
         origin = f'Origin: authored Cycles render of the photo-referenced {moment} model and animation from reel/render_story_world.py. {model_note} Physical material roughness and normal detail, directional area lights, native transparent contact shadow with diffuse alpha softened and eased to zero at aperture edges. Rendered by reel/render_catalogue_loops.py; forward action from source frames {first}-{last} at the native 30fps cadence, with a fixed low vehicle camera and fixed elevated robot camera. All-keyframe video supports bidirectional browser seeking. Phone crop: {crop}.'
-        run(['/Users/miguelsalvacion/.agents/skills/impeccable/scripts/impeccable', 'embed-prompt', str(destination), '--prompt', origin])
+        encode_tools.embed_prompt(destination, origin)
         destination.with_suffix('.webp.json').write_text(json.dumps({'prompt': origin, 'origin': origin, 'source': f'{sources}; reel/render_story_world.py; reel/render_catalogue_loops.py', 'createdAt': datetime.now(timezone.utc).isoformat()}, indent=2)+'\n')
         png.unlink()
     (OUT/f'{moment}-render.json').write_text(json.dumps({'renderer': 'Cycles', 'samples': 32, 'width': source_width, 'height': source_height, 'frameCount': len(rendered_frames), 'sourceFrameRange': [first,last], 'action': 'forward drive' if moment == 'vehicle' else 'scan, approach and grip', 'keyframeInterval': 1, 'fps': 30, 'portraitCrop': crop, 'shadowMatte': 'Diffuse alpha power 1.8; aperture-edge feather 7.5%; alpha >=250 retained', 'geometrySource': sources, 'geometryRetained': False, 'collectionArmsRetained': moment == 'robot', 'animationRetained': True, 'cameraMotionRetained': False, 'cameraMotion': 'fixed low wheel view' if moment == 'vehicle' else 'fixed elevated pickup view', 'modelReference': model_note, 'animationSource': 'reel/render_story_world.py', 'materialPass': 'reel/robot_finish.py; reel/render_catalogue_loops.py' if moment == 'robot' else 'reel/render_catalogue_loops.py'}, indent=2)+'\n')

@@ -9,9 +9,11 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
-import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'reel'))
+import encode_tools  # noqa: E402
 FILMS = ROOT / 'public/assets/matcher/film'
 
 
@@ -34,12 +36,10 @@ def build(variant):
             command += ['-framerate', str(metadata['fps']), '-start_number', '0',
                         '-i', str(frames / 'frame_%04d.png'), '-frames:v', str(count), '-an',
                         '-vf', f"scale={metadata['width']}:{metadata['height']}",
-                        '-c:v', 'hevc_videotoolbox', '-allow_sw', '1',
-                        '-alpha_quality', '.85' if variant == 'portrait' else '.9',
-                        '-pix_fmt', 'bgra', '-q:v', '45' if variant == 'portrait' else '55',
-                        '-g', '1', '-tag:v', 'hvc1', '-movflags', '+faststart']
+                        *encode_tools.mov_options('.85' if variant == 'portrait' else '.9',
+                                                  45 if variant == 'portrait' else 55, 1)]
         try:
-            subprocess.run(command + [str(temporary)], check=True)
+            encode_tools.run(command + [str(temporary)])
             temporary.replace(target)
         finally:
             temporary.unlink(missing_ok=True)
