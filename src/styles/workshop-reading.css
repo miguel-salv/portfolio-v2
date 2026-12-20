@@ -4,7 +4,8 @@
 .project-page .project-hero > .project-hero-intro { grid-column: 1; grid-row: 1; align-self: center; padding: 0; }
 .project-page .project-hero-media { grid-column: 2; grid-row: 1; align-self: center; }
 .project-index svg, .project-continuation svg, .project-source-links svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.project-page .project-hero h1 { font-size: clamp(44px, 4.8vw, 72px); font-weight: 500; letter-spacing: -.035em; line-height: 1.02; text-wrap: balance; max-width: 17ch; margin-bottom: 26px; }
+/* A build keeps the Newsreader name it has in the homepage chapters. */
+.project-page .project-hero h1 { font-family: var(--font-editorial); font-size: clamp(44px, 4.8vw, 72px); font-weight: 500; letter-spacing: -.035em; line-height: 1.02; text-wrap: balance; max-width: 17ch; margin-bottom: 26px; }
 .project-page .project-hero .lead { font-size: clamp(17px, 1.35vw, 19px); line-height: 1.6; max-width: 46ch; margin: 0; }
 .project-context { order: 3; margin: 24px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
 .project-page .project-hero .metric-row { margin-top: 14px; gap: 8px 20px; }
@@ -44,7 +45,7 @@
 .project-next { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 40px; align-items: center; text-decoration: none; color: var(--ink); }
 .project-next > picture { display: block; aspect-ratio: 4 / 3; overflow: clip; }
 .project-next img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.project-next h3 { font-family: var(--font-display); font-weight: 500; font-size: 32px; line-height: 1.1; letter-spacing: -.025em; margin: 0 0 16px; text-wrap: balance; }
+.project-next h3 { font-family: var(--font-editorial); font-weight: 500; font-size: 32px; line-height: 1.1; letter-spacing: -.025em; margin: 0 0 16px; text-wrap: balance; }
 .project-next p { font-size: 16px; line-height: 1.8; color: var(--ink-soft); max-width: 52ch; margin: 0 0 20px; }
 .project-next span { display: inline-flex; align-items: center; gap: 24px; min-height: 48px; border-bottom: 1px solid currentColor; font-size: 13px; font-weight: 600; }
 .project-next span svg { width: 20px; height: 20px; }

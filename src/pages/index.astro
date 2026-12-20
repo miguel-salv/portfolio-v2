@@ -65,7 +65,7 @@ const structuredData = {
         <div class="shell projects-intro">
           <div class="section-head">
             <h2 class="section-title kirby-title">
-              Two Kirbys.
+              Two Kirbys
               <svg class="kirby-star" viewBox="0 0 64 54" aria-hidden="true" focusable="false">
                 <path class="kirby-star-main" d="M27 5l7 13 15 2-11 11 3 15-14-7-14 7 3-15L5 20l15-2Z" />
                 <path class="kirby-star-spark" d="M56 4v12m-6-6h12m-6 28v8m-4-4h8" />
@@ -168,27 +168,22 @@ const structuredData = {
             </svg>
           </button>
         </div>
-        <div class="skill-marquee" role="group" aria-label="Technical skills">
-          <div class="skill-track">
-            <div class="skill-set">
-              <span>PCB Design</span><span>Power Delivery</span><span>C / C++</span><span>ARM Assembly</span><span>STM32</span><span>Zephyr RTOS</span><span>CAN</span><span>I2C / SPI / UART</span><span>Python</span><span>RF Automation</span><span>Hardware Debugging</span><span>SolidWorks</span>
-            </div>
-            <div class="skill-set" aria-hidden="true">
-              <span>PCB Design</span><span>Power Delivery</span><span>C / C++</span><span>ARM Assembly</span><span>STM32</span><span>Zephyr RTOS</span><span>CAN</span><span>I2C / SPI / UART</span><span>Python</span><span>RF Automation</span><span>Hardware Debugging</span><span>SolidWorks</span>
-            </div>
-          </div>
-        </div>
+        <dl class="skill-groups" aria-label="Technical skills">
+          <div class="skill-group"><dt>Boards</dt><dd><ul><li>PCB design</li><li>Power delivery</li><li>RF automation</li><li>Hardware debugging</li></ul></dd></div>
+          <div class="skill-group"><dt>Firmware</dt><dd><ul><li>C / C++</li><li>ARM assembly</li><li>STM32</li><li>Zephyr RTOS</li><li>CAN, I²C, SPI, UART</li></ul></dd></div>
+          <div class="skill-group"><dt>Tools</dt><dd><ul><li>KiCad</li><li>ngspice</li><li>GDB and OpenOCD</li><li>Python</li><li>SolidWorks</li></ul></dd></div>
+        </dl>
         </div>
       </section>
       <section class="bay-career" id="career" data-cinematic-career>
         <div class="shell">
         <div class="section-head">
-          <h2 class="section-title">Experience.</h2>
+          <h2 class="section-title">Experience</h2>
         </div>
         <div class="timeline">
           <article class="role" data-cinematic-role>
             <div class="role-meta">
-              <span class="logo-mark" data-cinematic-role-logo><Image src={fordLogo} alt="Ford Motor Company logo" width={46} height={46} densities={[1, 2]} loading="lazy" decoding="async" /></span>
+              <span class="logo-mark" data-cinematic-role-logo><Image src={fordLogo} alt="Ford Motor Company logo" width={64} height={64} densities={[1, 2]} loading="lazy" decoding="async" /></span>
               <time datetime="2025-05">Summer 2025 &amp; 2026</time>
               <span class="org">Ford Motor Company</span>
             </div>
@@ -203,8 +198,8 @@ const structuredData = {
           </article>
           <article class="role" data-cinematic-role>
             <div class="role-meta">
-              <span class="logo-mark" data-cinematic-role-logo><Image src={hackerFabLogo} alt="CMU Hacker Fab logo" width={46} height={46} densities={[1, 2]} loading="lazy" decoding="async" /></span>
-              <time datetime="2026-01">Jan 2026 &mdash; Present</time>
+              <span class="logo-mark" data-cinematic-role-logo><Image src={hackerFabLogo} alt="CMU Hacker Fab logo" width={64} height={64} densities={[1, 2]} loading="lazy" decoding="async" /></span>
+              <time datetime="2026-01">Jan 2026&ndash;present</time>
               <span class="org">CMU Hacker Fab</span>
             </div>
             <div class="role-copy" data-cinematic-role-copy>
@@ -218,8 +213,8 @@ const structuredData = {
           </article>
           <article class="role" data-cinematic-role>
             <div class="role-meta">
-              <span class="logo-mark" data-cinematic-role-logo><Image src={cmuLogo} alt="Carnegie Mellon logo" width={46} height={46} densities={[1, 2]} loading="lazy" decoding="async" /></span>
-              <time datetime="2026-01">Jan 2026 &mdash; Present</time>
+              <span class="logo-mark" data-cinematic-role-logo><Image src={cmuLogo} alt="Carnegie Mellon logo" width={64} height={64} densities={[1, 2]} loading="lazy" decoding="async" /></span>
+              <time datetime="2026-01">Jan 2026&ndash;present</time>
               <span class="org">Carnegie Mellon University</span>
             </div>
             <div class="role-copy" data-cinematic-role-copy>

@@ -1,5 +1,18 @@
 # Current handoff
 
+## Lower-half identity pass · 2026-12-20
+
+A first pass also changed the grounds to cool grey-green, the headline to "Built, flashed, measured.", the chapter and Kirby titles to Montserrat and the contact close to ESD green. A side-by-side comparison against the previous commit at 1440×900 showed the original warm ground, blue-accented "Hardware & firmware." (the blue matches the matcher's housing), Newsreader chapter titles and yellow close were better, so those were reverted. What shipped:
+
+- **Experience** keeps its ruled rows with 64px logos, organisation above date, smaller job titles and "Jan 2026–present". A via-and-trace timeline was tried and removed at the owner's request.
+- **Skills** are a three-group definition list (Boards, Firmware, Tools) instead of a slash-separated row. Tools adds KiCad, ngspice and GDB/OpenOCD, which the role details already cite.
+- **About** enlarges its Newsreader heading. The passage was tried in Newsreader and kept in Montserrat at the owner's request.
+- **Contact** copy now says what roles Miguel wants and that email is quickest. The climbing holds are larger and individually colored.
+- **Case studies** set the title and the next-project name in Newsreader, so each build keeps the face it has in the homepage chapters across the photo flight. The resume's loading line is plain sentence case instead of small mono caps.
+- Section labels lost their periods ("Experience", "Two Kirbys"); "Say hi." and the opening keep theirs.
+
+DESIGN.md (gitignored) now records Montserrat (Archivo was never loaded), the actual palette values, the Assigned Voice Rule as shipped and the timeline. Checked in light and dark at 1440×900 and at 390×844. `npm run check` (0 diagnostics), `npm test` (335 passed), build and verify (11 pages, 1045 references) were clean. Not checked: reduced motion, forced colors, Safari.
+
 ## Photo flight as the only page transition · 2026-12-15
 
 The diagonal shutter (view-transition CSS in `base.css`, `data-shutter` links, the shutter branch of [project-motion.js](../src/scripts/project-motion.js)) is gone. The drive-by-wire journey link and the RTOS card now show their cover photos via `ProjectCover`, instead of the scope capture and carrier-board photo. Their custom crops in `home.css` were removed, and the drive-by-wire action now reads "See the build". Both photos remain in the write-ups. In [portfolio-core.js](../src/scripts/portfolio-core.js), `stageProjectHandoff(card)` is the extracted click capture, and `PROJECT_LINKS` adds `a.workshop-rtos-link`. `stageTraverseHandoff` stages the same flight on browser back or forward into a project from a visible link to it, only when that history entry's `scrollY` is at most `RESTORE_MIN`, so a deeper saved position still wins. It is registered before `installProjectMotion`, so the dim-while-flying path also sees the staged clone. The return flight (`flyPhoto`) now uses the `--ease-out` curve. Also, [project-journey.js](../src/scripts/project-journey.js) resets the model transition whenever the stage is unpinned (scrolling in or out), so a big jump seats the destination model at once instead of riding a catching-up model over the next section. Checked in the Browser pane at 1440×900: RTOS click flight, back (photo flies home, which now works for RTOS too), forward (flight staged at 7 ms, ran, landed at the top), Next project continuation flight, and the matcher-to-y 4700 jump showing the robot immediately. `npm test` passed (335), and check, build and verify were clean. Not yet watched by eye at full frame rate.
