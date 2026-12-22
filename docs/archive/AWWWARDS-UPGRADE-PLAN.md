@@ -151,9 +151,9 @@ The live homepage, matcher stage, independent-build section, career section, and
 
 Saved comparison captures:
 
-- [Current matcher stage](.impeccable/review/awwwards-current-stage.png)
-- [Seasats detail framing](.impeccable/review/awwwards-seasats-detail.png)
-- [USAvionix component annotations](.impeccable/review/awwwards-usavionix-annotations.png)
-- [Jesper project panel](.impeccable/review/awwwards-jesper-project.png)
+- [Current matcher stage](../../.impeccable/review/awwwards-current-stage.png)
+- [Seasats detail framing](../../.impeccable/review/awwwards-seasats-detail.png)
+- [USAvionix component annotations](../../.impeccable/review/awwwards-usavionix-annotations.png)
+- [Jesper project panel](../../.impeccable/review/awwwards-jesper-project.png)
 
 The first milestone should be the finished matcher chapter, not another whole-site reskin. It will establish whether this direction produces the meaningful jump in personality, technical expression, and finish the user is asking for.

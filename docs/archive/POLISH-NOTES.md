@@ -31,21 +31,21 @@ Live controls exercised: search recovery, keyboard focus/close, chapter links, a
 - **Diff whitespace check:** passed. The final browser error log was empty.
 - The recorded layout samples report zero horizontal page overflow and no broken loaded images. This is targeted inspection, not a complete automated accessibility audit.
 
-[Regression output](screenshots/polish-2026-10-03/regression-tests.log) · [Astro output](screenshots/polish-2026-10-03/astro-check.log) · [Build output](screenshots/polish-2026-10-03/production-build.log) · [Layout samples](screenshots/polish-2026-10-03/layout-audit.json)
+[Regression output](../../screenshots/polish-2026-10-03/regression-tests.log) · [Astro output](../../screenshots/polish-2026-10-03/astro-check.log) · [Build output](../../screenshots/polish-2026-10-03/production-build.log) · [Layout samples](../../screenshots/polish-2026-10-03/layout-audit.json)
 
 ## Evidence
 
 Full before/after screenshots are in `screenshots/polish-2026-10-03/`. Useful final views:
 
-- [Desktop homepage](screenshots/polish-2026-10-03/after/home-desktop-top.jpg) and [phone homepage](screenshots/polish-2026-10-03/after/home-phone-top.jpg).
-- [Phone search recovery](screenshots/polish-2026-10-03/after/search-empty-phone.jpg) and [dark desktop search](screenshots/polish-2026-10-03/after/search-empty-desktop.jpg).
-- [Phone alarm keyboard focus](screenshots/polish-2026-10-03/after/alarm-keyboard-phone.jpg), [desktop alarm](screenshots/polish-2026-10-03/after/alarm-keyboard-desktop.jpg), and [intermediate dark reading](screenshots/polish-2026-10-03/after/case-study-dark-intermediate.jpg).
-- [Resume highlights and PDF](screenshots/polish-2026-10-03/after/resume-phone.jpg), [scheduler](screenshots/polish-2026-10-03/after/scheduler-desktop.jpg), [robot](screenshots/polish-2026-10-03/after/robot-demo-desktop.jpg), and [keychain](screenshots/polish-2026-10-03/after/keychain-demo-desktop.jpg).
+- [Desktop homepage](../../screenshots/polish-2026-10-03/after/home-desktop-top.jpg) and [phone homepage](../../screenshots/polish-2026-10-03/after/home-phone-top.jpg).
+- [Phone search recovery](../../screenshots/polish-2026-10-03/after/search-empty-phone.jpg) and [dark desktop search](../../screenshots/polish-2026-10-03/after/search-empty-desktop.jpg).
+- [Phone alarm keyboard focus](../../screenshots/polish-2026-10-03/after/alarm-keyboard-phone.jpg), [desktop alarm](../../screenshots/polish-2026-10-03/after/alarm-keyboard-desktop.jpg), and [intermediate dark reading](../../screenshots/polish-2026-10-03/after/case-study-dark-intermediate.jpg).
+- [Resume highlights and PDF](../../screenshots/polish-2026-10-03/after/resume-phone.jpg), [scheduler](../../screenshots/polish-2026-10-03/after/scheduler-desktop.jpg), [robot](../../screenshots/polish-2026-10-03/after/robot-demo-desktop.jpg), and [keychain](../../screenshots/polish-2026-10-03/after/keychain-demo-desktop.jpg).
 
-Earlier sampled motion recordings and their timing limitations remain indexed in [the motion review](screenshots/bench-details/REVIEW.md). No new continuous video recording was captured during this polish pass.
+Earlier sampled motion recordings and their timing limitations remain indexed in [the motion review](../../screenshots/bench-details/REVIEW.md). No new continuous video recording was captured during this polish pass.
 
 ## Performance and remaining weaknesses
 
-No dependencies or permanent render loops were added. Chapter updates reuse the existing coalesced scroll frame. PDF rendering cancels obsolete work, avoids rendering again at an unchanged width, and releases loading/render tasks and observers on navigation. Production gzip sizes are 1,647 bytes for the resume controller and 9,848 bytes for the existing shared navigation/search bundle; these are total bundle sizes, not growth figures. [Raw bundle evidence](screenshots/polish-2026-10-03/performance-evidence.json) is available. The earlier motion CPU sample remains documented separately; no new whole-site FPS, LCP, GPU, or real-device performance claim is made.
+No dependencies or permanent render loops were added. Chapter updates reuse the existing coalesced scroll frame. PDF rendering cancels obsolete work, avoids rendering again at an unchanged width, and releases loading/render tasks and observers on navigation. Production gzip sizes are 1,647 bytes for the resume controller and 9,848 bytes for the existing shared navigation/search bundle; these are total bundle sizes, not growth figures. [Raw bundle evidence](../../screenshots/polish-2026-10-03/performance-evidence.json) is available. The earlier motion CPU sample remains documented separately; no new whole-site FPS, LCP, GPU, or real-device performance claim is made.
 
 Physical touch, mobile Safari, and desktop Safari still need a human feel check. The original photographs retain their varied lighting, and the existing hardware films remain 30fps sources. KiCanvas still produces warnings for original teardrop attributes and exposes some unnamed internal toolbar controls in the observed accessibility tree; its bundled viewer was not rewritten. PDF failure and cancellation recovery were tested with controlled unit failures, not a browser-level network outage.

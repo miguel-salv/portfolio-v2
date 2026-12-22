@@ -1,0 +1,72 @@
+/* Section openings. section-seams.js adds .seams-ready only on spacious screens
+   with motion allowed; without it every wrapper here is an ordinary block. */
+.seam-art { display: none; }
+@media screen {
+  .seams-ready {
+    --seam-view: calc(100svh - var(--header-offset));
+    --seam-star: 100svh;
+    --seam-portrait: 100svh;
+    --seam-wall: 100svh;
+  }
+  .seams-ready [data-seam] { position: relative; padding: 0; background: none; pointer-events: none; }
+  .seams-ready :is(#projects, #about, #contact) { scroll-margin-top: calc(var(--header-offset) - var(--seam-lead)); }
+  .seams-ready .seam-pin { position: sticky; top: var(--header-offset); }
+  .seams-ready .seam-stage { position: relative; box-sizing: border-box; min-height: var(--seam-view); overflow: clip; pointer-events: auto; will-change: clip-path; }
+  .seams-ready .seam-hold { position: sticky; }
+  /* The pin's own travel, then the travel the next section opens across. */
+  .seams-ready [data-seam="star"] .seam-hold::after,
+  .seams-ready :is([data-seam="portrait"], [data-seam="wall"])::after { content: ""; display: block; height: var(--seam-lead); }
+  .seams-ready .seam-art.is-drawn { display: block; position: absolute; inset: 0 0 auto; width: 100%; height: var(--seam-view); overflow: visible; pointer-events: none; }
+
+  /* Robot to Two Kirbys: the star opens over a page that is still scrolling. */
+  .seams-ready #projects { --seam-lead: var(--seam-star); z-index: 1; margin-top: calc(var(--header-offset) - 96svh); }
+  .seams-ready #projects::after { content: ""; display: block; height: var(--seam-portrait); }
+  .seams-ready #projects .seam-stage { padding: var(--section-y) 0; background: var(--kirby-ground); }
+  .home-story.seams-ready .seam-star path { stroke-linejoin: round; }
+  .home-story.seams-ready .seam-star .seam-star-gold { fill: #efbc59; stroke: #8d501f; }
+  .home-story.seams-ready .seam-star .seam-star-pink { fill: #ffafd3; stroke: none; }
+  .seams-ready #projects .kirby-star-main { transform-box: fill-box; transform-origin: center; scale: var(--seam-star-scale, 1); rotate: var(--seam-star-turn, 0deg); }
+  .seams-ready #projects :is(.projects-intro h2, .workshop-builds-intro, .workshop-play-build) { transition: none; }
+  .seams-ready #projects .projects-intro h2 { translate: calc(-1 * var(--seam-door, 0px)) calc(var(--seam-rise, 0) * 60px); opacity: 1; }
+  .seams-ready #projects .workshop-builds-intro { translate: var(--seam-door, 0px) calc(var(--seam-rise, 0) * 60px); opacity: 1; }
+  .seams-ready #projects .workshop-play-build { translate: calc(-1 * var(--seam-door, 0px)) calc(var(--seam-rise, 0) * 120px); }
+  .seams-ready #projects .workshop-play-build + .workshop-play-build { translate: var(--seam-door, 0px) calc(var(--seam-rise, 0) * 220px); }
+
+  /* Two Kirbys to About: the gifts part around their maker, whose name follows. */
+  .seams-ready #about { --seam-lead: var(--seam-portrait); z-index: 2; margin-top: calc(-1 * var(--seam-portrait) - var(--seam-view)); }
+  .seams-ready #about .seam-stage {
+    padding: var(--section-y) 0 54px;
+    background: color-mix(in oklab, var(--about-paper) var(--seam-ground, 100%), var(--paper));
+  }
+  .seams-ready #about .story-about-portrait { z-index: 1; transform-origin: 0 0; will-change: transform; }
+  .seams-ready #about .portrait-card img { transform: none; }
+  .seams-ready #about .portrait-hornet { opacity: var(--seam-sticker, 1); scale: var(--seam-sticker-scale, 1); }
+  .seams-ready #about .story-about-copy > * { transition: none; }
+  .seams-ready #about .story-about-copy > h2 { width: max-content; transform-origin: 0 0; translate: none; opacity: 1; }
+  .seams-ready #about .story-about-copy > :is(p, .hero-contact, .site-story-link) { opacity: 1; translate: none; }
+
+  /* About to Experience: one continuous ground; the badges roll in as wheels. */
+  .seams-ready #career { position: relative; z-index: 2; padding: 0; background: none; }
+  .seams-ready #career::after { content: ""; display: block; height: var(--seam-wall); }
+  .seams-ready #career .seam-hold { box-sizing: border-box; min-height: var(--seam-view); padding: var(--section-y) 0; background: color-mix(in oklab, var(--about-paper) var(--seam-ground, 0%), var(--paper)); }
+  .seams-ready #career .role { position: relative; border-color: transparent; }
+  .seams-ready #career .role::before, .seams-ready #career .role:last-child::after {
+    content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--rule);
+    transform: scaleX(var(--role-rule, 1)); transform-origin: left;
+  }
+  .seams-ready #career .role:last-child::after { top: auto; bottom: -1px; }
+  .seams-ready #career .logo-mark { position: relative; z-index: 1; translate: var(--role-roll, 0px); rotate: var(--role-turn, 0rad); }
+  .seams-ready #career .section-head h2 { opacity: 1; translate: none; transition: none; }
+
+  /* Experience to Say hi: the page rises as a climbing wall, its holds turning tight. */
+  .home-story.seams-ready #contact { --seam-lead: var(--seam-wall); z-index: 3; margin-top: calc(-1 * var(--seam-wall) - var(--seam-view)); }
+  .seams-ready #contact .seam-stage { display: flex; flex-direction: column; background: var(--contact-paper, #f1d48f); will-change: transform; }
+  /* Spread across the wall and clear of the words, with holds small enough that the heading leads. */
+  .seams-ready #contact .climbing-relief { top: 50%; translate: 0 -50%; width: min(100% - 540px, 80svh, 760px); }
+  .seams-ready #contact .climbing-spot { width: 29%; }
+  .seams-ready #contact .bay-close { flex: 1; display: grid; align-items: center; }
+  .seams-ready #contact .footer-shell { width: 100%; padding: 0 max(var(--seam-gutter, 52px), (100% - 1500px) / 2) var(--space-24); background: var(--paper); }
+  /* Painted on the wall before it rises, so nothing on it fades in. */
+  .seams-ready #contact :is(.hiring-close h2, .hiring-close h2 + p, .hiring-close-actions) { opacity: 1; translate: none; transition: none; }
+}
+@media screen and (max-width: 1100px) { .seams-ready { --seam-gutter: 32px; } }

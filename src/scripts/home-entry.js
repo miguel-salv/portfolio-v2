@@ -1,3 +1,5 @@
+// Section tracks set the page height, so they precede any restored position.
+import "./section-seams.js";
 import "./portfolio-core.js";
 import "./portfolio-home.js";
 import "./workshop.js";

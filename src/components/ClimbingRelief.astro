@@ -1,21 +1,27 @@
 ---
-import ClimbingHold from "./ClimbingHold.astro";
+import { Image } from "astro:assets";
+import sloper from "../assets/climbing/sloper.png";
+import pinch from "../assets/climbing/pinch.png";
+import crimp from "../assets/climbing/crimp.png";
+import jug from "../assets/climbing/jug.png";
 
+// Rendered by reel/render_climbing_holds.py with the bolt at each image's center.
+// `at` is that bolt's place on the wall, in percent, far enough apart to turn freely.
 const holds = [
-  { kind: "sloper", position: "15 24", angle: -12, tone: "#5f9a72" },
-  { kind: "pinch", position: "38 13", angle: 18, tone: "#d9664a" },
-  { kind: "crimp", position: "33 44", angle: 8, tone: "#4d7fb8" },
-  { kind: "jug", position: "59 32", angle: -14, tone: "#d97aa0" },
+  { image: sloper, at: [19, 48], angle: -10 },
+  { image: pinch, at: [53, 20], angle: 16 },
+  { image: crimp, at: [46, 83], angle: 7 },
+  { image: jug, at: [82, 57], angle: -8 },
 ] as const;
 ---
 
-<svg class="climbing-relief" viewBox="0 0 76 56" aria-hidden="true" focusable="false">
-  {holds.map(({ kind, position, angle, tone }) => (
-    <g transform={`translate(${position}) rotate(${angle})`} style={`--hold: ${tone}`}>
-      <ClimbingHold kind={kind} centered />
-    </g>
+<div class="climbing-relief" aria-hidden="true">
+  {holds.map(({ image, at, angle }) => (
+    <span class="climbing-spot" style={`left:${at[0]}%;top:${at[1]}%;--hold-angle:${angle}deg`}>
+      <Image class="climbing-hold" src={image} alt="" width={360} height={360} widths={[120, 240, 360, 720]} sizes="(min-width: 901px) 16vw, 70px" loading="lazy" decoding="async" />
+    </span>
   ))}
-</svg>
+</div>
 
 <style>
   .climbing-relief {
@@ -23,14 +29,24 @@ const holds = [
     top: 0;
     right: 0;
     width: clamp(88px, 11vw, 150px);
-    height: auto;
+    aspect-ratio: 76 / 56;
     pointer-events: none;
+    container-type: inline-size;
   }
-  .climbing-relief > g {
-    --hold-shade: color-mix(in srgb, var(--hold) 52%, black);
-    --hold-light: color-mix(in srgb, var(--hold) 45%, white);
-    fill: var(--hold);
-    filter: drop-shadow(0 1.2px 1px color-mix(in srgb, var(--contact-ink) 40%, transparent));
+  /* The spot casts the shadow, so it falls down the wall whichever way the hold turns. */
+  .climbing-spot {
+    position: absolute;
+    width: 39%;
+    translate: -50% -50%;
+    filter:
+      drop-shadow(0 .3cqw .3cqw color-mix(in srgb, var(--contact-ink) 45%, transparent))
+      drop-shadow(.5cqw 1.8cqw 1.6cqw color-mix(in srgb, var(--contact-ink) 34%, transparent));
+  }
+  .climbing-spot :global(.climbing-hold) {
+    display: block;
+    width: 100%;
+    height: auto;
+    rotate: calc(var(--hold-angle) + var(--hold-turn, 0deg));
   }
   @media (forced-colors: active), print {
     .climbing-relief { display: none; }

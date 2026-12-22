@@ -1,0 +1,9 @@
+---
+// The homepage footer pins while its opening plays. Every other footer renders
+// its content directly.
+interface Props { home?: boolean }
+const { home = false } = Astro.props;
+---
+{home ? (
+  <div class="seam-pin"><div class="seam-stage" data-seam-stage><slot /></div></div>
+) : <slot />}

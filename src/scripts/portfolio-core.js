@@ -230,9 +230,33 @@ function resolveHashTarget(hash = window.location.hash) {
   }
 }
 
+function pinnedSection(target) {
+  if (!document.body.classList.contains("seams-ready")) return null;
+  const stage = target.closest?.("[data-seam-stage]");
+  return stage && stage !== target ? stage.closest("[data-seam]") : null;
+}
+
+function stickyInset(stage) {
+  return Number.parseFloat(getComputedStyle(stage.parentElement).top) || 0;
+}
+
 function hashScrollY(target) {
-  const top = target.getBoundingClientRect().top + window.scrollY;
   const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  const section = pinnedSection(target);
+  if (section) {
+    // A pinned stage has no fixed document position. Measure from its track,
+    // at the point where the section has finished opening.
+    const opened = hashScrollY(section);
+    const stage = section.querySelector("[data-seam-stage]");
+    const inset = target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    const pin = stickyInset(stage);
+    const y = opened + Math.max(0, Math.round(inset - margin + pin));
+    // Stop where the following section would start to open over the target.
+    const next = section.nextElementSibling;
+    if (!next?.matches("[data-seam]")) return y;
+    return Math.min(y, Math.floor(next.getBoundingClientRect().top + window.scrollY - pin));
+  }
+  const top = target.getBoundingClientRect().top + window.scrollY;
   return Math.max(0, Math.round(top - margin));
 }
 
@@ -250,7 +274,8 @@ function scrollToHash(hash, behavior) {
     syncHeaderSolid();
     return;
   }
-  target.scrollIntoView({ behavior, block: "start" });
+  if (pinnedSection(target)) window.scrollTo({ top: y, behavior });
+  else target.scrollIntoView({ behavior, block: "start" });
 }
 
 function focusHashTarget(hash) {

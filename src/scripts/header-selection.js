@@ -1,9 +1,13 @@
+// How far each homepage opening runs before its section is the one being read.
+const OPENED = { star: .6, portrait: .3, wall: .7 };
+
 // A single marker belongs to the persistent header, including across route swaps.
 export function activeHomeItem(sections, { height, scrollY, scrollHeight }) {
   const contact = sections.find(section => section.item === 'contact');
   if (scrollY > 0 && scrollY + height >= scrollHeight - 2 && contact?.top < height && contact.bottom > 0) return 'contact';
   const readingLine = height * .35;
-  return sections.find(section => section.top <= readingLine && section.bottom > readingLine)?.item || null;
+  // Later sections open over earlier ones, so the last match is the one in view.
+  return sections.filter(section => section.top <= readingLine && section.bottom > readingLine).pop()?.item || null;
 }
 
 export function installHeaderSelection({ document, window }) {
@@ -34,7 +38,12 @@ export function installHeaderSelection({ document, window }) {
           const section = document.getElementById(id);
           if (!section) return [];
           const { top, bottom } = section.getBoundingClientRect();
-          return [{ item, top, bottom }];
+          // An opening overlaps the section before it, and its negative scroll
+          // margin holds its length. It takes the marker once it is mostly open.
+          const margin = section.dataset?.seam ? parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0 : 0;
+          if (margin >= 0) return [{ item, top, bottom }];
+          const pin = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-offset')) || 0;
+          return (pin - top) / (pin - margin) < OPENED[section.dataset.seam] ? [] : [{ item, top, bottom }];
         });
       setCurrent(activeHomeItem(sections, {
         height: window.innerHeight, scrollY: window.scrollY,
