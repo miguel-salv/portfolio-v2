@@ -56,7 +56,12 @@
 .matcher-tuning { grid-column: 1; grid-row: 1; min-width: 0; }
 .matcher-tuning .workshop-bench-lead { display: none; }
 .matcher-bench .instrument { padding-top: 0; }
-.matcher-bench .instrument-panel { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(240px,1fr); gap: 24px 32px; align-items: center; }
+.matcher-bench .instrument-panel { display: grid; grid-template-columns: minmax(0,1.75fr) minmax(240px,1fr); grid-template-rows: auto auto 1fr; gap: 20px 40px; align-items: start; }
+/* The machine is the display: two ink plates that agree when it is matched. */
+.matcher-ink { grid-column: 1; grid-row: 2 / span 2; position: relative; align-self: center; min-width: 0; }
+.matcher-ink img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.matcher-ink canvas { position: absolute; inset: -9% -7%; width: 114%; height: 118%; pointer-events: none; }
+.matcher-ink[data-ink] img { opacity: 0; }
 .matcher-bench .instrument-rail { display: contents; }
 .matcher-bench .instrument-console { grid-column: 1 / -1; grid-row: 1; flex-direction: row; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--journey-rule); }
 .matcher-bench .instrument-vswr { column-gap: 16px; row-gap: 4px; }
@@ -66,10 +71,10 @@
 .matcher-bench .instrument-metrics { flex-wrap: nowrap; gap: 24px; padding-bottom: 6px; }
 .matcher-bench .instrument-metrics dt { font-size: 12px; letter-spacing: 0; text-transform: none; }
 .matcher-bench .instrument-metrics dd { font-size: 16px; color: var(--ink); }
-.matcher-bench .instrument-plot { grid-column: 1; grid-row: 2; min-width: 0; }
-.matcher-bench .instrument-field { width: 100%; height: auto; aspect-ratio: 1.1; min-width: 0; max-width: none; border: 0; border-radius: 0; background: transparent; }
-.matcher-bench .instrument-plot-caption { margin: 12px 0 0; font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
-.matcher-bench .instrument-controls { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: 1fr; gap: 20px; padding-top: 0; }
+.matcher-bench .instrument-plot { grid-column: 2; grid-row: 2; min-width: 0; }
+.matcher-bench .instrument-field { width: 100%; height: auto; aspect-ratio: 1.5; min-width: 0; max-width: none; border: 0; border-radius: 0; background: transparent; }
+.matcher-bench .instrument-plot-caption { margin: 4px 0 0; font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
+.matcher-bench .instrument-controls { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: 1fr; gap: 12px; padding-top: 0; }
 .matcher-bench .instrument-slider { gap: 4px; }
 .matcher-bench .instrument-slider-head { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .matcher-bench .instrument-slider-val { font-family: var(--font-mono); font-size: 14px; }
@@ -115,9 +120,10 @@
   .matcher-bench .instrument-metrics { width: 100%; justify-content: space-between; gap: 12px; padding: 0; }
   .matcher-bench .instrument-metrics dt { font-size: 12px; }
   .matcher-bench .instrument-metrics dd { font-size: 14px; }
-  .matcher-bench .instrument-plot { width: min(100%,300px); justify-self: center; }
-  .matcher-bench .instrument-field { aspect-ratio: 1.25; }
-  .matcher-bench .instrument-controls { grid-column: 1; grid-row: 3; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
+  .matcher-ink { grid-column: 1; grid-row: 2; width: min(100%,340px); justify-self: center; }
+  .matcher-bench .instrument-plot { grid-column: 1; grid-row: 3; width: min(100%,240px); justify-self: center; text-align: center; }
+  .matcher-bench .instrument-field { aspect-ratio: 1.6; }
+  .matcher-bench .instrument-controls { grid-column: 1; grid-row: 4; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
   .matcher-bench .instrument-slider-head { font-size: 12px; }
   .matcher-callouts button { font-size: 11px; padding-inline: 8px; }
 }

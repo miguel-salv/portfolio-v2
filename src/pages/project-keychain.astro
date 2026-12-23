@@ -7,61 +7,61 @@ import PcbViewer from "../components/PcbViewer.astro";
 import HardwareDemo from "../components/HardwareDemo.astro";
 import VideoFacade from "../components/VideoFacade.astro";
 import KiCanvasScripts from "../components/KiCanvasScripts.astro";
+import KeychainStage from "../components/KeychainStage.astro";
+import KeychainLayers from "../components/KeychainLayers.astro";
 import { Picture } from "astro:assets";
 import keychainCover from "../assets/keychain-cover.jpg";
-import keychainBack from "../assets/keychain-back.jpg";
+import keychainBack from "../assets/keychain-back-fine-grain.jpg";
 import keychainSchematic from "../assets/keychain-schematic.jpg";
+import { batteryDays } from "../scripts/demos/keychain-chase/model.js";
 import "../styles/demo-keychain.css";
+
+const backAlt = "Back of the finished keychain: a coin cell, a square push button, three chips and small surface-mount parts on a purple Kirby-shaped board";
+const years = Math.round(batteryDays() / 365.25);
 ---
 <ProjectLayout project={projects.keychain}>
-      <ProjectSection id="overview" title="Overview">
-        <p>As another personal gift project for my girlfriend, I designed a Kirby-themed LED keychain that lights up with a sequential chase animation at the press of a button. The circuit uses analog timing and discrete logic with no microcontroller, no firmware, and no programming.</p>
-        <p>I wanted to prove that a charming, interactive gadget can be built from first principles using nothing but a 555 timer, decade counters, and a handful of passives, all powered by a single CR2032 coin cell.</p>
+      <ProjectSection id="gift" title="A light-up gift with no code in it">
+        <div class="kc-opening">
+          <div>
+            <p>I designed this Kirby keychain as another gift for my girlfriend. Press the button and five LEDs take turns around the board. Two of them are Kirby&rsquo;s cheeks. After about five seconds it turns itself off.</p>
+            <p>It runs on a 555 timer, two counter chips and a handful of small parts, powered by one CR2032 coin cell.</p>
+          </div>
+          <VideoFacade className="video-embed--short" poster={keychainCover} posterWidths={[260, 340, 520, 680]} posterSizes="260px" youtubeId="hPFowMMROOE" playLabel="Play Kirby LED keychain demo" title="The finished keychain" />
+        </div>
       </ProjectSection>
-      <ProjectSection id="circuit-design" title="Circuit Design">
-        <p>The clock source is an LMC555 CMOS timer running in astable mode at roughly 10&nbsp;Hz. Its output feeds a CD4017 decade counter that sequences five LEDs one at a time. A second CD4017 counts full animation loops; after nine cycles the circuit latches off through a PNP transistor that cuts power to the oscillator.</p>
-        <p>A momentary pushbutton resets the loop counter and re-enables the 555. Press once and the LEDs chase for about five seconds, then the circuit shuts itself down to conserve the coin cell. Fast-switching 1N4148 diodes form a simple OR gate that feeds the reset logic.</p>
-        <p>The circuit runs directly from the nominal 3&nbsp;V CR2032 supply with no regulator. Auto-shutoff is what makes the cell last: after each chase the PNP cuts power to the oscillator, so the board sits near leakage current until the next button press.</p>
-        <PcbViewer schematic="/assets/projects/keychain/kicad/kirby.kicad_sch" pcb="/assets/projects/keychain/kicad/kirby-committed.kicad_pcb" layerPreset="back" preview={keychainSchematic} previewAlt="Kirby LED keychain 555 timer and counter chase circuit schematic" previewWidths={[480, 760, 960, 1280]} previewSizes="(max-width: 900px) calc(100vw - 56px), 700px" />
-        <HardwareDemo demo="keychain-chase" className="hardware-demo--keychain" fallbackSrc="/assets/projects/keychain/keychain.webp" fallbackAlt="Kirby-shaped LED keychain PCB" fallbackWidth={1371} fallbackHeight={944} fallbackCaption="Chase demo unavailable. Showing keychain PCB." frameLabel="Interactive 555 and CD4017 LED chase state machine" captionClass="demo-instructions"><strong>Run the LED chase</strong><span class="demo-input-row"><b>Pointer</b><span>Click “Start” to run the sequence.</span></span><span class="demo-input-row"><b>Touch</b><span>Tap “Start” to run the sequence.</span></span><span class="demo-input-row"><b>Keyboard</b><span>Tab to “Start” and press Enter or Space.</span></span></HardwareDemo>
+
+      <ProjectSection id="how-it-stops" title="How it counts, then turns itself off">
+        <p>A 555 timer puts out a steady pulse, about ten a second. A 4017 counter has ten outputs and moves to the next one at each pulse. There are two of them: U2 steps through the LEDs, and U3 counts the loops.</p>
+        <HardwareDemo demo="keychain-chase" className="hardware-demo--keychain" fallbackSrc="/assets/projects/keychain/keychain.webp" fallbackAlt="KiCad render of the front of the Kirby keychain board" fallbackWidth={1371} fallbackHeight={944} fallbackCaption="The interactive circuit did not load. This is a KiCad render of the front of the board." frameLabel="Keychain circuit you can press and step through" basis="Simulated from my KiCad files, at the calculated speed.">
+          <KeychainStage slot="static" />
+        </HardwareDemo>
+
+        <p>After nine loops, U3 turns off Q1, the transistor that feeds the 555. Switching off only the LEDs would have left the timer ticking and draining the battery.</p>
       </ProjectSection>
-      <ProjectSection id="power-budget" title="Power Budget">
-        <p>The following battery-life estimate is calculated from a typical CR2032 capacity and the listed current and usage assumptions; it is not a long-duration measured result:</p>
-        <dl class="spec-list">
-          <div class="spec-row"><dt>Cell</dt><dd>CR2032, ~225&nbsp;mAh usable (datasheet-typical)</dd></div>
-          <div class="spec-row"><dt>Idle</dt><dd>~2&nbsp;&micro;A leakage with the 555 powered down &rarr; 2&nbsp;&micro;A &times; 24&nbsp;h = 0.048&nbsp;mAh/day</dd></div>
-          <div class="spec-row"><dt>Chase</dt><dd>~3&nbsp;mA average (one LED + CMOS clock/counters) for ~5&nbsp;s &rarr; 3&nbsp;mA &times; 5/3600&nbsp;h = 0.0042&nbsp;mAh per press</dd></div>
-          <div class="spec-row"><dt>Use</dt><dd>5 presses/day &rarr; 5 &times; 0.0042 = 0.021&nbsp;mAh/day active</dd></div>
-          <div class="spec-row"><dt>Total</dt><dd>0.048 + 0.021 = 0.069&nbsp;mAh/day</dd></div>
-          <div class="spec-row"><dt>Calculated life</dt><dd>225 / 0.069 &asymp; 3,300 days &asymp; 9 years under these assumptions</dd></div>
-        </dl>
-        <p>Even at a heavier 10 presses/day and 5&nbsp;&micro;A idle, the same math lands around 4 years. Without auto-shutoff, a continuous 3&nbsp;mA draw would empty the cell in about three days, so the latch is the whole battery story.</p>
-      </ProjectSection>
-      <ProjectSection id="pcb-art" title="PCB Art">
-        <p>The board itself is shaped as Kirby and doubles as the visual centerpiece. I used four PCB fabrication layers as artistic media:</p>
-        <ul>
-          <li><strong>Solder mask over copper</strong>: the main body is a copper fill covered by pink solder mask, giving Kirby his signature color with a smooth, uniform finish.</li>
-          <li><strong>Exposed HASL</strong>: the star on Kirby&rsquo;s back is drawn as copper with no solder mask, leaving shiny exposed tin that catches light.</li>
-          <li><strong>Silkscreen</strong>: Kirby&rsquo;s face (eyes, mouth, blush) is printed in white silkscreen ink on the front mask layer.</li>
-          <li><strong>Solder mask over bare substrate</strong>: the feet use colored mask with no copper underneath, creating a matte contrast against the body.</li>
-        </ul>
-        <p>All components live on the back side, keeping the front as a clean canvas for the artwork.</p>
-        <figure class="visual" data-plate="Kirby LED keychain, back">
-          <ImageInspection src={keychainBack.src} alt="Kirby-shaped LED keychain PCB, back side showing SMD components">
-          <Picture src={keychainBack} formats={["avif", "webp"]} widths={[480, 760, 960, 1200, 1447]} sizes="(max-width: 900px) calc(100vw - 56px), 700px" alt="Kirby-shaped LED keychain PCB, back side showing SMD components" loading="lazy" decoding="async" />
+
+      <ProjectSection id="circuit" title="The schematic and the board">
+        <p>From the schematic and datasheets, I calculate about {years} years from one coin cell at five presses a day. I haven&rsquo;t measured the current, and an aging cell will give less.</p>
+        <PcbViewer schematic="/assets/projects/keychain/kicad/kirby.kicad_sch" pcb="/assets/projects/keychain/kicad/kirby-committed.kicad_pcb" layerPreset="back" preview={keychainSchematic} previewAlt="Schematic of the Kirby LED keychain, with the 555 timer, two 4017 counters, five LEDs and the shutoff transistor" previewWidths={[480, 760, 960, 1280]} previewSizes="(max-width: 900px) calc(100vw - 56px), 800px" />
+        <figure class="visual">
+          <ImageInspection src={keychainBack.src} alt={backAlt}>
+          <Picture src={keychainBack} formats={["avif", "webp"]} widths={[480, 760, 960, 1200, 1440]} sizes="(max-width: 900px) calc(100vw - 40px), 800px" alt={backAlt} loading="lazy" decoding="async" />
           </ImageInspection>
-          <figcaption>Components and PCB jumpers live on the back, leaving the front clear for Kirby’s artwork.</figcaption>
+          <figcaption>The finished back, 86&nbsp;mm across.</figcaption>
         </figure>
       </ProjectSection>
-      <ProjectSection id="fabrication" title="Fabrication">
-        <p>I ordered fully assembled boards from JLCPCB. The SMD bill of materials (0805 passives, SOT-23 transistor, SOIC timer and counters, SOD-323 diodes) was chosen entirely from JLCPCB&rsquo;s parts library to keep assembly turnkey. The only through-hole component is the 12&nbsp;mm tactile switch on the back, hand-soldered after boards arrived.</p>
-        <p>Zero-ohm resistors scattered across the back serve as PCB jumpers to avoid routing traces on the front of the board.</p>
+
+      <ProjectSection id="board-art" title="Kirby drawn in PCB layers">
+        <p>All the components are on the back, so the front could just be Kirby on his star, drawn with the layers a circuit board already has.</p>
+        <figure class="visual">
+          <KeychainLayers />
+          <figcaption>The front, layer by layer.</figcaption>
+        </figure>
+        <p>Each LED sits on the back beside a 4&nbsp;mm window with no copper and no solder mask, so its light comes through the bare fiberglass. Two of the windows are Kirby&rsquo;s cheeks. The other three are in the points of the star.</p>
       </ProjectSection>
-      <ProjectSection id="results" title="Results">
-        <div class="results-split">
-          <p>With no firmware to write or debug, the three-week timeline went into schematic capture, PCB layout, and art. The auto-shutoff math above is why a single CR2032 covers years of daily presses instead of days of continuous draw. The finished keychain proves the point, running as a charming, interactive gadget built entirely from a 555, two decade counters, and a handful of passives, with no code anywhere in the loop. Building it with analog timing and discrete logic took more deliberate circuit design, but leaves the board self-contained and maintenance-free on a single coin cell.</p>
-          <VideoFacade className="video-embed--short" poster={keychainCover} posterWidths={[260, 340, 520, 680]} posterSizes="(max-width: 900px) 340px, 260px" youtubeId="hPFowMMROOE" playLabel="Play Kirby LED keychain demo" title="Physical prototype" caption="Video: the fabricated keychain runs its LED chase sequence." />
-        </div>
+
+      <ProjectSection id="making" title="Making it in three weeks">
+        <p>The time went into the schematic, the layout and the art. JLCPCB assembled the boards, except for the 12&nbsp;mm push button, which I soldered by hand.</p>
+        <p>Every signal trace is on the back. Where two have to cross, one goes over the other through a zero-ohm resistor, which acts as a bridge. There are twelve, and they kept the wiring off Kirby&rsquo;s face.</p>
       </ProjectSection>
 
   <KiCanvasScripts slot="scripts" />

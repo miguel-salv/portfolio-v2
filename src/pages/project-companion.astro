@@ -3,39 +3,67 @@ import ProjectLayout from "../layouts/ProjectLayout.astro";
 import { projects } from "../data/projects";
 import ProjectSection from "../components/ProjectSection.astro";
 import HardwareDemo from "../components/HardwareDemo.astro";
-import ResponsiveImage from "../components/ResponsiveImage.astro";
+import CompanionPhoto from "../components/CompanionPhoto.astro";
+import clockScreen from "../assets/companion-ui.jpg";
+import sketchRound from "../assets/companion-sketch-round.jpg";
+import sketchSquare from "../assets/companion-sketch-square.jpg";
+import cadRound from "../assets/companion-cad-round.jpg";
+import cadSquare from "../assets/companion-cad-square.jpg";
+import breadboard from "../assets/companion-breadboard.jpg";
+import printed from "../assets/companion-print.jpg";
+import inside from "../assets/companion-inside.jpg";
 import "../styles/demo-companion.css";
 ---
 <ProjectLayout project={projects.companion}>
-      <ProjectSection id="overview" title="Overview">
-        <p>For a personal project, I wanted to build a custom interactive desktop companion as a gift for my girlfriend. I designed a Kirby-shaped device that works as a standalone smart display.</p>
-        <p>The goal was to make a polished device for time, weather, alarms, timers, and a built-in minigame. I chose a touch-driven interface so the 3D-printed enclosure could stay clean without bulky physical buttons.</p>
-      </ProjectSection>
-      <ProjectSection id="system-overview" title="System Overview">
-        <p>The brain of the project is a Waveshare ESP32-S3 development board with an integrated 2-inch capacitive touch screen. The ESP32-S3 handles the graphical interface, touch processing, and Wi-Fi connection.</p>
-        <p>For sound, I integrated a MAX98357 I2S DAC Class D amplifier with two Gikfun 40mm 40-ohm speakers, allowing the device to play alarms, interface sounds, and music through digital audio.</p>
-      </ProjectSection>
-      <ProjectSection id="mechanical-design" title="Mechanical Design">
-        <p>I designed the enclosure from scratch in Autodesk Fusion. The internal cavity mounts the Waveshare display and speakers flush with the surface while leaving space to route the ESP32, amplifier, and speaker wiring.</p>
-        <p>To keep the build inexpensive, I 3D printed the chassis in pink PLA, hand-painted the feet red, and used paper decals for the eyes.</p>
-      </ProjectSection>
-      <ProjectSection id="firmware" title="Firmware">
-        <p>I built a touch-responsive GUI for the clock, weather, stopwatch, and minigame screens. The device uses Wi-Fi to fetch real-time weather data through REST APIs and synchronizes the clock with NTP.</p>
-        <HardwareDemo demo="companion" className="hardware-demo--companion" fallbackSrc="/assets/projects/companion/ui.webp" fallbackAlt="Kirby Companion clock and alarm interface" fallbackWidth={1600} fallbackHeight={1200} fallbackCaption="Touch UI demo unavailable. Showing device UI screenshot." frameLabel="Interactive 320 by 240 touch display demo" captionClass="demo-instructions"><strong>Explore the touch display</strong><span class="demo-input-row"><b>Pointer</b><span>Click controls. Drag left or right between apps and up or down between views.</span></span><span class="demo-input-row"><b>Touch</b><span>Tap controls. Swipe between apps and views.</span></span><span class="demo-input-row"><b>Keyboard</b><span>Use arrow keys for the same navigation.</span></span><span class="demo-input-note">Star Catcher: drag Kirby to move.</span></HardwareDemo>
-        <figure class="visual" data-plate="Touch UI, clock screen">
-          <ResponsiveImage asset="companion-ui" alt="Kirby Companion touch display showing the clock and alarm interface" />
-        
-          <figcaption>The clock screen, seated in the printed enclosure.</figcaption>
+      <ProjectSection id="overview" title="A desk clock shaped like Kirby">
+        <p>This is a touchscreen clock for a desk, with the screen in Kirby’s mouth and a speaker in each side. It shows the time and the weather, runs an alarm, a stopwatch and a timer, and has a game where Kirby catches falling stars.</p>
+        <p>I built it in two weeks as a gift for my girlfriend.</p>
+        <figure class="visual">
+          <CompanionPhoto src={clockScreen} alt="The Kirby Companion’s screen set into its pink printed face, showing 11:45 on Tuesday the 21st" />
+          <figcaption>The clock in April 2026. I’ve redrawn the screens since.</figcaption>
         </figure>
-        <p>For alarms and interface sounds, I configured the I2S serial bus to stream digital audio from the ESP32 to the MAX98357 DAC without tying up CPU cycles.</p>
-      </ProjectSection>
-      <ProjectSection id="results" title="Results">
-        <p>I designed, fabricated, and programmed the full device in a two-week Carnival-break timeline. It now runs 24/7 as a daily desktop companion, combining the 3D-printed enclosure, ESP32-S3 touch UI, Wi-Fi weather/NTP sync, and I2S audio into one always-on product.</p>
-        <dl class="spec-list">
-          <div class="spec-row"><dt>Build window</dt><dd>2 weeks, CAD through firmware</dd></div>
-          <div class="spec-row"><dt>Runtime</dt><dd>24/7 daily desktop use</dd></div>
-          <div class="spec-row"><dt>Stack</dt><dd>ESP32-S3 touch UI, Wi-Fi, I2S audio</dd></div>
-        </dl>
       </ProjectSection>
 
+      <ProjectSection id="screens" title="Try the screens">
+        <p>The four apps sit side by side: clock, weather, stopwatch and game. Swipe sideways to move between them. Swipe up for the alarm, the forecast or the timer.</p>
+        <HardwareDemo demo="companion" className="hardware-demo--companion" basis="A browser copy of the current screens, with sample weather." fallbackSrc="/assets/projects/companion/ui.webp" fallbackAlt="Kirby Companion clock screen, photographed on the device" fallbackWidth={1600} fallbackHeight={1200} fallbackCaption="The interactive screens did not load. This is a photo of the clock on the device." frameLabel="Interactive copy of the 320 by 240 touchscreen"><span>Swipe the screen, or use the arrow keys.</span></HardwareDemo>
+      </ProjectSection>
+
+      <ProjectSection id="making" title="From two sketches to a printed box">
+        <p>I sketched Kirby round and square, then modeled both in Autodesk Fusion. Round looks more like him, but it leaves no flat wall for the screen or a speaker, so I built the square one.</p>
+        <figure class="visual">
+          <div class="companion-set companion-set--four">
+            <CompanionPhoto share={4} src={sketchRound} alt="Pencil sketch of a round Kirby with a clock screen on his front" />
+            <CompanionPhoto share={4} src={sketchSquare} alt="Pencil sketch of a square Kirby with a clock screen below his eyes" />
+            <CompanionPhoto share={4} src={cadRound} alt="CAD model of the round version, with the screen set back inside an open mouth" />
+            <CompanionPhoto share={4} src={cadSquare} alt="CAD model of the square version, with a flat front for the screen and a round speaker opening in the side" />
+          </div>
+          <figcaption>Round and square, on paper and then in Fusion.</figcaption>
+        </figure>
+        <p>The case is six pieces of pink PLA. I painted the feet red and made the eyes from paper.</p>
+        <figure class="visual">
+          <CompanionPhoto src={printed} alt="The printed body, lid, two arms and two feet on the printer’s build plate, before the supports were removed" />
+          <figcaption>Straight off the printer, with the supports still on.</figcaption>
+        </figure>
+        <figure class="visual">
+          <div class="companion-set">
+            <CompanionPhoto share={2} src={breadboard} alt="The screen board on a breadboard, wired to a small blue amplifier board and one speaker" />
+            <CompanionPhoto share={2} src={inside} alt="Inside the open body: a speaker on each side, the screen board between them and the amplifier wired above" />
+          </div>
+          <figcaption>The electronics on a breadboard, then in the case.</figcaption>
+        </figure>
+      </ProjectSection>
+
+      <ProjectSection id="firmware" title="Making it feel right">
+        <h3>Telling a swipe from a tap</h3>
+        <p>Fingers wobble, so the firmware has to turn each touch into one swipe, one tap or nothing. A swipe has to travel 18 pixels, about 2.3&nbsp;mm, and clearly favor one direction. My first limit was 34 pixels, which ignored short swipes. While the game is running, a sideways drag moves Kirby instead.</p>
+        <h3>Sound without gaps</h3>
+        <p>There are no audio files. Each sound is a short list of notes, and the firmware works out the wave as it plays. The same loop also draws the screen, so it keeps about 35&nbsp;ms of sound queued ahead, and hardware feeds that to the amplifier while the loop is busy.</p>
+        <h3>Sleep</h3>
+        <p>After 90 seconds without a touch, the screen and Wi-Fi switch off and the processor slows down. The clock keeps running, so an alarm still wakes it.</p>
+      </ProjectSection>
+
+      <ProjectSection id="outcome" title="What I’d fix next">
+        <p>It works as a clock you can leave on a desk, with two weak spots. The weather loads once at power-up and never again, so it goes out of date. And if Wi-Fi isn’t there within 20 seconds of power-up, the clock starts from a fixed date and stays wrong until a restart.</p>
+      </ProjectSection>
 </ProjectLayout>

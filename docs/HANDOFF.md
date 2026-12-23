@@ -1,31 +1,73 @@
 # Current handoff
 
-Updated 2026-12-21. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
+Updated 2026-12-23. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
 
-## In progress: section openings
+## Homepage redesign: finished, uncommitted, waiting for the owner's look
 
-Uncommitted in the working tree on `main`. Each lower homepage section opens with an object from it or its neighbor:
+The idea is agreement: the matcher's two inks come into register, the car's two lamps flash 15.5 µs apart, and "Say hi." clicks into place. Everything else stays quiet. On 2026-12-22 the owner asked for the page to be finished without further questions.
 
-- **RTOS to Two Kirbys:** a gold star opens as a star-shaped iris, then the title's own star lands.
-- **Two Kirbys to About:** the two cards slide apart to reveal the portrait at about card size. It slides into place and draws a large "I'm Miguel." out from behind it. As the name shrinks to its heading, it uncovers the bio and links one whole line at a time.
-- **About to Experience:** the grounds blend and each employer badge rolls in from the window's left edge while its rule draws. The job text is always visible. About fills the window to cover the Kirbys, so the script pulls Experience up over any space its content leaves empty.
-- **Experience to Say hi:** the yellow page rises over Experience as a climbing wall, and its four holds turn tight on their bolts. On these screens the holds spread across the wall but stay narrower than the heading, so it leads; elsewhere they keep their small corner size. They are Blender renders from [render_climbing_holds.py](../reel/render_climbing_holds.py), and CSS casts their shadow so it does not swing with the turn. This replaced a paper plane that looked like stock art.
+**Ink**
 
-[section-seams.js](../src/scripts/section-seams.js) owns layout, scroll and focus. [seam-geometry.js](../src/scripts/seam-geometry.js) holds the pure shapes and timing. [section-seams.css](../src/styles/section-seams.css) sets each opening's length (`--seam-star`, `--seam-portrait`, `--seam-wall`).
+- [ink-press.js](../src/scripts/ink-press.js) is the shader: blue and copper plates that multiply back to the exact render (dark mode adds them as light). Its alpha must cover the brightest channel, or adding the page overflows and shows green.
+- [ink-register.js](../src/scripts/ink-register.js) is the movement: a soft start, a quick middle and a tiny overshoot, both plates overlapping. Moving them one after the other looked jerky, and a plain spring lurched at the start. [hero-ink.js](../src/scripts/hero-ink.js), [tune-ink.js](../src/scripts/tune-ink.js) and [say-hi.js](../src/scripts/say-hi.js) use it or the press.
+- Hovering never parts the hero's plates; the owner disliked it. Dragging does, and a theme change slips them once. If WebGL2 is missing or loading takes 1.8 s, the plain render shows.
+- In Tune, `platesAt()` maps each capacitor's distance from 72° / 108° to one plate. The matcher controller still drives everything.
+- The ball on Tune's plot is dragged by where it is drawn (`nearestDeg` in [field3d.js](../src/scripts/demos/impedance-matcher/field3d.js)). Casting a ray at the sheet froze it past the edge and made it impossible to pick up there. On a phone only the ball itself takes a touch; the rest of the plot scrolls the page.
 
-- Section ids stay on the static scroll tracks, with the pinned stage inside. Never move an id onto a sticky element. A negative `scroll-margin-top` makes a link land after its opening.
-- `#contact` is now the homepage `<footer>`. `hashScrollY` in [portfolio-core.js](../src/scripts/portfolio-core.js) resolves targets inside a pinned stage. [header-selection.js](../src/scripts/header-selection.js) gives the marker to the later of two overlapping sections once it is mostly open (`OPENED`).
-- Openings run at 901 × 640 or larger with motion allowed and no forced colors. Otherwise the wrappers are ordinary blocks.
+**Car**
 
-Checked in headless Chromium in both themes at desktop sizes, plus header links, deep links, reload mid-opening, project and back, and Tab focus both ways. Wheel scrolling at 2x held a 16.7 ms median but dropped three single frames per run, where the previous version dropped none.
+- [slow-time.js](../src/scripts/slow-time.js) turns scroll into the scene, and [lamps.css](../src/styles/lamps.css) turns the page near-black through `data-lights="out"` on `<html>`.
+- The journey track has `data-dwell` (screens the car is held) and `data-spans` (each chapter's share). [project-journey.js](../src/scripts/project-journey.js) maps both to story position. The track height in `lamps.css` must match: 413svh + the dwell.
+- Smaller screens get a sticky block after the chapter's text. Reduced motion and no JavaScript get a still, the words and the reading.
+- On the pinned layout a fast wheel, trackpad or scroll-key movement plays the scene at `LEAST` pace and rests at `REST` (`createScenePacer`). Chapter buttons, section links, a dragged scrollbar and jumps pass straight through. Phones scroll natively, so only flings faster than `PASSING` leave the light on.
+- Render with [render_drive_by_wire_lamps.py](../reel/render_drive_by_wire_lamps.py), encode with [encode_drive_by_wire_lamps.py](../reel/encode_drive_by_wire_lamps.py). Its `PAGE` color must match the dark background in `lamps.css`.
+- The scope picture is cropped to its screen in CSS. The flash on screen is 450 ns apart with the rear first, and 15.50 µs is its Max reading, so keep the words that say this.
+
+**Lower sections**
+
+- The star, badge and climbing-wall openings are gone, along with the heading fades. Only the Kirby cards part, at 901 × 640 or larger with motion allowed and no forced colors. [section-seams.js](../src/scripts/section-seams.js) runs it; `--seam-lead` sets its length.
+- Section ids stay on static scroll tracks. Never move one onto a sticky element. `#about` has a negative `scroll-margin-top` so links land after the opening. `#contact` is the homepage `<footer>`.
+
+**Checked in WebKit (Safari's engine) at 60 fps:** both themes at 1440 × 900 and 390 × 844; light at 820 × 1180 and 1280 × 600; reduced motion; header links, deep links, Back and reload. Films are transparent in both themes. Old and new pages were compared end to end.
+
+**Not checked:** Safari itself on Mac or iPhone, Firefox, a real phone or touch, forced colors, print, and Chrome at full speed (the built-in browser pane was hidden and ran at about 12 fps).
+
+The owner found the climbing holds too big for what they are; keep them a small aside.
+
+Prototypes, clips and the turned-down directions are local in `.impeccable/prototypes/2026-12-22/`.
+
+## Project pages: all six rebuilt and trimmed, uncommitted, waiting for the owner's look
+
+Each page now leads with the outcome, explains the hard part with a working demo, then shows evidence and limits. Scrolling is normal and section text no longer fades in. The first rebuild felt overwhelming to the owner, so the text was cut by about 40% and each page now has one main demo, plus the small display on the matcher page and the context-switch steps on the RTOS page. The rules for these pages are under "Project pages" in [DESIGN.md](../DESIGN.md). Source paths and evidence notes are in `.impeccable/project-pages/audit.md` (local).
+
+- **Where things live:** section ids and titles in `src/data/chapters/`, one file per project. Hero, card and metric text in [projects.ts](../src/data/projects.ts). Each demo has a pure model with its own tests (`tests/*-page.test.mjs`, `tests/drive-by-wire.test.mjs`) and loads only near the screen.
+- **Matcher:** the tuning demo shows the map from the start and follows the public firmware's step rule, and that rule is tested against the logged motor moves. The chamber chart is real data from the moment the plasma lit, extracted by `src/scripts/demos/matcher-log/extract-log.py`. The tuning demo's plasma surface is a simplified model. Its dot can be dragged: a mouse works anywhere on the map, a finger only on the dot so the page still scrolls.
+- **Drive-by-Wire:** the counts in the text (any one wire, 12 of 15 pairs) are tested against the lab's 64-step fault walk. The demo shows no event log, and a scope photo appears only when the bench had the same fault; the scope photos are the only timing evidence.
+- **RTOS:** the demo has the car’s own three threads in their real order, with one control: how long PID takes. Budgets and periods come from the final `main.c`. LCD ranks above UART, so don't call the car rate-monotonic. Never publish kernel source: it is coursework for a course the owner teaches.
+- **Robot:** the demo shows what the robot does first and the message bits below it, including an error the checksum misses. The camera demo was removed because it invented detections.
+- **Companion:** its firmware file contains a live API key and Wi-Fi credentials. Never publish or quote that file.
+- **Keychain:** counts come from the netlist (54 pulses, about 5.5 s). The battery life is calculated, not measured, and the page says so.
+
+**Checked in WebKit (Safari's engine):** overflow at 360, 390, 820, 1280 and 1440 px, all six pages by eye on desktop and phone (dark theme only for the RTOS, Companion and keychain pages on a phone since the trim), the five demos that changed operated by script, reduced motion, and lazy loading on the built site (28 to 34 KB of scripts before a demo is reached). Old and new pages were compared side by side.
+
+**Not checked:** Safari itself, Chrome, Firefox, a real phone or touch, a screen reader, visible focus rings, forced colors, print, and a page with JavaScript fully off.
+
+**Owner to confirm**
+
+- Matcher: whether the logged session was the 95–100 W run, and the "60+ minute" line on the homepage and resume (the log shows 45 minutes lit).
+- Drive-by-Wire: whether the custom board is still unpowered. The bench photo's sticky note may show a teammate's name.
+- RTOS: the source of the "less than 10%" speed error.
+- Robot: whether 18 of 20 was detection only, and what the Arduino did after a bad checksum.
+- Keychain: the ordered finish (the page says HASL, the board file says ENIG).
+
+**Leftover:** the section-reveal code in `portfolio-core.js` no longer matches anything. It is tied into scroll restoration, so it was left alone. `src/assets/keychain-back.jpg` is unused.
 
 ## Open checks
 
-- **Safari and iPhone, homepage films.** The matcher and robot films were re-rendered and installed on 2026-12-17 (`ec92cfb`). Their `.mov` files were expected to come from the Windows `libx265` alpha encoder, and no check of that in Safari is recorded. If the background is black, follow section 6 of [WINDOWS-RENDER.md](WINDOWS-RENDER.md). The Drive-by-Wire film was encoded on the Mac.
-- **Section openings:** Safari, Firefox, touch tablets and print.
+- **iPhone, homepage films.** The matcher and robot `.mov` files may come from the Windows `libx265` alpha encoder. They are transparent in WebKit on the Mac, but not checked on an iPhone. If the background is black, follow section 6 of [WINDOWS-RENDER.md](WINDOWS-RENDER.md).
 - **By eye at full frame rate:** photo flights, chapter-cut text and scroll pacing were only measured, mostly in a hidden browser pane.
 - **Deployed site:** no check of the live deployment is recorded for the December work.
-- **Drive-by-Wire page:** have a first-time visitor try `/project-drive-by-wire.html` without coaching. Can they identify the starting leader, finish both fault sequences and find the bench photos? The custom PCB's powered test and physical fit are also unverified.
+- **Drive-by-Wire page:** have a first-time visitor try `/project-drive-by-wire.html` without coaching. Can they identify the starting leader, finish both bench tests and find the bench photos? The custom PCB's powered test and physical fit are also unverified.
 
 ## Easy to break
 
@@ -33,7 +75,7 @@ Checked in headless Chromium in both themes at desktop sizes, plus header links,
 
 - The photo flight is the only page transition. `stageTraverseHandoff` must be registered before `installProjectMotion`. On browser back or forward it runs only when the saved `scrollY` is at most `RESTORE_MIN`, so a deeper saved position wins.
 - The journey pacer ([journey-transition.js](../src/scripts/journey-transition.js)) may hold an unfinished chapter for one beat (`maxHold`, 450 ms), forward only. Upward scrolling is never paced, and films aren't guaranteed to reach their last frame.
-- Lower-section rises in [bench-craft.js](../src/scripts/bench-craft.js) are timed from `offsetTop`, because it ignores translate.
+- The journey's glide moves the page every frame, and each move ends a scroll. `scrollend` is stopped until it arrives, because Safari blocks history (and the next link) after 100 saves in ten seconds.
 - Run `node scripts/bake-matcher-highlight.mjs` after changing the matcher assembly or landscape camera.
 
 **Rendering**
@@ -51,6 +93,7 @@ DESIGN.md records the visual ones. These are the rest; don't reopen them unless 
 
 - **Matcher:** keep the older housing layout and the original cool reflections. The newer assembly and the socketed board were compared and set aside. The housing's empty front holes stay empty, as on the real build.
 - **Robot:** the collection arms and pickup motion are deliberately redesigned and stay as they are.
+- **Project pages:** one main demo each and short text; don’t add the removed demos and tables back (2026-12-23). Drive-by-Wire, RTOS and keychain text was trimmed again the same day: no part numbers, limits or acronyms the reader doesn’t need. No collaborator credits. The RTOS page keeps "I built" and "I developed" (2026-12-23).
 - **Homepage:** keep the bordered Kirby cards and the "Say hi." close.
 
 ## Source material

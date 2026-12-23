@@ -1,0 +1,24 @@
+---
+// The demo without JavaScript: the two-wire bench fault, drawn with the demo's own markup.
+import { network } from "../scripts/demos/drive-by-wire/markup.js";
+import DriveByWireScope from "./DriveByWireScope.astro";
+const drawn = network()
+  .replaceAll("<button", "<span").replaceAll("</button>", "</span>")
+  .replaceAll(/ type="button"| aria-pressed="false"| aria-label="Pull [^"]*"/g, "")
+  .replace(/<span class="demo-button dbw-pi" data-pi>Stop Pi<\/span>/, "")
+  .replaceAll("Normal</p>", "Normal.</p>")
+  .replace('data-wire="2B"', 'data-wire="2B" data-state="out"')
+  .replace('data-wire="3A"', 'data-wire="3A" data-state="out"')
+  .replace(/data-wire="(2A|1A|1B|3B)"/g, 'data-wire="$1" data-state="active"')
+  .replace('data-card="2"', 'data-card="2" data-role="leader"')
+  .replace('data-card="1"', 'data-card="1" data-role="relay"')
+  .replace(/(data-card="2"[\s\S]*?data-role>)Follower/, "$1Leader")
+  .replace(/(data-card="1"[\s\S]*?data-role>)Follower/, "$1Follower, relaying")
+  .replace('<i data-rail="0">', '<i data-rail="0" style="left:16.67%;right:50%">')
+  .replace('<i data-rail="1">', '<i data-rail="1" style="left:50%;right:16.67%">');
+---
+<div class="dbw demo-panel dbw--static">
+  <div class="dbw-status"><p class="dbw-headline">The Pi is the only bridge, and the car still drives.</p><p class="dbw-detail">The front leads. Its CAN&nbsp;B wire and the rear’s CAN&nbsp;A wire are out, so the Pi passes frames between them.</p></div>
+  <Fragment set:html={drawn} />
+  <DriveByWireScope shot="front-split"><strong>15.50&nbsp;µs</strong> at worst over ten flashes, measured in exactly this state. Yellow is the front lamp, green the rear.</DriveByWireScope>
+</div>

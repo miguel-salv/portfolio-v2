@@ -2,7 +2,8 @@
   "origin": "Blender Cycles animation of the assembled Lab 4 drive-by-wire CAD: chassis, printed body shell, controller board and Raspberry Pi. The steering sweep is an illustration of the chassis mechanism. Photo-referenced Raspberry Pi materials and neutral chassis finishes were applied in Blender; the printed body keeps its exported glTF finishes. Photo-referenced wiring harnesses, a ten-AA battery holder with XT60 connector, black-oxide body screws and a lowered Pi ribbon were added in Blender (reel/vehicle_wiring.py); the rear lid is re-seated flush with the pod.",
   "sources": [
     "drive-by-wire-cad.glb",
-    "reel/render_drive_by_wire.py"
+    "reel/render_drive_by_wire.py",
+    "reel/render_drive_by_wire_lamps.py"
   ],
   "modelSha256": "af1210d8f283689ea417d8fdcd295c2c32b7461347042cb375a3bc4b4aa1b070",
   "renderer": "Cycles",
@@ -11,7 +12,7 @@
   "width": 1440,
   "height": 1080,
   "fps": 24,
-  "frameCount": 84,
+  "frameCount": 118,
   "keyframeInterval": 1,
   "shadowMatte": "Transparent Cycles shadow catcher with a softened matte feathered to the aperture edge.",
   "poster": "drive-by-wire-poster.webp",
@@ -20,7 +21,8 @@
     "drive-by-wire.mov"
   ],
   "encoding": {
-    "webm": "libvpx-vp9 yuva420p, CRF 29",
+    "webm": "libvpx-vp9 yuva420p, CRF 31",
     "mov": "hevc_videotoolbox HEVC with alpha (bgra), q 45, hvc1 tag"
-  }
+  },
+  "swing": "Frames 85-118 continue to a side view. drive-by-wire-lamps-*.webp light that last view with the studio off: simulated lamps in illustrative positions, one image per light."
 }

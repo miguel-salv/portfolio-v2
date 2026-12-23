@@ -1,242 +1,156 @@
-.hardware-demo--drive-by-wire {
-  width: min(720px, 100%);
-  max-width: 100%;
-  --can-trace: var(--brand);
-  --can-lamp: var(--status-warning);
-  --can-fault: var(--status-error);
+/* Drive-by-Wire: the fault demo, its scope photos and the page's diagrams. */
+.hardware-demo--drive-by-wire { width: 100%; }
+.project-page .hardware-demo--drive-by-wire { overflow: visible; }
+.hardware-demo--drive-by-wire .hardware-demo-frame { line-height: inherit; }
+.js .hardware-demo--drive-by-wire .hardware-demo-frame, .hardware-demo--drive-by-wire .hardware-demo-skeleton { min-height: 516px; }
+.project-page .hardware-demo--drive-by-wire > figcaption.dbw-basis { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0; border: 0; background: none; max-width: 72ch; }
+
+.dbw {
+  --route: var(--brand);
+  --fault: var(--status-error);
+  --lamp: var(--wheel);
+  --line: var(--stone);
+  padding: 18px;
+}
+.project-page .writeup-section .dbw p { max-width: none; margin: 0; color: inherit; font-size: 14px; line-height: 1.5; }
+.project-page .writeup-section .dbw p + p { margin-top: 0; }
+
+/* Controls and result */
+.dbw-bar { gap: 10px 12px; }
+.dbw-pause { appearance: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.dbw-pause svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dbw-icon-play, .dbw[data-paused="true"] .dbw-icon-pause { display: none; }
+.dbw[data-paused="true"] .dbw-icon-play { display: initial; }
+.dbw-status { min-height: 82px; margin-top: 18px; }
+.project-page .writeup-section .dbw .dbw-headline { font-size: 19px; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; }
+.project-page .writeup-section .dbw[data-tone="warning"] .dbw-headline { color: var(--status-warning); }
+.project-page .writeup-section .dbw[data-tone="error"] .dbw-headline { color: var(--fault); }
+.project-page .writeup-section .dbw .dbw-detail { margin-top: 5px; max-width: 72ch; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
+
+/* Wiring */
+.dbw-net { position: relative; margin-top: 14px; }
+.dbw-bus { display: flex; justify-content: space-between; min-height: 20px; }
+.project-page .writeup-section .dbw .dbw-bus { font: 400 12px/20px var(--font-mono); color: var(--ink-soft); }
+.dbw-rail { position: relative; height: 3px; background: var(--line); }
+.dbw-rail i { position: absolute; top: -1px; height: 5px; background: var(--route); }
+.dbw-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dbw-column { display: flex; flex-direction: column; min-width: 0; padding-inline: 10px; }
+.dbw-wire { position: relative; height: 70px; margin-inline: -10px; }
+.dbw-wire::before, .dbw-wire::after { content: ""; position: absolute; left: 50%; width: 3px; height: 18px; margin-left: -1.5px; background: var(--line); }
+.dbw-wire::before { top: 0; }
+.dbw-wire::after { bottom: 0; }
+.dbw-wire[data-state="active"]::before, .dbw-wire[data-state="active"]::after { width: 5px; margin-left: -2.5px; background: var(--route); }
+.dbw-wire[data-state="silent"]::before, .dbw-wire[data-state="silent"]::after { background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 8px); }
+.dbw-wire--a[data-state="out"]::after, .dbw-wire--b[data-state="out"]::before { background: var(--fault); }
+.dbw-pull {
+  appearance: none; position: absolute; top: 50%; left: 50%; display: flex; align-items: center; min-width: 44px; height: 44px; padding: 0 8px 0 0;
+  border: 0; background: transparent; color: var(--ink); font: 500 13px/1 var(--font-body); white-space: nowrap; transform: translate(-22px, -50%); cursor: pointer; touch-action: manipulation;
+}
+.dbw-pull svg { width: 44px; height: 44px; flex: none; overflow: visible; fill: var(--paper-warm); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.dbw-pull > span { margin-left: -4px; padding: 4px 0; }
+.dbw-wire--b .dbw-pull svg { transform: scaleY(-1); }
+.dbw-wire[data-state="active"] svg { stroke: var(--route); }
+.dbw-wire[data-state="active"] svg path:not(.dbw-pins) { fill: color-mix(in srgb, var(--route) 22%, var(--paper-warm)); }
+.dbw-wire[data-state="out"] .dbw-plug { stroke: var(--fault); transform: translate(5px, 6px) rotate(14deg); transform-origin: 22px 30px; }
+.dbw-wire[data-state="out"] .dbw-pull > span { color: var(--fault); text-decoration: line-through; text-decoration-thickness: 1px; }
+.dbw .dbw-pull:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  .dbw-pull:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+  .dbw-wire:not([data-state="out"]) .dbw-pull:hover .dbw-plug { transform: translateY(3px); }
 }
 
-.hardware-demo--drive-by-wire .hardware-demo-frame {
-  aspect-ratio: auto;
-  background: var(--surface);
-  padding: clamp(12px, 2vw, 18px);
-}
+.dbw-card { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 134px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--paper); }
+.project-page .writeup-section .dbw .dbw-name { display: grid; padding-right: 26px; font-size: 16px; line-height: 1.3; }
+.dbw-name strong { font-weight: 600; }
+.dbw-name span { font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
+.project-page .writeup-section .dbw .dbw-role { margin-top: 8px; font-weight: 500; }
+.project-page .writeup-section .dbw .dbw-state { font-size: 13px; color: var(--ink-soft); }
+.dbw-card[data-role="leader"] { border-color: var(--route); box-shadow: inset 0 4px var(--route); }
+.project-page .writeup-section .dbw .dbw-card:is([data-role="leader"], [data-role="relay"]) .dbw-role { color: var(--route); }
+.project-page .writeup-section .dbw .dbw-card:is([data-state="error"], [data-state="isolated"]) .dbw-state { color: var(--fault); }
+.dbw-card[data-state="isolated"] { border: 1px dashed var(--fault); box-shadow: none; }
+.dbw-card[data-state="stopped"] { border-style: dashed; background: transparent; }
+.dbw-card[data-state="stopped"] :is(.dbw-name, .dbw-role, .dbw-line) { opacity: .6; }
+.dbw-line { display: flex; align-items: center; gap: 8px; min-height: 20px; margin-top: auto; padding-top: 6px; font: 400 12px/1.4 var(--font-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* How long this controller has heard no leader, and when it gives up. */
+.dbw-wait { position: relative; display: none; flex: 1; height: 8px; border: 1px solid var(--line); }
+.dbw-wait i { position: absolute; inset: 0 auto 0 0; width: var(--silence, 0); background: var(--status-warning); }
+.dbw-wait::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: var(--limit, 100%); width: 2px; background: var(--ink); }
+.dbw-card[data-waiting="true"] .dbw-wait { display: block; }
+.dbw-pi { position: absolute; top: 10px; right: 10px; padding-inline: 12px; font-size: 13px; }
+.project-page .writeup-section .dbw [data-card="1"] .dbw-name { padding-right: 88px; }
+.dbw-card[data-state="stopped"] .dbw-pi { border-color: var(--route); color: var(--route); }
+.dbw-lamp { position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.dbw-lamp[data-on="true"] { background: var(--lamp); }
+.dbw-dots { position: absolute; inset: 0; pointer-events: none; }
+.dbw-dots i { position: absolute; top: -6px; left: -6px; width: 12px; height: 12px; border: 2px solid var(--paper-warm); border-radius: 50%; background: var(--route); }
 
-.can-bench { display: flex; flex-direction: column; gap: var(--space-6); color: var(--ink); font: 400 11px/1.6 var(--font-mono); }
-.can-bench [hidden] { display: none; }
-.can-toolbar { display: flex; gap: var(--space-4); }
-.can-test-picker.rtos-stepper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1; min-width: 0; }
-.can-test-picker button,
-.can-cockpit-control.rtos-stepper {
-  min-height: 44px;
-  padding: 6px 8px;
-  color: var(--ink);
-  font: 400 12px var(--font-mono);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.can-test-picker button { border: 0; background: var(--bg); }
-.can-test-picker button + button { border-left: 1px solid var(--rule-light); }
-.can-test-picker button[aria-pressed="true"] { background: color-mix(in oklch, var(--brand) 17%, var(--bg)); box-shadow: inset 0 -2px var(--brand); }
-.can-test-picker button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -3px; }
-.can-guide {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-6);
-}
-.project-page .can-bench .can-test-goal {
-  flex-basis: 100%;
-  margin: 0;
-  font: 400 16px/1.5 var(--font-body);
-}
-.can-guide-copy { display: grid; gap: 2px; flex: 1 1 180px; }
-.can-guide-copy [data-test-status] { font: 500 16px/1.35 var(--font-body); letter-spacing: -.01em; }
-.can-guide-copy [data-test-instruction] { color: var(--ink-soft); font: 400 14px/1.5 var(--font-body); }
-.can-cockpit-control.rtos-stepper { justify-content: center; padding-inline: var(--space-6); background: var(--brand); color: var(--bg); }
-.can-cockpit-control:hover { background: var(--brand-light); }
-.can-test-picker button:hover { color: var(--can-trace); }
-.can-wiring { position: relative; }
-.can-bench-diagram { display: block; width: 100%; height: auto; background: var(--bg); }
-.can-rail-label { fill: var(--ink-soft); font: 400 16px var(--font-mono); }
-.can-wire { fill: none; stroke: var(--rule); stroke-width: 3; }
-.can-node { fill: var(--surface); stroke: var(--rule); stroke-width: 1.5; }
-.can-node-name { fill: var(--ink); font: 400 17px var(--font-mono); }
-.can-node-short { display: none; }
-.can-node-role { fill: var(--ink-soft); font: 400 13px var(--font-mono); }
-.can-route { fill: none; stroke: var(--can-trace); stroke-width: 4; stroke-linejoin: round; opacity: 0; }
-.can-pulse { fill: var(--can-trace); stroke: var(--bg); stroke-width: 2; opacity: 0; }
+/* The matching scope photo, when there is one */
+.dbw-bench { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--rule-light); }
+.dbw-bench[hidden] { display: none; }
+.project-page .writeup-section .dbw .dbw-label { font-size: 14px; font-weight: 500; }
+.dbw-bench .dbw-photo { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; margin-top: 10px; }
+.dbw-bench .dbw-photo figcaption { margin: 0; }
 
-.can-bench[data-route="a"] .can-route--a,
-.can-bench[data-route="b"] .can-route--b,
-.can-bench[data-route="bridge"] .can-route--bridge,
-.can-bench[data-route="pi"] .can-route--pi { opacity: 1; }
-.can-bench[data-route="bridge"] .can-node--pi,
-.can-bench[data-leader="pi"] .can-node--pi,
-.can-bench[data-mode="cockpit"][data-leader="front"] .can-node--front {
-  fill: color-mix(in oklch, var(--can-trace) 10%, var(--bg));
-  stroke: var(--can-trace);
-  stroke-width: 2.5;
+/* Scope photos, cropped on screen to the display. The full photo opens from "Inspect". */
+.dbw-photo { margin: 0; }
+.dbw-crop .photo-aperture { aspect-ratio: var(--w) / var(--h); overflow: hidden; background: var(--media-well); }
+.dbw-crop picture { position: static; }
+.project-page .dbw-crop .photo-aperture img {
+  position: absolute; max-width: none; height: auto;
+  width: calc(1800 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%);
 }
-.can-fixed-links { display: none; }
-.can-bench[data-mode="cockpit"] .can-fixed-links { display: initial; }
-.can-bench[data-cockpit="stopped"] :is(.can-pi-links, .can-node--pi) { stroke-dasharray: 5 4; }
-.can-bench[data-cockpit="stopped"] [data-pi-role] { fill: var(--can-fault); }
+.dbw-crop .photo-inspect { align-items: flex-start; } /* the readings are along the bottom */
+.dbw-crop .photo-inspect > span { margin: 0; }
+.dbw-photo figcaption { margin-top: 10px; font-size: 13px; line-height: 1.65; color: var(--ink-soft); }
+.dbw-photo figcaption strong { font-weight: 600; color: var(--ink); }
+.dbw--static > .dbw-photo { margin-top: 18px; }
+.dbw--static .dbw-status { min-height: 0; margin-top: 0; }
+.dbw-photo--wide { margin-top: 30px; }
+.project-page .writeup-section .dbw-photo--wide + p { margin-top: 30px; }
+.dbw-photo--wide figcaption { max-width: 66ch; }
+.dbw-photo--wide .photo-inspect > span > span { display: none; }
+.dbw-bench .photo-inspect > span > span { display: none; }
 
-.can-jumper {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-/* Center each jumper symbol on its wire in the 600 × 308 viewBox. */
-.can-jumper--front { top: calc(230 / 308 * 100%); left: 19.5%; transform: translate(-12px, -50%); }
-.can-jumper--rear { top: calc(78 / 308 * 100%); right: 19.5%; transform: translate(12px, -50%); flex-direction: row-reverse; }
-.can-jumper-symbol {
-  width: 24px;
-  height: 24px;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-  background: var(--bg);
-  fill: var(--bg);
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-}
-.can-jumper span { display: grid; place-items: center; height: 24px; padding-inline: 6px; border: 1px solid var(--rule); background: var(--bg); }
-.can-jumper--front span { border-inline-start: 0; }
-.can-jumper--rear span { border-inline-end: 0; }
-.can-jumper .can-jumper-symbol { color: var(--can-trace); }
-.can-jumper-open,
-.can-jumper[data-open] .can-jumper-closed { display: none; }
-.can-jumper[data-open] .can-jumper-open { display: initial; }
-.can-jumper[data-open] .can-jumper-symbol { color: var(--can-fault); }
-.can-jumper:hover :is(.can-jumper-symbol, span) { background: var(--surface); }
-
-.can-lamp { fill: var(--rule); }
-.can-bench[data-lamps="signal"] .can-lamp,
-.can-bench[data-lamps="hazard"] .can-lamp { fill: var(--can-lamp); }
-.can-motion-control {
-  display: none;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 1px solid var(--rule-light);
-  background: var(--bg);
-  color: var(--ink-soft);
-  font: inherit;
-  cursor: pointer;
-}
-.can-motion-control svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.can-motion-control .can-play-icon,
-.can-bench[data-lamps-paused="true"] .can-pause-icon { display: none; }
-.can-bench[data-lamps-paused="true"] .can-play-icon { display: initial; }
-.can-motion-control:hover { color: var(--can-trace); }
-.can-jumper:focus-visible,
-.can-motion-control:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
-
-.can-capture-rates {
-  display: grid;
-  grid-template-columns: var(--capture-split, 51%) 1fr;
-  border: 1px solid var(--rule-light);
-  border-bottom: 0;
-  background: var(--bg);
-  font: 400 12px/1.6 var(--font-mono);
-  text-align: center;
-}
-.can-capture-rates span { padding: 4px; }
-.can-capture-rates span + span { border-inline-start: 1px solid var(--rule-light); }
-[data-capture="rejoined"] .can-capture-rates { --capture-split: 42%; }
-
-/* Crop the existing scope photo to its display, keeping the timebase and statistics. */
-.can-bench-capture {
-  width: min(720px, 100%);
-  border-block: 1px solid var(--rule-light);
-  color: var(--ink);
-  font: 400 14px/1.5 var(--font-body);
-  scroll-margin-top: calc(var(--header-offset) + 70px);
-}
-.can-bench-capture:not([hidden]) + .can-bench-capture { border-block-start: 0; }
-.can-bench-capture summary {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 44px;
-  padding: 4px var(--space-4);
-  cursor: pointer;
-  list-style: none;
-}
-.can-bench-capture summary::-webkit-details-marker { display: none; }
-.can-bench-capture summary::before { content: ""; width: 6px; height: 6px; border-block-start: 1px solid; border-inline-end: 1px solid; transform: rotate(45deg); }
-.can-bench-capture[open] summary::before { transform: rotate(135deg); }
-.can-bench-capture summary span:last-child { color: var(--can-trace, var(--brand)); }
-.can-bench-capture summary:hover { background: var(--bg); }
-.can-bench-capture summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
-.can-capture-photo { margin: 0; }
-.can-capture-crop {
-  --capture-width: 1460;
-  --capture-height: 832;
-  --capture-left: 40;
-  --capture-top: 210;
-}
-[data-capture="stopped"] .can-capture-crop { --capture-width: 1740; --capture-height: 435; --capture-left: 55; --capture-top: 526; }
-[data-capture="rejoined"] .can-capture-crop { --capture-width: 1580; --capture-height: 395; --capture-left: 95; --capture-top: 502; }
-.can-capture-crop picture {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: var(--capture-width) / var(--capture-height);
-}
-.can-capture-crop .photo-aperture { padding-bottom: 44px; }
-.can-capture-crop .photo-inspect > span { margin: 0; background: transparent; }
-.can-capture-crop .photo-inspect > span > span { display: inline; }
-.can-capture-crop .photo-aperture img {
-  position: absolute;
-  top: calc(var(--capture-top) / var(--capture-height) * -100%);
-  left: calc(var(--capture-left) / var(--capture-width) * -100%);
-  width: calc(1800 / var(--capture-width) * 100%);
-  max-width: none;
-  height: auto;
-}
-.can-capture-caption { padding: 0 var(--space-4) var(--space-4); color: var(--ink-soft); }
+.dbw-proofs { display: grid; gap: 28px; margin: 30px 0; }
+.dbw-proofs .dbw-photo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.dbw-proofs .photo-inspect > span > span { display: none; }
+.dbw-proofs figcaption { display: grid; gap: 6px; margin: 0; padding-top: 14px; border-top: 1px solid var(--rule); align-self: start; }
+.dbw-proofs figcaption b { font: 400 30px/1.1 var(--font-mono); letter-spacing: -.03em; color: var(--ink); }
+.dbw-proofs figcaption strong { font-size: 16px; line-height: 1.4; }
+#scope-capture { scroll-margin-top: calc(var(--header-offset) + 40px); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .can-motion-control { display: grid; }
-  .can-bench[data-lamps="signal"] .can-lamp { animation: can-lamp-flash 1s steps(1, end) infinite; }
-  .can-bench[data-lamps="hazard"] .can-lamp { animation: can-lamp-flash 500ms steps(1, end) infinite; }
-  .can-bench[data-lamps-paused="true"][data-lamps] .can-lamp { animation: none; }
-  .can-bench[data-route="bridge"] .can-pulse { animation: can-bridge-pulse 880ms linear; }
-  .can-bench[data-paused="true"] :is(.can-lamp, .can-pulse) { animation-play-state: paused; }
-  @keyframes can-lamp-flash {
-    0% { fill: var(--can-lamp); }
-    50% { fill: var(--rule); }
-  }
-  /* Follow the highlighted wire and pass behind the Pi between the two buses. */
-  @keyframes can-bridge-pulse {
-    0% { opacity: 1; transform: translate(117px, 110px); }
-    9% { transform: translate(117px, 46px); }
-    35% { transform: translate(300px, 46px); }
-    65% { transform: translate(300px, 262px); }
-    91% { transform: translate(483px, 262px); }
-    100% { opacity: 1; transform: translate(483px, 198px); }
-  }
+  .dbw-plug { transition: transform var(--dur-quick) var(--ease-out); }
 }
-
-@media (max-width: 620px) {
-  .can-node-name { font-size: 20px; }
-  .can-node-role, .can-rail-label { font-size: 17px; }
+@media (max-width: 700px) {
+  .js .hardware-demo--drive-by-wire .hardware-demo-frame, .hardware-demo--drive-by-wire .hardware-demo-skeleton { min-height: 646px; }
+  .dbw { padding: 14px 12px; }
+  .dbw-bar { gap: 8px; }
+  .dbw-bar .demo-button { padding-inline: 12px; }
+  .dbw-bar .demo-button--quiet { padding-inline: 4px; }
+  .dbw-status { min-height: 158px; margin-top: 14px; }
+  .project-page .writeup-section .dbw .dbw-headline { font-size: 17px; }
+  .project-page .writeup-section .dbw .dbw-detail { font-size: 14px; }
+  .dbw-column { padding-inline: 4px; }
+  .dbw-wire { height: 68px; margin-inline: -4px; }
+  .dbw-wire::before, .dbw-wire::after { height: 17px; }
+  .dbw-pull-node { display: none; }
+  .dbw-pull { padding-right: 14px; font-size: 14px; }
+  .dbw-card { min-height: 204px; padding: 10px 8px; }
+  .project-page .writeup-section .dbw .dbw-name { padding-right: 0; font-size: 15px; }
+  .project-page .writeup-section .dbw .dbw-role { font-size: 13px; line-height: 1.35; }
+  .project-page .writeup-section .dbw .dbw-state { font-size: 12px; line-height: 1.4; }
+  .dbw-lamp { top: 10px; right: 8px; width: 16px; height: 16px; }
+  .dbw-pi { position: static; margin-top: 8px; padding-inline: 4px; }
+  .project-page .writeup-section .dbw [data-card="1"] .dbw-name { padding-right: 0; }
+  .dbw-line { flex-wrap: wrap; font-size: 11px; }
+  .dbw-wait { flex-basis: 100%; }
+  .dbw-proofs .dbw-photo, .dbw-bench .dbw-photo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
-
-@media (max-width: 460px) {
-  .can-test-picker button { padding-inline: 4px; font-size: 11px; }
-  .can-node-name { font-size: 26px; }
-  .can-node-full { display: none; }
-  .can-node-short { display: initial; }
-}
-
 @media (forced-colors: active) {
-  .hardware-demo--drive-by-wire { --can-trace: LinkText; --can-lamp: Highlight; --can-fault: LinkText; }
-  .can-node, .can-wire { stroke: CanvasText; }
-  .can-route { stroke-width: 6; }
-  .can-pulse { stroke: Canvas; }
-  .can-test-picker button[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .dbw-rail, .dbw-wire::before, .dbw-wire::after { forced-color-adjust: none; background: CanvasText; }
+  .dbw-rail i, .dbw-wire[data-state="active"]::before, .dbw-wire[data-state="active"]::after, .dbw-dots i, .dbw-lamp[data-on="true"], .dbw-wait i { forced-color-adjust: none; background: Highlight; }
+  .dbw-wire[data-state="out"]::before, .dbw-wire[data-state="out"]::after { background: GrayText; }
 }
+@media print { .dbw-bar { display: none; } }

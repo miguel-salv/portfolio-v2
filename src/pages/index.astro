@@ -20,6 +20,7 @@ import fordLogo from "../assets/logo-ford.png";
 import hackerFabLogo from "../assets/logo-hacker-fab.png";
 import "../styles/home.css";
 import "../styles/workshop-stage.css";
+import "../styles/lamps.css";
 import "../styles/matcher-exhibit.css";
 import "../styles/bench-craft.css";
 import "../styles/section-seams.css";
@@ -54,23 +55,17 @@ const structuredData = {
 <SelectedWork />
       <article id="project-vehicle" class="shell workshop-rtos" aria-labelledby="rtos-title" tabindex="-1">
         <a class="workshop-rtos-link" data-cinematic-card href={projects.vehicle.route} aria-labelledby="rtos-title rtos-action">
-          <ProjectCover project={projects.vehicle} sizes="(max-width: 620px) 122px, 214px" />
+          <ProjectCover project={projects.vehicle} sizes="(max-width: 760px) 92vw, 54vw" />
           <div>
             <h2 id="rtos-title">{projects.vehicle.title}</h2>
             <p>{projects.vehicle.card.summary}</p>
+            <p class="workshop-rtos-context">{projects.vehicle.hero.eyebrow}</p>
             <span class="workshop-card-action" id="rtos-action">Explore the kernel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
           </div>
         </a>
       </article>
-      <section id="projects" class="bay-builds" data-seam="star">
+      <section id="projects" class="bay-builds" data-seam-doors>
         <div class="seam-hold" data-seam-hold>
-        <div class="seam-pin">
-        <svg class="seam-art seam-star" data-seam-art aria-hidden="true" focusable="false">
-          {[1, 2, 3, 4].map(() => <path class="seam-star-gold" data-star="spark" />)}
-          <path class="seam-star-gold" data-star="gold" />
-          <path class="seam-star-pink" data-star="pink" />
-        </svg>
-        <div class="seam-stage" data-seam-stage>
         <div class="shell projects-intro">
           <div class="section-head">
             <h2 class="section-title kirby-title">
@@ -125,8 +120,6 @@ const structuredData = {
           </div>
           </div>
           <p class="sr-only" data-workshop-play-status role="status" aria-live="polite"></p>
-        </div>
-        </div>
         </div>
         </div>
       </section>
@@ -192,7 +185,6 @@ const structuredData = {
         </div>
       </section>
       <section class="bay-career" id="career" data-cinematic-career>
-        <div class="seam-hold" data-seam-hold>
         <div class="shell">
         <div class="section-head">
           <h2 class="section-title">Experience</h2>
@@ -243,7 +235,6 @@ const structuredData = {
             </details>
             </div>
           </article>
-        </div>
         </div>
         </div>
       </section>

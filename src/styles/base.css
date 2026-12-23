@@ -129,7 +129,7 @@
   /* Motion: three curves and three durations for the whole site.
      --ease-out enters or settles, --ease-in leaves, and --ease-in-out
      travels from one place to another. Bespoke choreography (the opening
-     power-on, keychain chase) keeps its own timings but uses these curves. */
+     ink match, keychain chase) keeps its own timings but uses these curves. */
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease-in: cubic-bezier(.5, 0, .75, 0);
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
@@ -285,7 +285,7 @@ html.is-lighting[data-theme="dark"] body {
 }
 
 /* Themed scrollbars, token-driven so they track light/dark automatically.
-   Elements that intentionally hide their bar (.eq-line, .kirby-roller-list)
+   Elements that intentionally hide their bar (.kirby-roller-list)
    keep doing so via their own scrollbar-width:none / display:none rules. */
 ::-webkit-scrollbar {
   width: 12px;
@@ -718,17 +718,6 @@ h1 {
     opacity: 1;
     transition: opacity var(--dur-slow) var(--ease);
   }
-
-  [data-reveal].is-pending {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  [data-reveal].is-in {
-    opacity: 1;
-    transform: none;
-    transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-slow) var(--ease-out);
-  }
 }
 
 /* Inline scope trace: one path morphs from noisy analog to a square wave. */
@@ -843,7 +832,7 @@ h1 {
 }
 
 .evidence-frame,
-.project-page :is(.visual, .pcb-viewer, .protocol-table-wrap, .eq-block, .video-embed, .hardware-demo) {
+.project-page :is(.visual, .pcb-viewer, .video-embed, .hardware-demo) {
   border: var(--frame-border);
   border-radius: 0;
   background: var(--frame-background);
@@ -881,7 +870,7 @@ h1 {
 
 @media (max-width: 620px) {
   .evidence-frame,
-  .project-page :is(.visual, .pcb-viewer, .protocol-table-wrap, .eq-block, .video-embed, .hardware-demo) {
+  .project-page :is(.visual, .pcb-viewer, .video-embed, .hardware-demo) {
     box-shadow: var(--frame-shadow-mobile);
   }
 
@@ -1386,16 +1375,13 @@ html.cmdk-open .site-header > .glass-frost {
   .resume-page .is-revealing,
   .pcb-view.is-switching-in,
   .pcb-view.is-switching-out,
-  .demo-state-confirm,
-  .robot-log-list li.is-new {
+  .demo-state-confirm {
     animation: none !important;
     transition: none !important;
   }
 
   img.is-decoding,
-  img.is-decoded,
-  [data-reveal].is-pending,
-  [data-reveal].is-in {
+  img.is-decoded {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
@@ -1408,9 +1394,7 @@ html.cmdk-open .site-header > .glass-frost {
   }
 
   img.is-decoding,
-  img.is-decoded,
-  [data-reveal].is-pending,
-  [data-reveal].is-in {
+  img.is-decoded {
     opacity: 1 !important;
     transform: none !important;
   }

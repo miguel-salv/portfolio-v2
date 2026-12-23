@@ -108,7 +108,6 @@ input { caret-color: var(--brand); }
 html.hash-pending .site-header { z-index: 2147483647; }
 .section-navigation-cover { position: fixed; inset: 0; z-index: 45; background: var(--paper); opacity: 0; pointer-events: none; }
 html.section-navigating { scroll-behavior: auto !important; }
-html.section-navigating [data-reveal] { transition: none; }
 @media (prefers-reduced-motion: reduce) { .header-selection.is-traveling { transition: none; } }
 @media (forced-colors: active) { .header-selection, .nav-links a[aria-current] .nav-label::after { background: Highlight; } }
 .site-footer :is(.footer-contact a, .footer-links a), .hero-contact a { min-width: 44px; }
@@ -156,5 +155,5 @@ html:not(.chrome-ready) [data-nav-search], html:not(.workshop-ready) .workshop-p
   :is(a, button, input, summary):focus-visible { outline: 2px solid Highlight; }
   :is([data-matcher-mode], .pcb-toggle-btn)[aria-pressed="true"] { border-bottom: 2px solid Highlight; }
   .cmdk-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .rtos-stepper, .cmdk-dialog, .pcb-viewer-frame { border: 1px solid CanvasText; }
+  .cmdk-dialog, .pcb-viewer-frame { border: 1px solid CanvasText; }
 }

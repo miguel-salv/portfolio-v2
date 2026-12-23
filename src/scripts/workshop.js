@@ -46,7 +46,7 @@ function setupMatcherLight(hero, signal) {
 
   hero.addEventListener("pointermove", event => {
     if (!media.matches || event.pointerType === "touch" || window.scrollY ||
-        hero.hasAttribute("data-power-on") || journey?.dataset.motionPaused === "true") return;
+        hero.hasAttribute("data-ink") || journey?.dataset.motionPaused === "true") return;
     x = event.clientX;
     y = event.clientY;
     if (!frame) frame = requestAnimationFrame(paint);

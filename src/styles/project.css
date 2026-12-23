@@ -379,8 +379,7 @@
   overflow: hidden;
 }
 
-.project-page .video-embed:focus-within,
-.project-page .hardware-demo:focus-within {
+.project-page .video-embed:focus-within {
   outline: 3px solid var(--brand);
   outline-offset: 3px;
 }
@@ -409,18 +408,8 @@
   border-bottom-color: var(--rule);
 }
 
-.project-page .spec-row dt,
-.project-page .eq-block-label,
-.project-page .protocol-table caption {
+.project-page .spec-row dt {
   color: var(--ink-mute);
-}
-
-.project-page .eq-line,
-.project-page .eq-op,
-.project-page .eq-aside,
-.project-page .eq-bracket,
-.project-page .eq-note {
-  font-family: var(--font-body);
 }
 
 .project-page .next-links .button {
@@ -464,36 +453,6 @@
 .video-embed--short figcaption strong,
 .video-embed--short figcaption span {
   display: block;
-}
-
-.project-page .results-split .video-embed--short figcaption {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  text-align: left;
-}
-
-.results-split {
-  grid-column: 2;
-  display: flex;
-  align-items: flex-start;
-  gap: clamp(20px, 3vw, 40px);
-}
-
-.results-split p {
-  flex: 1 1 auto;
-  grid-column: auto;
-}
-
-.results-split .video-embed {
-  flex: 0 0 auto;
-  width: clamp(200px, 26vw, 260px);
-  margin: 0;
-}
-
-.results-split .video-embed--short .video-frame {
-  max-width: none;
 }
 
 .video-poster {
@@ -570,42 +529,10 @@
   .video-facade-play { transition: none; }
 }
 
-.project-page .hardware-demo > figcaption.demo-instructions {
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-}
-
-.demo-instructions > strong {
-  margin-bottom: var(--space-1);
-}
-
-.demo-input-row {
-  display: grid;
-  grid-template-columns: 74px minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: baseline;
-}
-
-.demo-input-row b {
-  color: var(--brand);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .02em;
-  text-transform: none;
-}
-
 .fallback-page .project-hero > div > .label {
   font-family: var(--font-body);
   letter-spacing: .01em;
   text-transform: none;
-}
-
-.demo-input-note {
-  margin-top: var(--space-1);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule-light);
-  color: var(--ink-mute);
 }
 .visual {
   position: relative;
@@ -827,309 +754,12 @@
   line-height: 1.55;
 }
 
-/* Protocol / data tables for command frames, register maps, etc. */
-.protocol-table-wrap {
-  grid-column: 2;
-  max-width: var(--measure);
-  margin: 0.9em 0 0;
-  overflow-x: auto;
-  border: 1px solid var(--rule-light);
-  border-radius: var(--radius-sm);
-}
-
-.protocol-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.protocol-table caption {
-  caption-side: top;
-  text-align: left;
-  padding: var(--space-5) var(--space-8);
-  color: var(--ink-mute);
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--rule-light);
-}
-
-.protocol-table th,
-.protocol-table td {
-  padding: var(--space-4) var(--space-8);
-  text-align: left;
-  border-bottom: 1px solid var(--rule-light);
-  color: var(--ink-soft);
-}
-
-.protocol-table th {
-  color: var(--ink-mute);
-  font-weight: 500;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  font-size: 11px;
-  background: var(--surface);
-}
-
-.protocol-table tr:last-child td {
-  border-bottom: none;
-}
-
-.protocol-table td:first-child,
-.protocol-table th:first-child {
-  white-space: nowrap;
-}
-
-/* Compact equation blocks for project writeups (no MathJax). */
-.eq-stack {
-  grid-column: 2;
-  max-width: var(--measure);
-  margin: 0.9em 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.eq-block {
-  margin: 0;
-  padding: var(--space-7) var(--space-8);
-  border: 1px solid var(--rule-light);
-  border-radius: var(--radius-sm);
-  background: rgba(250, 246, 238, .55);
-  background: color-mix(in oklch, var(--bg) 55%, transparent);
-}
-
-.eq-block-label {
-  display: block;
-  margin-bottom: var(--space-5);
-  color: var(--ink-mute);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .02em;
-}
-
-.eq-line {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0;
-  margin: 0;
-  padding-top: 0.15em;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-style: italic;
-  font-size: clamp(17px, 1.85vw, 21px);
-  font-weight: 400;
-  line-height: 1.55;
-  letter-spacing: 0;
-  font-variant-numeric: lining-nums;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.eq-line::-webkit-scrollbar {
-  display: none;
-}
-
-.eq-line + .eq-line {
-  margin-top: var(--space-6);
-}
-
-.eq-sym {
-  font-style: italic;
-  font-weight: 400;
-}
-
-.eq-op,
-.eq-aside,
-.eq-bracket {
-  font-style: normal;
-  font-family: var(--font-body);
-}
-
-.eq-op {
-  margin: 0 0.28em;
-  color: var(--ink-mute);
-}
-
-.eq-aside {
-  margin-left: 0.5em;
-  color: var(--ink-mute);
-  font-size: 0.82em;
-}
-
-.eq-bracket {
-  margin: 0 0.02em;
-  font-size: 1.28em;
-  line-height: 1;
-  color: var(--ink-mute);
-}
-
-.eq-frac {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-  margin: 0 0.04em;
-  text-align: center;
-  line-height: 1.15;
-}
-
-.eq-num,
-.eq-den {
-  display: block;
-  padding: 0 0.25em;
-}
-
-.eq-num {
-  border-bottom: 1px solid var(--ink);
-  padding-bottom: 0.2em;
-  margin-bottom: 0.2em;
-}
-
-.eq-bar {
-  display: inline-block;
-  border-top: 1.25px solid currentColor;
-  padding-top: 0.06em;
-  line-height: 1;
-}
-
-.eq-tilde {
-  position: relative;
-  padding-top: 0.12em;
-}
-
-.eq-tilde::after {
-  content: "~";
-  position: absolute;
-  left: 50%;
-  top: -0.42em;
-  transform: translateX(-50%);
-  font-style: normal;
-  font-size: 0.65em;
-  line-height: 1;
-  color: currentColor;
-  opacity: 0.9;
-}
-
-.eq-line sub,
-.eq-note sub {
-  font-size: 0.68em;
-  font-style: normal;
-  bottom: -0.08em;
-}
-
-.eq-line sup {
-  font-size: 0.68em;
-  font-style: normal;
-  top: -0.4em;
-}
-
-.eq-note {
-  display: block;
-  margin-top: var(--space-5);
-  color: var(--ink-mute);
-  font-family: var(--font-body);
-  font-style: normal;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.eq-note .eq-bar {
-  font-style: italic;
-}
-
-.chart-figure {
-  grid-column: 2;
-  max-width: var(--measure);
-  margin: clamp(20px, 3vw, 28px) 0 0;
-  padding-bottom: 0;
-}
-
-.chart-figure:after {
-  position: static;
-  display: block;
-  margin: 0;
-  padding: var(--space-5) var(--space-6);
-  border: 0;
-  border-top: 1px solid var(--rule-light);
-  background: var(--bone);
-}
-
-.chart-figure svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.chart-axis,
-.chart-label {
-  fill: var(--ink-mute);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.chart-grid {
-  stroke: var(--rule-light);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
-}
-
-.chart-frame {
-  fill: none;
-  stroke: var(--rule-light);
-  stroke-width: 1;
-}
-
-.chart-series {
-  fill: none;
-  stroke: var(--brand-light);
-  stroke-width: 1.75;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.chart-annot {
-  fill: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
 @media (max-width: 900px) {
-  .spec-list,
-  .protocol-table-wrap,
-  .eq-stack,
-  .chart-figure {
+  .spec-list {
     grid-column: 1;
   }
 }
 
-/* Enlarge chart SVG text and strokes so they stay legible when scaled down. */
-@media (max-width: 560px) {
-  .chart-axis,
-  .chart-label,
-  .chart-annot {
-    font-size: 17px;
-    letter-spacing: .03em;
-  }
-
-  .chart-series {
-    stroke-width: 3.25;
-  }
-
-  .chart-grid,
-  .chart-frame {
-    stroke-width: 1.75;
-  }
-}
 /* PCB figure photos in project writeups. */
 .writeup-section .visual {
   grid-column: 2;
@@ -1370,10 +1000,6 @@
 }
 
 @media (max-width: 620px) {
-  .demo-input-row {
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
-  }
 
   .pcb-viewer figcaption {
     align-items: flex-start;
@@ -1481,10 +1107,6 @@
   .footer-row a:hover {
     color: var(--ink);
     text-decoration: underline;
-  }
-
-  .rtos-stepper-btn:hover:not(:disabled) {
-    background: var(--rule-light);
   }
 }
 
@@ -1718,21 +1340,6 @@
   .writeup-section .hardware-demo,
   .writeup-section .impedance-demo-row {
     grid-column: 1;
-  }
-
-  .results-split {
-    grid-column: 1;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .results-split .video-embed {
-    width: auto;
-  }
-
-  .results-split .video-embed--short .video-frame {
-    max-width: 340px;
-    margin-inline: auto;
   }
 
   .page-main {
@@ -2238,10 +1845,6 @@
   .projects-grid {
     grid-template-columns: 1fr 1fr !important;
     gap: 10pt !important;
-  }
-
-  .results-split {
-    flex-direction: column !important;
   }
 
   /* ── Career: tighter timeline ── */

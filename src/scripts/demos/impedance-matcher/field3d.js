@@ -178,6 +178,44 @@ export function createField3D(THREE, opts) {
   }
   applyPalette();
 
+  const LIFT = 0.05; // The ball rides this far above the surface
+  // Pixels per world unit along each axis, for projecting the ball by hand.
+  const probePoint = new THREE.Vector3();
+  function screenMap() {
+    const rect = canvas.getBoundingClientRect();
+    const at = (x, y, z) => {
+      probePoint.set(x, y, z).project(camera);
+      return [rect.left + ((probePoint.x + 1) / 2) * rect.width, rect.top + ((1 - probePoint.y) / 2) * rect.height];
+    };
+    const o = at(0, 0, 0), x = at(1, 0, 0), y = at(0, 1, 0), z = at(0, 0, 1);
+    return (m1, m2) => {
+      const px = xOf(m1), py = yAtDeg(m1, m2) + LIFT, pz = zOf(m2);
+      return [0, 1].map((i) => o[i] + (x[i] - o[i]) * px + (y[i] - o[i]) * py + (z[i] - o[i]) * pz);
+    };
+  }
+  const ballAt = (m1, m2) => screenMap()(m1, m2);
+
+  // The position whose ball is drawn nearest a screen point. Unlike a ray, this
+  // always has an answer: past the sheet's edge the ball follows along the edge.
+  // Where the sheet folds behind itself, staying near `from` avoids a jump.
+  function nearestDeg(clientX, clientY, from) {
+    const project = screenMap();
+    let best = from, least = Infinity;
+    const search = (low1, high1, low2, high2, step) => {
+      for (let m1 = Math.max(0, low1); m1 <= Math.min(motorMax, high1); m1 += step) {
+        for (let m2 = Math.max(0, low2); m2 <= Math.min(motorMax, high2); m2 += step) {
+          const [x, y] = project(m1, m2);
+          const cost = (x - clientX) ** 2 + (y - clientY) ** 2 + 0.004 * ((m1 - from[0]) ** 2 + (m2 - from[1]) ** 2);
+          if (cost < least) { least = cost; best = [m1, m2]; }
+        }
+      }
+    };
+    search(0, motorMax, 0, motorMax, 5);
+    const [m1, m2] = best;
+    search(m1 - 4, m1 + 4, m2 - 4, m2 + 4, 1);
+    return best;
+  }
+
   const raycaster = new THREE.Raycaster();
   function pointerToDeg(event) {
     const rect = canvas.getBoundingClientRect();
@@ -237,7 +275,7 @@ export function createField3D(THREE, opts) {
     const py = yAtDeg(m1, m2);
 
     floorDot.position.set(px, 0.003, pz);
-    probe.position.set(px, py + 0.05, pz);
+    probe.position.set(px, py + LIFT, pz);
     probeMat.color.setRGB(
       inkC.r + (good.r - inkC.r) * matchGlow,
       inkC.g + (good.g - inkC.g) * matchGlow,
@@ -245,7 +283,7 @@ export function createField3D(THREE, opts) {
     );
 
     stemPos.setXYZ(0, px, 0, pz);
-    stemPos.setXYZ(1, px, py + 0.05, pz);
+    stemPos.setXYZ(1, px, py + LIFT, pz);
     stemPos.needsUpdate = true;
 
     const n = Math.min(trail.length, MAX_TRAIL);
@@ -303,5 +341,5 @@ export function createField3D(THREE, opts) {
     canvas.remove();
   }
 
-  return { el: canvas, render, refreshPalette, resize, pointerToDeg, setPaused, dispose };
+  return { el: canvas, render, refreshPalette, resize, pointerToDeg, ballAt, nearestDeg, setPaused, dispose };
 }

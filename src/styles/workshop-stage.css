@@ -92,7 +92,9 @@
 @media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
   [data-continuous-journey].is-enhanced:not(.is-static) { --journey-copy-top: clamp(24px, calc(25svh - 190px), 80px); }
   [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-track { height: 480svh; }
+  /* Chapters slide past soft edges, never a hard crop through the hardware. */
   [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-media {
+    mask-image: linear-gradient(to right, transparent, #000 8%, #000 95%, transparent);
     left: calc(var(--journey-gutter) + (100% - 2 * var(--journey-gutter) - 48px) / 2.8 + 48px);
     top: 32px; bottom: 116px; visibility: visible;
   }
@@ -112,6 +114,7 @@
     height: 100%; display: flex; flex-direction: column;
   }
   [data-continuous-journey].is-enhanced:not(.is-static) .matcher-motion-plane { flex: 1; min-height: 0; }
+  [data-continuous-journey].is-enhanced:not(.is-static)[data-matcher-travel="true"] .matcher-aperture { mask-image: linear-gradient(to right, transparent, #000 8%, #000 95%, transparent); }
   [data-continuous-journey].is-enhanced:not(.is-static) .matcher-visual { height: 100%; }
   [data-continuous-journey].is-enhanced:not(.is-static) .matcher-model { height: 100%; }
   [data-continuous-journey].is-enhanced:not(.is-static) .matcher-visual-caption { flex: none; min-height: 24px; }
@@ -143,10 +146,16 @@
   [data-hero-handoff] .matcher-aperture { grid-row: 1; }
   [data-hero-handoff] .matcher-panel { grid-row: 2; }
   [data-hero-handoff] .matcher-aperture { width: calc(100% + 48px); margin-inline: -24px; }
-  [data-hero-handoff] .matcher-model { aspect-ratio: 1.3; }
+  /* The machine is the opening picture, so it comes before its name and views. */
+  [data-hero-handoff] .matcher-aperture { display: flex; flex-direction: column; }
+  /* The tuner is taller than a phone, so there its views stay above it. */
+  [data-hero-handoff] .matcher-exhibit:not([data-mode="tune"]) :is(.matcher-motion-plane, .matcher-visual-caption) { order: -1; }
+  [data-hero-handoff] .matcher-model { --machine-scale: 1.25; aspect-ratio: 1.3; touch-action: pan-y pinch-zoom; }
+  [data-hero-handoff] .matcher-exhibit[data-mode="machine"] .matcher-model > :is(.matcher-canvas, .workshop-screen-preview) { transform: scale(var(--machine-scale)); }
+  [data-hero-handoff] .matcher-exhibit[data-mode="machine"] .matcher-render { transform: scale(var(--machine-scale)); }
   [data-hero-handoff] .matcher-visual-caption { padding-inline: 24px; }
   [data-hero-handoff] .matcher-aperture > .matcher-modes { margin: 0 24px 12px; }
-  [data-hero-handoff] .matcher-aperture > .matcher-title { font-family: var(--font-editorial); font-size: 36px; line-height: 1.05; letter-spacing: -.035em; text-align: left; margin: 16px 24px 12px; }
+  [data-hero-handoff] .matcher-aperture > .matcher-title { font-family: var(--font-editorial); font-size: 36px; line-height: 1.05; letter-spacing: -.035em; text-align: left; margin: 32px 24px 12px; }
   [data-hero-handoff] .matcher-aperture > .matcher-title br { display: none; }
   [data-hero-handoff] .matcher-tuning { width: auto; margin-inline: 24px; }
   .matcher-bench .instrument-canvas { touch-action: pan-y pinch-zoom; }

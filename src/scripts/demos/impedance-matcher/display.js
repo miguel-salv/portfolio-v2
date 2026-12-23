@@ -49,8 +49,8 @@ export function createDisplay(canvas) {
     drawHLine(ctx, 9);
 
     drawText(ctx, "VSWR", 0, 13, WHITE, 1);
-    const vswrStr = state.radioTX ? getVSWR(state).toFixed(3) : "---";
-    drawText(ctx, vswrStr, 0, 23, WHITE, 2);
+    // Like the firmware, this shows the reading with TX off too. With no signal the guard returns 99.
+    drawText(ctx, getVSWR(state).toFixed(3), 0, 23, WHITE, 2);
 
     const modeStr = state.opMode === MODE_AUTO ? "AUTO" : "MANUAL";
     drawTextRight(ctx, "Mode:", PANEL_W, 13, WHITE, 1);

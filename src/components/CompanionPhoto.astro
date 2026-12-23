@@ -1,0 +1,14 @@
+---
+import { Picture } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import ImageInspection from "./ImageInspection.astro";
+
+interface Props { src: ImageMetadata; alt: string; share?: 1 | 2 | 4; }
+const { src, alt, share = 1 } = Astro.props;
+const phone = share === 1 ? "calc(100vw - 40px)" : "calc(50vw - 24px)";
+const sizes = `(max-width: 620px) ${phone}, (max-width: 900px) calc((100vw - 64px) / ${share}), ${Math.round(800 / share)}px`;
+const widths = { 1: [480, 800, 1200, 1600], 2: [240, 400, 800], 4: [200, 400, 800] }[share].filter((width) => width <= src.width);
+---
+<ImageInspection src={src.src} alt={alt}>
+  <Picture src={src} formats={["avif", "webp"]} widths={widths} sizes={sizes} alt={alt} loading="lazy" decoding="async" />
+</ImageInspection>

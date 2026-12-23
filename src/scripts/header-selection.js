@@ -1,5 +1,5 @@
-// How far each homepage opening runs before its section is the one being read.
-const OPENED = { star: .6, portrait: .3, wall: .7 };
+// How far About opens over the Kirbys before it is the section being read.
+const OPENED = .5;
 
 // A single marker belongs to the persistent header, including across route swaps.
 export function activeHomeItem(sections, { height, scrollY, scrollHeight }) {
@@ -33,7 +33,7 @@ export function installHeaderSelection({ document, window }) {
     else if (!navigating && !window.__portfolioRestoringScroll && header.dataset.variant === 'home' && !document.documentElement.classList.contains('hash-pending')) {
       // Both project groups select Projects; the terminal contact block must win
       // at the page bottom even when Career still crosses the reading line.
-      const sections = [['selected-work', 'projects'], ['projects', 'projects'], ['about', 'about'], ['career', 'career'], ['contact', 'contact']]
+      const sections = [['selected-work', 'projects'], ['project-vehicle', 'projects'], ['projects', 'projects'], ['about', 'about'], ['career', 'career'], ['contact', 'contact']]
         .flatMap(([id, item]) => {
           const section = document.getElementById(id);
           if (!section) return [];
@@ -43,7 +43,7 @@ export function installHeaderSelection({ document, window }) {
           const margin = section.dataset?.seam ? parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0 : 0;
           if (margin >= 0) return [{ item, top, bottom }];
           const pin = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-offset')) || 0;
-          return (pin - top) / (pin - margin) < OPENED[section.dataset.seam] ? [] : [{ item, top, bottom }];
+          return (pin - top) / (pin - margin) < OPENED ? [] : [{ item, top, bottom }];
         });
       setCurrent(activeHomeItem(sections, {
         height: window.innerHeight, scrollY: window.scrollY,

@@ -17,6 +17,7 @@
 .project-index > summary::-webkit-details-marker { display: none; }
 .project-index > summary svg { display: block; width: 16px; height: 16px; }
 .project-index[open] > summary svg { transform: rotate(180deg); }
+.project-index > summary > span:first-child { flex: none; white-space: nowrap; }
 .project-index-current { display: none; }
 .project-index nav { display: flex; flex-direction: column; gap: 3px; }
 .project-index a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 0; color: var(--ink-soft); text-decoration: none; font-size: 13px; line-height: 1.65; }
@@ -26,6 +27,7 @@
 .project-page .project-writeup { min-width: 0; max-width: none; width: 100%; padding: 0; margin: 0; }
 .project-contribution { max-width: 68ch; margin: 0 0 24px; padding-bottom: 24px; border-bottom: 1px solid var(--rule-light); font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
 .project-contribution strong { font-weight: 500; color: var(--ink); }
+@media (max-width: 900px) { .project-contribution { margin-top: 20px; } }
 .project-page .writeup-section { display: block; padding: 46px 0 58px; border-top: 1px solid var(--rule-light); scroll-margin-top: calc(var(--header-offset) + 40px); }
 .project-page .project-writeup .writeup-section:first-of-type { padding-top: 10px; border-top: 0; }
 .project-page .writeup-section h2 { font-family: var(--font-display); font-weight: 500; font-size: 36px; line-height: 1.12; letter-spacing: -.025em; margin: 0 0 22px; text-wrap: balance; }
@@ -45,6 +47,8 @@
 .project-next { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 40px; align-items: center; text-decoration: none; color: var(--ink); }
 .project-next > picture { display: block; aspect-ratio: 4 / 3; overflow: clip; }
 .project-next img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.project-page .writeup-section h3 { margin: 40px 0 12px; font: 500 21px/1.35 var(--font-body); letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.project-page .writeup-section > h2 + h3 { margin-top: 0; }
 .project-next h3 { font-family: var(--font-editorial); font-weight: 500; font-size: 32px; line-height: 1.1; letter-spacing: -.025em; margin: 0 0 16px; text-wrap: balance; }
 .project-next p { font-size: 16px; line-height: 1.8; color: var(--ink-soft); max-width: 52ch; margin: 0 0 20px; }
 .project-next span { display: inline-flex; align-items: center; gap: 24px; min-height: 48px; border-bottom: 1px solid currentColor; font-size: 13px; font-weight: 600; }
@@ -72,7 +76,7 @@ html:not(.js) :is(.pcb-load-trigger, .pcb-viewer-toggle) { display: none; }
 .video-embed:has([data-video-mounted]) .video-direct { display: none; }
 .pcb-viewer:not(:has(kicanvas-embed)) .pcb-viewer-hint { display: none; }
 .hardware-demo[data-demo-ready] .hardware-demo-static-caption { display: none; }
-.hardware-demo:not([data-demo-ready]) figcaption > :not(.hardware-demo-static-caption) { display: none; }
+.hardware-demo:not([data-demo-ready]) figcaption > :not(.hardware-demo-static-caption, .demo-basis) { display: none; }
 .project-page :focus-visible { outline: 2px solid var(--brand); outline-offset: 5px; }
 @media (prefers-reduced-motion: no-preference) {
   .project-next span svg { transition: transform 250ms cubic-bezier(.16, 1, .3, 1); }
@@ -132,9 +136,6 @@ html:not(.js) :is(.pcb-load-trigger, .pcb-viewer-toggle) { display: none; }
 .project-page .writeup-section > .visual { margin-block: 36px 30px; padding: 0; border: 0; background: transparent; }
 .project-page .writeup-section .visual > figcaption { margin-top: 14px; max-width: 66ch; }
 .project-page .writeup-section > .hardware-demo { margin-bottom: 32px; }
-.protocol-table-wrap { overscroll-behavior-x: contain; scrollbar-color: var(--stone) var(--paper); }
-.project-page .writeup-section .protocol-scroll-hint { display: none; font-size: 13px; margin-top: 12px; }
-@media (max-width: 620px) { .project-page .writeup-section .protocol-scroll-hint { display: block; } }
 .photo-aperture { position: relative; min-width: 0; overflow: clip; }
 .project-hero-media > .photo-aperture { height: 100%; }
 .project-page .project-hero-media:has(> .project-hero-caption) { aspect-ratio: auto; }
@@ -182,7 +183,8 @@ html:has(.photo-dialog[open]) { overflow: hidden; }
 .context-step [data-context-description] { margin-top: 8px; min-height: 3.6em; font-size: 14px; color: var(--ink-soft); line-height: 1.8; max-width: 64ch; }
 .context-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-left: 84px; }
 .context-actions button { min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--ink); font: 500 12px var(--font-body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 14px; }
-.context-actions [data-context-next] { min-width: 130px; background: var(--brand); color: var(--paper); }
+.context-actions [data-context-next] { min-width: 130px; background: var(--ink); color: var(--paper); }
+.context-actions [data-context-next]:not(:disabled):hover { background: var(--brand); text-decoration: none; }
 .context-actions [data-context-reset] { margin-left: auto; font-weight: 400; }
 .context-actions button:disabled { color: var(--ink-soft); opacity: .5; cursor: default; }
 .context-actions button:not(:disabled):hover { text-decoration: underline; text-underline-offset: 4px; }

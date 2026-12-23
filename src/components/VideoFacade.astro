@@ -10,7 +10,7 @@ interface Props {
   youtubeId: string;
   playLabel: string;
   title: string;
-  caption: string;
+  caption?: string;
 }
 const { className = "", poster, posterWidths, posterSizes, youtubeId, playLabel, title, caption } = Astro.props;
 ---
@@ -22,5 +22,5 @@ const { className = "", poster, posterWidths, posterSizes, youtubeId, playLabel,
     </button>
   </div>
   <a class="video-direct" href={`https://www.youtube.com/watch?v=${youtubeId}`} target="_blank" rel="noopener">Watch video on YouTube</a>
-  <figcaption><strong>{title}</strong><span>{caption}</span></figcaption>
+  <figcaption><strong>{title}</strong>{caption && <span>{caption}</span>}</figcaption>
 </figure>

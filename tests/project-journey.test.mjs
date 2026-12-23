@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {createMechanismScrubber,nativeMechanismProgress} from '../src/scripts/mechanism-motion.js';
 import {createJourneyTransition,createJourneyPacer} from '../src/scripts/journey-transition.js';
+import { createScenePacer } from '../src/scripts/slow-time.js';
 
-const code = readFileSync(new URL('../src/scripts/project-journey.js', import.meta.url), 'utf8').replace(/^import .*mechanism-motion.*\n/m,'').replace(/^import .*journey-transition.*\n/m,'');
+const code = readFileSync(new URL('../src/scripts/project-journey.js', import.meta.url), 'utf8').replace(/^import .*mechanism-motion.*\n/m,'').replace(/^import .*journey-transition.*\n/m,'').replace(/^import .*slow-time.*\n/m,'');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 function motionAt(p) {
   const helper=code.slice(code.indexOf('function continuousJourneyState'),code.indexOf('const SEAT_MS'));
@@ -48,7 +49,7 @@ class Video extends Node {
   }
   canPlayType() { return 'probably'; }
 }
-function setup({reduce=false,compact=false,stageCompact=false,short=false,fail=false,hidden=false,vendor='',workshop=false,exhibit=false,continuous=false,phone=false,matcher=false,restoring=false,saveData=false,stillChapter=false}={}) {
+function setup({reduce=false,compact=false,stageCompact=false,short=false,fail=false,hidden=false,vendor='',workshop=false,exhibit=false,continuous=false,dwell=0,spans='',phone=false,matcher=false,restoring=false,saveData=false,stillChapter=false}={}) {
   const root=new Node(), intro=new Node(), introStill=new Node(), introLoop=new Video();
   if (workshop) root.dataset = { introEnd:'0', matcherLoop:'', continuousLoops:'', handoffDuration:'600' };
   if (exhibit) root.dataset = { introEnd:'0', matcherExhibitStage:'', continuousLoops:'', handoffDuration:'600' };
@@ -99,6 +100,8 @@ function setup({reduce=false,compact=false,stageCompact=false,short=false,fail=f
   const stage=new Node(); stage.offsetHeight=900;
   const track=new Node();
   track.dataset={journeyTrack:'duplex',textSide:'left'};
+  if(dwell)Object.assign(track.dataset,{dwell:String(dwell),dwellAfter:middleChapter});
+  if(spans)track.dataset.spans=spans;
   track.offsetHeight=9000;
   track.getBoundingClientRect=()=>({top:-y});
   track.querySelector=s=>({
@@ -163,7 +166,7 @@ function setup({reduce=false,compact=false,stageCompact=false,short=false,fail=f
   };
   let id=0,frameClock=0; const pending=new Map();
   const requestAnimationFrame=fn=>{const key=++id;pending.set(key,fn);queueMicrotask(()=>{if(pending.has(key)){pending.delete(key);frameClock+=16;fn(frameClock);}});return key;};
-  runInNewContext(code,{document,window,Element:Node,URL,createJourneyTransition,createJourneyPacer,performance:{now:()=>frameClock},nativeMechanismProgress,createMechanismScrubber:(video,options)=>createMechanismScrubber(video,{...options,requestFrame:requestAnimationFrame,cancelFrame:key=>pending.delete(key),isHidden:()=>document.hidden}),navigator:{vendor,connection:{saveData}},AbortController,CustomEvent,IntersectionObserver:class {observe(){}disconnect(){}},requestAnimationFrame,cancelAnimationFrame:key=>pending.delete(key),getComputedStyle:()=>({top:'0'}),setTimeout,clearTimeout,fetch:async()=>({ok:false}),console,location:window.location});
+  runInNewContext(code,{document,window,Element:Node,URL,createJourneyTransition,createJourneyPacer,createScenePacer,performance:{now:()=>frameClock},nativeMechanismProgress,createMechanismScrubber:(video,options)=>createMechanismScrubber(video,{...options,requestFrame:requestAnimationFrame,cancelFrame:key=>pending.delete(key),isHidden:()=>document.hidden}),navigator:{vendor,connection:{saveData}},AbortController,CustomEvent,IntersectionObserver:class {observe(){}disconnect(){}},requestAnimationFrame,cancelAnimationFrame:key=>pending.delete(key),getComputedStyle:()=>({top:'0'}),setTimeout,clearTimeout,fetch:async()=>({ok:false}),console,location:window.location});
   return {root,track,introStill,introLoop,chapters,videos,buttons,startStory,poster,stillPoster,tuner,motionButton,matcherExhibit,document,window,queries,films,matcherPlane,indicator,scrollCalls,now:()=>frameClock,advance:ms=>{frameClock+=ms;},scrollActive:()=>scrollActive,dispose:()=>{
     root.isConnected=false;
     document.dispatchEvent(new Event('astro:after-swap'));
@@ -1215,4 +1218,49 @@ test('clicking outside the journey after a section jump cannot restore a decoder
   const control = new Node(), pointer = new Event('pointerdown'); Object.defineProperty(pointer, 'target', { value: control });
   h.window.dispatchEvent(pointer); h.window.scrollTo({ top: 9200 }); await settle();
   assert.equal(h.window.scrollY, 9200); h.dispose();
+});
+
+test('a held chapter adds scroll without adding story, and keeps its neighbours reachable',async()=>{
+  const h=setup({continuous:true,dwell:3});await settle();
+  const seen=[];
+  h.document.addEventListener('portfolio:slow-time',event=>seen.push({y:h.window.scrollY,...event.detail}));
+  const travel=8100,share=3*h.window.innerHeight/travel,start=(2/3-.04)*(1-share)*travel;
+  const at=async fraction=>{h.window.scrollTo({top:start+share*travel*fraction});await settle();return seen.at(-1);};
+  // Arrive natively, as after a restored position, so pacing is not under test.
+  h.window.__portfolioRestoringScroll=true;
+  for(const fraction of [.1,.5,.9,.5]){
+    const detail=await at(fraction);
+    assert.ok(Math.abs(detail.progress-fraction)<.01,`${fraction} gave ${detail.progress}`);
+    assert.equal(h.root.dataset.activeChapter,'vehicle');
+  }
+  h.window.scrollTo({top:travel*.99});await settle();
+  assert.equal(h.root.dataset.activeChapter,'robot');
+  assert.equal(seen.at(-1).progress,0,'the scene is closed once the robot is on stage');
+  delete h.window.__portfolioRestoringScroll;
+  h.buttons[1].click();await settle();
+  assert.equal(h.root.dataset.activeChapter,'vehicle');
+  assert.equal(seen.at(-1).progress,0,'its button lands before the light goes out');
+  h.buttons[2].click();await settle();
+  assert.equal(h.root.dataset.activeChapter,'robot');
+  h.dispose();
+});
+
+test('shorter chapters keep every position reachable and their buttons landing inside',async()=>{
+  const h=setup({continuous:true,dwell:3,spans:'.7 1 .7'});await settle();
+  h.window.__portfolioRestoringScroll=true;
+  const travel=8100,seen=[];
+  let last=-1;
+  for(let y=0;y<=travel;y+=300){
+    h.window.scrollTo({top:y});await settle();
+    const index=['matcher','vehicle','robot'].indexOf(h.root.dataset.activeChapter);
+    assert.ok(index>=last,`chapter order at ${y}`);last=index;seen.push(index);
+  }
+  assert.equal(last,2);
+  assert.ok(seen.filter(i=>i===0).length<seen.filter(i=>i===1).length);
+  delete h.window.__portfolioRestoringScroll;
+  for(const [i,id] of ['matcher','vehicle','robot'].entries()){
+    h.buttons[i].click();await settle();
+    assert.equal(h.root.dataset.activeChapter,id);
+  }
+  h.dispose();
 });

@@ -2,18 +2,21 @@
 import { projects } from "../data/projects";
 import JourneyEvidence from "./JourneyEvidence.astro";
 import MatcherExhibit from "./MatcherExhibit.astro";
+import { Picture } from "astro:assets";
+import scope from "../assets/drive-by-wire-scope.jpg";
 const work = [
   { id: "matcher", project: projects.impedance, heading: "Automated impedance matcher", summary: "A closed-loop RF matcher that automates manual capacitor tuning." },
   { id: "drive-by-wire", project: projects["drive-by-wire"], heading: projects["drive-by-wire"].title, summary: "When we disconnected two CAN links, the Raspberry Pi relayed messages between the other two controllers." },
   { id: "robot", project: projects.robot, heading: "Trash Collection Robot", summary: "A camera locates the bottle. The Raspberry Pi then tells the Arduino where to drive and when to close the gripper." }
 ];
+const lampLight = "/assets/stories/moments/catalogue/drive-by-wire-lamps";
 const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
 ---
 <section class="workshop-work" id="selected-work" aria-labelledby="selected-work-title">
   <h2 class="sr-only" id="selected-work-title">Selected engineering.</h2>
   <p class="sr-only">RF automation, real-time control, and robotics.</p>
   <article class="project-journey" id="engineering-projects" data-journey data-hero-handoff data-intro-end="0" data-matcher-exhibit-stage data-continuous-journey data-continuous-loops aria-label="Three connected engineering projects">
-    <div class="project-journey-track" data-journey-track="duplex" data-text-side="left">
+    <div class="project-journey-track" data-journey-track="duplex" data-text-side="left" data-dwell-after="drive-by-wire" data-dwell="2" data-spans=".7 1 .7">
       <div class="project-journey-stage">
         <figure class="project-journey-media">
           <span class="journey-film-scene" data-journey-film="drive-by-wire" aria-hidden="true">
@@ -52,6 +55,31 @@ const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
                 {item.id === "robot" && <p class="journey-artwork-caption">CAD render of the robot and bottle</p>}
                 <JourneyEvidence project={item.project} action={item.id === "drive-by-wire" ? "See the build" : "Try the simulator"} />
               </div>
+              {item.id === "drive-by-wire" && (
+                <div class="lamp-run" data-lamp-run>
+                  <div class="lamp-stage">
+                    <div class="lamp-scene" aria-hidden="true">
+                      <div class="lamp-plane">
+                        <img class="lamp-studio" src={`${lampLight}-studio.webp`} alt="" width="1440" height="1080" loading="lazy" decoding="async" />
+                        <img src={`${lampLight}-ambient.webp`} alt="" width="2304" height="1080" loading="lazy" decoding="async" />
+                        <img data-lamp="front" src={`${lampLight}-front.webp`} alt="" width="2304" height="1080" loading="lazy" decoding="async" />
+                        <img data-lamp="rear" src={`${lampLight}-rear.webp`} alt="" width="2304" height="1080" loading="lazy" decoding="async" />
+                      </div>
+                    </div>
+                    <figure class="lamp-scope">
+                      <Picture src={scope} formats={["avif", "webp"]} widths={[640, 1000, 1400, 1800]} sizes="(max-width: 1100px) 125vw, 74vw" alt="Bench oscilloscope showing the front lamp in yellow and the rear lamp in green, with a maximum timing difference of 15.50 microseconds" loading="lazy" decoding="async" />
+                    </figure>
+                    <div class="lamp-copy">
+                      <div data-beat="together"><h4>Two controllers. Two lamps.</h4><p>At normal speed they flash together. Keep scrolling to slow time down.</p></div>
+                      <div data-beat="front"><h4>The front lamp is on.</h4><p>The rear one is still dark.</p></div>
+                      <div data-beat="later"><h4>15.5 microseconds later.</h4><p>That’s the widest gap we measured over ten flashes, with two CAN links unplugged.</p></div>
+                      <div data-beat="scope"><h4>Here’s the real one.</h4><p>Yellow is the front lamp, green is the rear. Max is the widest of ten flashes: 15.50&nbsp;µs. The flash on screen was 450&nbsp;ns apart.</p></div>
+                    </div>
+                    <p class="lamp-clock" aria-hidden="true"><span data-lamp-clock></span> <small>µs</small></p>
+                    <p class="lamp-note">CAD render with simulated light. Lamp positions are illustrative.</p>
+                  </div>
+                </div>
+              )}
               </>}
             </section>
           ))}

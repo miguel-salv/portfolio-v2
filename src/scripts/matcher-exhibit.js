@@ -59,7 +59,7 @@ function initMatcherExhibit(){
   }
   const modeGroup=root.querySelector('[data-matcher-modes]');
   modeGroup.hidden=false;
-  // Name the machine before its controls on phones; keep both above the artwork.
+  // Phones keep the name and views with the artwork. CSS places the artwork first.
   const phone=matchMedia('(max-width: 760px)');
   const modeParent=modeGroup.parentNode,modeNext=modeGroup.nextSibling;
   const title=root.querySelector('.matcher-title');

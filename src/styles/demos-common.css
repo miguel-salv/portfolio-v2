@@ -113,75 +113,11 @@
 }
 
 /* Per-demo skeleton sizing to minimise layout shift on settle. */
-.hardware-demo--impedance .hardware-demo-frame {
-  width: min(1056px, 100%);
-  aspect-ratio: 132 / 68;
-}
-
-.hardware-demo--heatmap .hardware-demo-frame {
-  width: min(320px, 100%);
-  aspect-ratio: 1;
-}
-
-.hardware-demo--vehicle .hardware-demo-frame {
-  min-height: clamp(280px, 42vw, 420px);
-}
-
-.hardware-demo--robot .hardware-demo-frame {
-  min-height: 0;
-}
-
-.hardware-demo--keychain .hardware-demo-frame {
-  min-height: clamp(220px, 36vw, 340px);
-}
-
-.hardware-demo--impedance .hardware-demo-skeleton {
-  width: min(1056px, 100%);
-  min-height: 0;
-  aspect-ratio: 132 / 68;
-}
 
 .hardware-demo--companion .hardware-demo-skeleton {
   position: absolute;
   inset: 0;
   min-height: 0;
-}
-
-.hardware-demo--heatmap .hardware-demo-skeleton {
-  aspect-ratio: 1;
-  min-height: 0;
-  width: min(320px, 100%);
-}
-
-.hardware-demo--vehicle .hardware-demo-skeleton {
-  min-height: clamp(280px, 42vw, 420px);
-}
-
-.hardware-demo--robot .hardware-demo-skeleton {
-  min-height: clamp(220px, 32vw, 360px);
-}
-
-.hardware-demo--keychain .hardware-demo-skeleton {
-  min-height: clamp(220px, 36vw, 340px);
-}
-
-.hardware-demo--impedance {
-  width: fit-content;
-  max-width: 100%;
-}
-
-.hardware-demo--impedance canvas {
-  display: block;
-  width: min(1056px, 100%);
-  height: auto;
-  aspect-ratio: 132 / 68;
-  background: #000;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  /* none (not manipulation) so vertical drags scroll the on-screen menu
-     instead of panning the page -- the demo handles the gesture itself. */
-  touch-action: none;
-  cursor: pointer;
 }
 
 .hardware-demo--companion {
@@ -213,17 +149,7 @@
 .hardware-demo :is(
   .hardware-demo-frame,
   .hardware-demo-skeleton,
-  .hardware-demo-error,
-  .rtos-canvas-wrap,
-  .rtos-row,
-  .rtos-stepper,
-  .robot-canvas-wrap,
-  .robot-log,
-  .robot-btn,
-  .keychain-stage,
-  .keychain-press,
-  .keychain-chip,
-  .rtos-canvas-wrap canvas
+  .hardware-demo-error
 ) {
   border-radius: var(--demo-corner);
 }
@@ -235,4 +161,72 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Shared demo controls. Every project page uses these, so a slider or a button
+   behaves and looks the same wherever it appears. Put the demo inside
+   .demo-panel, which restores normal text metrics inside the frame. */
+.demo-panel {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--paper-warm);
+  color: var(--ink);
+  font: 400 15px/1.55 var(--font-body);
+}
+.demo-panel *, .demo-panel *::before, .demo-panel *::after { box-sizing: border-box; }
+.demo-panel :is(p, output, dl, dd, fieldset) { margin: 0; }
+.demo-panel fieldset { min-width: 0; padding: 0; border: 0; }
+
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+.demo-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px/1.4 var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+}
+.demo-button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.demo-button--primary { background: var(--ink); color: var(--paper); }
+.demo-button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); box-shadow: inset 0 -2px currentColor; }
+.demo-button--quiet { border-color: transparent; padding-inline: 4px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.demo-button:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) {
+  .demo-button:not(:disabled):hover { border-color: var(--brand); color: var(--brand); }
+  .demo-button--primary:not(:disabled):hover { background: var(--brand); color: var(--paper); }
+  .demo-button--quiet:not(:disabled):hover { border-color: transparent; }
+}
+.demo-button:active:not(:disabled) { transform: translateY(1px); }
+
+/* <label class="demo-range"><span>Name</span><output>Value</output><input type="range"></label> */
+.demo-range { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 16px; font-weight: 500; font-size: 14px; }
+.demo-range output { font: 400 13px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.demo-range input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--brand); cursor: pointer; touch-action: pan-y; }
+
+.demo-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.demo-status { font-size: 15px; line-height: 1.55; color: var(--ink); }
+.demo-status[data-tone="ok"] { color: var(--status-ok); }
+.demo-status[data-tone="warning"] { color: var(--status-warning); }
+.demo-status[data-tone="error"] { color: var(--status-error); }
+
+/* One quiet sentence that says what a demo or chart is based on. */
+.demo-basis { display: block; }
+.project-page .hardware-demo > figcaption:has(> .demo-basis) { display: block; margin-top: 14px; padding: 0; border: 0; background: none; max-width: 66ch; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+
+@media (forced-colors: active) {
+  .demo-button[aria-pressed="true"] { border-width: 3px; }
+}
+@media print {
+  .demo-controls { display: none; }
 }

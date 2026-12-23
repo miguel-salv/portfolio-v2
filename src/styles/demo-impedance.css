@@ -1,33 +1,111 @@
-/* VSWR convergence heatmap (Impedance page companion demo). */
-.impedance-demo-row {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: clamp(16px, 2.5vw, 28px);
-  margin: clamp(20px, 3vw, 28px) 0 0;
+/* Impedance matcher page: the tuning demo, the chamber log and the display. */
+
+/* Tuning demo. The number, the map and both sliders share one view on every screen. */
+.hardware-demo--tune .hardware-demo-frame, .hardware-demo--oled .hardware-demo-frame { line-height: 1.5; }
+html.js .hardware-demo--tune .hardware-demo-frame { min-height: 501px; }
+.hardware-demo:is(.hardware-demo--tune, .hardware-demo--oled) .hardware-demo-skeleton { min-height: inherit; }
+
+.matcher-tune { display: grid; grid-template-columns: minmax(0, 366px) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 0 32px; padding: 24px; }
+.tune-map { grid-row: 1 / 4; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; }
+.tune-map svg { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--rule); background: var(--paper); }
+.tune-axis { font-size: 12px; line-height: 20px; color: var(--ink-soft); text-align: center; }
+.tune-axis { display: flex; justify-content: space-between; }
+.tune-axis i { font: 400 11px/20px var(--font-mono); }
+.tune-axis--1 { grid-column: 2; }
+.tune-axis--2 { writing-mode: vertical-rl; transform: rotate(180deg); }
+.tune-grid { fill: none; stroke: var(--rule-light); stroke-width: 1; }
+.tune-ring { fill: none; stroke: var(--rule); stroke-width: 1; }
+.tune-ring--stop { fill: color-mix(in srgb, var(--brand) 26%, transparent); stroke: var(--brand); stroke-width: 1.5; }
+.tune-ring-label { font: 400 11px var(--font-mono); fill: var(--ink-soft); paint-order: stroke; stroke: var(--paper); stroke-width: 7px; }
+.tune-name { font: 500 13px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+.tune-best { fill: none; stroke: var(--brand); stroke-width: 1.5; }
+.tune-trail { fill: none; stroke: var(--ink-soft); stroke-width: 1.25; stroke-linejoin: round; }
+.tune-mark { fill: color-mix(in srgb, var(--brand) var(--good, 0%), var(--paper)); stroke: var(--ink-soft); stroke-width: 1; }
+.matcher-tune:not(.matcher-tune--static) .tune-map svg { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.tune-grab { fill: transparent; cursor: grab; touch-action: none; }
+.tune-map svg[data-dragging], .tune-map svg[data-dragging] .tune-grab { cursor: grabbing; }
+.tune-here { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+
+.tune-reading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.tune-number { line-height: 1; }
+.tune-number span { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+.tune-number strong { display: block; min-width: 4ch; font-size: 56px; font-weight: 400; letter-spacing: -.04em; }
+.tune-power { max-width: 132px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.tune-power strong { display: block; font-size: 22px; font-weight: 400; line-height: 1.3; color: var(--ink); }
+.matcher-tune[data-zone="stop"] .tune-number strong { color: var(--status-ok); }
+.project-page .writeup-section .matcher-tune p { grid-column: auto; max-width: none; }
+.project-page .writeup-section .matcher-tune .tune-power { max-width: 132px; font-size: 13px; line-height: 1.4; }
+.project-page .writeup-section .matcher-tune .tune-number { font-size: 14px; line-height: 1; color: var(--ink); }
+.project-page .writeup-section .matcher-tune .demo-status { margin: 0; font-size: 15px; line-height: 1.55; }
+.project-page .writeup-section .matcher-tune .demo-status:not([data-tone="ok"]) { color: var(--ink); }
+.project-page .writeup-section .matcher-tune .demo-status[data-tone="ok"] { color: var(--status-ok); }
+
+.tune-knobs { display: grid; gap: 4px; margin-top: 30px; }
+.tune-status { min-height: calc(6.2em + 8px); padding-top: 8px; }
+.tune-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule-light); }
+.tune-actions [data-auto] { min-width: 212px; }
+.tune-actions [data-reset] { margin-left: auto; }
+.matcher-tune--static { align-content: start; }
+.project-page .writeup-section .matcher-tune--static .demo-status { grid-column: 2; }
+
+@media (max-width: 1000px) {
+  .matcher-tune { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 0 24px; padding: 20px; }
+  .tune-number strong { font-size: 46px; }
+  html.js .hardware-demo--tune .hardware-demo-frame { min-height: 476px; }
+}
+@media (max-width: 680px) {
+  .matcher-tune { grid-template-columns: minmax(0, 1fr) 112px; grid-template-rows: none; gap: 0 14px; padding: 14px; }
+  .tune-map { grid-row: 1; grid-column: 1; }
+  .tune-map svg { max-width: 330px; }
+  .tune-reading { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 20px; }
+  .tune-number strong { font-size: 38px; }
+  .tune-knobs, .tune-actions, .project-page .writeup-section .matcher-tune .tune-status { grid-column: 1 / -1; }
+  .tune-knobs { gap: 0; margin-top: 14px; }
+  .tune-status { min-height: calc(4.65em + 2px); padding-top: 2px; }
+  .tune-actions { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin-top: 10px; padding-top: 14px; }
+  .tune-actions [data-auto] { grid-column: 1 / -1; }
+  .tune-actions [data-reset] { margin: 0; justify-self: start; }
+  .matcher-tune--static { grid-template-columns: 1fr; gap: 16px; }
+  .project-page .writeup-section .matcher-tune--static .demo-status { grid-column: 1; }
+  html.js .hardware-demo--tune .hardware-demo-frame { min-height: 564px; }
 }
 
-.impedance-demo-row .hardware-demo--impedance {
-  flex: 2 1 560px;
-  margin: 0;
+/* Chamber log, measured. */
+.log-overview { border-block: 1px solid var(--rule); padding: 18px 0 10px; }
+.log-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.log-chart.log-chart--narrow { display: none; }
+.log-chart text { font: 400 12px var(--font-body); fill: var(--ink-soft); }
+.log-chart .log-strong { font-weight: 500; font-size: 13px; fill: var(--ink); }
+.log-grid { stroke: var(--rule-light); stroke-width: 1; }
+.log-base { fill: none; stroke: var(--ink-soft); }
+.log-vswr { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; }
+@media (max-width: 680px) {
+  .log-chart.log-chart--wide { display: none; }
+  .log-chart.log-chart--narrow { display: block; }
 }
 
-.hardware-demo--heatmap {
-  flex: 1 1 260px;
-  min-width: 220px;
-  max-width: 320px;
-  margin: 0;
+/* The display and its knob. */
+html.js .hardware-demo--oled .hardware-demo-frame { min-height: min(438px, 27vw + 224px); }
+.hardware-demo--oled { max-width: 560px; }
+.hardware-demo--oled .hardware-demo-static { aspect-ratio: 4 / 3; height: auto; }
+.oled-demo canvas { display: block; width: 100%; height: auto; aspect-ratio: 132 / 68; background: #000; image-rendering: pixelated; touch-action: pan-y; cursor: pointer; }
+.oled-readout { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 18px; border-bottom: 1px solid var(--rule-light); }
+.oled-readout dt { font-size: 13px; color: var(--ink-soft); }
+.oled-readout dd { font: 400 18px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+.oled-demo .demo-controls { padding: 14px 18px; gap: 10px; }
+.oled-demo .demo-button { flex: 1; white-space: nowrap; padding-inline: 10px; }
+
+@media (forced-colors: active) {
+  .tune-here { fill: Highlight; }
+  .tune-ring, .tune-trail, .tune-mark, .log-vswr, .log-base { stroke: CanvasText; }
+}
+@media print {
+  .tune-actions { display: none; }
 }
 
-.hardware-demo--heatmap .hardware-demo-frame {
-  overflow: hidden;
-  line-height: 0;
-}
+/* These captions are plain notes, not the shared caption box. */
+.project-page .hardware-demo:is(.hardware-demo--tune, .hardware-demo--oled) > figcaption { display: block; padding: 0; border: 0; background: none; }
+.project-page .hardware-demo:is(.hardware-demo--tune, .hardware-demo--oled) .demo-basis { white-space: normal; }
 
-.hardware-demo--heatmap canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
+/* The drawn versions carry their own text, so the photo's caption would mislead. */
+.hardware-demo--tune .hardware-demo-static-caption { display: none; }

@@ -19,7 +19,6 @@ html[data-surface="home"][data-theme="dark"] {
   --kirby-ground: #f8e8ef;
   --kirby-ink: #912758;
   --kirby-button: #f1ccdf;
-  --about-paper: color-mix(in oklab, var(--paper) 62%, var(--sand));
   background: var(--paper);
 }
 html[data-theme="dark"] .home-story {
@@ -61,7 +60,7 @@ html[data-theme="dark"] .home-story {
     background: url("../assets/matcher-shadow.svg") center / contain no-repeat;
     opacity: var(--shadow-opacity, 1);
   }
-  .workshop-hero.is-handoff-source:not([data-power-on]) .workshop-room::before { visibility: hidden; }
+  .workshop-hero.is-handoff-source .workshop-room::before { visibility: hidden; }
 }
 @media (forced-colors: none) {
   .home-story ::selection { background: #f7cf54; color: #292013; }
@@ -193,7 +192,7 @@ html[data-theme="dark"] .home-story {
 .home-story:has([data-workshop-hero][data-greeting="returning"]) .matcher-screen-first { display: none; }
 .home-story:has([data-workshop-hero][data-greeting="returning"]) .matcher-screen-return { display: inline; }
 @media (min-width: 761px) and (forced-colors: none) {
-  .workshop-hero[data-greeting-available]:not([data-power-on]) .matcher-greeting-button:not([hidden]) { display: block; }
+  .workshop-hero[data-greeting-available] .matcher-greeting-button:not([hidden]) { display: block; }
   .home-story:has([data-greeting-available] .matcher-greeting-button[aria-pressed="true"]) :is(.matcher-screen-first, .matcher-screen-return) { display: none; }
   .home-story:has([data-greeting-available] .matcher-greeting-button[aria-pressed="true"]) .matcher-screen-smile { display: inline; }
   .workshop-room .workshop-screen-preview,
@@ -223,6 +222,9 @@ html[data-theme="dark"] .home-story {
   width: min(35vw, 470px);
 }
 .workshop-hero-intro p { font-size: clamp(17px, 1.55vw, 24px); line-height: 1.45; margin: 0; text-wrap: balance; }
+.workshop-hero-intro .hero-contact { margin-top: 14px; }
+.home-story .workshop-hero-intro .hero-contact a { font-size: 16px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; }
+.home-story .workshop-hero-intro .hero-contact a::after { display: none; }
 #engineering-projects { scroll-margin-top: var(--header-offset); }
 .hero-matcher-handoff { position: fixed; left: 0; top: 0; width: 1920px; height: 1440px; transform-origin: 0 0; pointer-events: none; z-index: 5; }
 .hero-matcher-handoff .matcher-model { width: 100%; height: 100%; aspect-ratio: auto; }
@@ -273,15 +275,18 @@ html[data-theme="dark"] .home-story {
 .workshop-results { display: flex; flex-wrap: wrap; gap: 8px 16px; font-family: var(--font-mono); margin: 0 0 20px; font-size: 14px; }
 .workshop-results dd { margin: 0; }
 
-.workshop-rtos { padding: clamp(40px, 5vw, 74px) 0; border-top: 1px solid var(--photo-rule); scroll-margin-top: calc(var(--header-offset) + 16px); }
-.workshop-rtos-link { display: grid; grid-template-columns: 176px minmax(0, 1fr); align-items: center; gap: 28px; width: fit-content; color: var(--ink); text-decoration: none; }
-.workshop-rtos-link picture { display: block; position: relative; aspect-ratio: 4 / 3; overflow: clip; }
+.workshop-rtos { padding: var(--section-y) 0; border-top: 1px solid var(--photo-rule); scroll-margin-top: calc(var(--header-offset) + 16px); }
+.workshop-rtos-link { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 80px); color: var(--ink); text-decoration: none; }
+.workshop-rtos-link picture { display: block; position: relative; aspect-ratio: 1600 / 1112; max-height: 72svh; width: 100%; overflow: clip; }
 .workshop-rtos-link img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.workshop-rtos-link h2 { margin: 0 0 8px; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.15; letter-spacing: -.02em; }
-.workshop-rtos-link p { margin: 0 0 8px; color: var(--ink-soft); font-size: 16px; line-height: 1.6; }
+.home-story .workshop-rtos-link h2 { font-family: var(--font-editorial); font-size: clamp(38px, 3.65vw, 54px); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 24px; }
+.workshop-rtos-link p { margin: 0 0 18px; color: var(--ink-soft); font-size: 17px; line-height: 1.65; max-width: 43ch; }
+.workshop-rtos-link .workshop-rtos-context { font-size: 13px; line-height: 1.55; }
 .workshop-rtos-link:is(:hover, :focus-visible) .workshop-card-action { color: var(--brand); }
-@media (max-width: 620px) {
-  .workshop-rtos-link { grid-template-columns: 100px minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) {
+  .workshop-rtos-link { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .home-story .workshop-rtos-link h2 { font-size: 36px; margin-bottom: 16px; }
+  .workshop-rtos-link p { font-size: 16px; }
 }
 .journey-build-context { font-size: 12px; color: var(--ink-soft); border-top: 1px solid var(--journey-rule); padding-top: 20px; margin-top: 32px; }
 .workshop-bench-heading { font-family: var(--font-display); font-size: 30px; letter-spacing: -.025em; margin: 0 0 12px; }
@@ -413,7 +418,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 .workshop-play-button[hidden], html:not(.workshop-ready) .workshop-play-button { display: none; }
 .workshop-play-button:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--kirby-button); }
 .workshop-play-button svg { width: 19px; height: 19px; }
-.bay-about { padding: var(--section-y) 0 54px; background: var(--about-paper); color: var(--ink); }
+.bay-about { padding: var(--section-y) 0 54px; color: var(--ink); }
 .story-about { display: grid; grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); gap: 0 8vw; align-items: start; }
 .story-about-copy { grid-column: 2; grid-row: 1; min-width: 0; }
 .story-about h2 { font-family: var(--font-editorial); font-size: clamp(28px, 2.4vw, 34px); font-weight: 400; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 28px; }
@@ -480,10 +485,17 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 .role-details[open] summary > svg { transform: rotate(45deg); }
 .role-details summary:hover { color: var(--brand); }
 .role-details p { font-size: 16px; line-height: 1.75; max-width: 70ch; color: var(--ink-soft); margin: 24px 40px 0 0; }
-.home-story .site-footer { margin: 0; border: 0; background: var(--paper); }
+.home-story .site-footer { margin: 0; padding: 0; border: 0; background: var(--paper); }
 .home-story .bay-close { --ink: var(--contact-ink); --ink-soft: var(--contact-ink); background: var(--contact-paper); padding: var(--section-y) 0; color: var(--contact-ink); }
 .home-story .hiring-close { position: relative; display: grid; grid-template-columns: 1fr; gap: 32px; align-items: start; }
 .home-story .hiring-close h2 { font-family: var(--font-editorial); font-size: clamp(56px, 6.5vw, 96px); font-weight: 400; line-height: 1.02; letter-spacing: -.025em; margin: 0 0 30px; }
+/* say-hi.js parts the heading into the opening's two inks until it matches. */
+[data-say-hi][data-inks] { position: relative; width: max-content; color: transparent; }
+[data-say-hi][data-inks]::before, [data-say-hi][data-inks]::after {
+  content: attr(data-inks); content: attr(data-inks) / ""; position: absolute; left: 0; top: 0; white-space: nowrap; mix-blend-mode: multiply; transform-origin: 45% 55%;
+  color: #2f6db0; transform: translateX(calc(var(--ink-x) * .085em)) rotate(calc(var(--ink-r) * 2.2deg));
+}
+[data-say-hi][data-inks]::after { color: #c65a24; transform: translateX(calc(var(--ink-x) * -.085em)) rotate(calc(var(--ink-r) * -2.2deg)); }
 .home-story .hiring-close p { font-size: 17px; line-height: 1.65; max-width: 46ch; margin: 0; }
 .home-story .hiring-close-actions { display: flex; flex-wrap: wrap; gap: 20px; }
 .home-story .hiring-close .button { border-radius: 0; padding: 16px 24px; min-height: 52px; font-size: 15px; background: var(--contact-ink); color: var(--contact-paper); border: 1px solid var(--contact-ink); box-shadow: none; }
@@ -526,54 +538,20 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .project-card--keychain .fx-frame:nth-of-type(5) { animation-delay: .3s; }
   .project-card--keychain .fx-frame:nth-of-type(6) { animation-delay: .4s; }
 }
-/* The opening still stays visible while the shared scroll surface prepares. */
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  [data-power-on] h1 span {
-    animation: workshop-title-rise 290ms var(--ease-out) 400ms backwards;
-  }
-  [data-power-on] h1 span:last-child { animation-delay: 460ms; }
-  [data-power-on].is-handoff-source :is(.workshop-scene, .workshop-screen-preview) { visibility: visible; }
-  .home-story:has([data-power-on]) .hero-matcher-handoff { visibility: hidden; }
-
-  @media (min-width: 761px) {
-    [data-power-on] .workshop-room {
-      --opening-mask: url("/assets/matcher/film/landscape-machine.webp");
-      --opening-focus: matcher-focus;
-    }
-  }
-  @media (max-width: 760px) {
-    [data-power-on] ~ .workshop-work #project-matcher .matcher-model {
-      --opening-mask: url("/assets/matcher/film/portrait-machine.webp");
-      --opening-focus: matcher-focus;
-    }
-  }
-  [data-power-on] .workshop-room,
-  [data-power-on] ~ .workshop-work #project-matcher .matcher-model {
-    animation: var(--opening-focus, none) 550ms var(--ease-in-out);
-    & > .workshop-screen-preview { animation: matcher-screen-wake 250ms var(--ease-out) 650ms backwards; }
-    @supports (mask-image: url("")) {
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        mask: var(--opening-mask, linear-gradient(transparent, transparent)) center / contain no-repeat;
-        background: linear-gradient(110deg, transparent 40%, rgb(255 249 224 / 32%) 50%, transparent 60%) 0 0 / 300% 100%;
-        animation: matcher-glint 370ms var(--ease-in-out) 210ms both;
-      }
-    }
-  }
+/* Two ink plates stand in for the machine until they are in register. The render
+   underneath keeps its place and is shown again on the frame they agree. */
+.hero-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-ink[hidden] { display: none; }
+[data-ink] :is(.workshop-scene, .workshop-screen-preview),
+.home-story:has([data-ink]) .hero-matcher-handoff { visibility: hidden !important; }
+@media (min-width: 761px) and (forced-colors: none) {
+  [data-ink] .workshop-room::before { visibility: visible !important; opacity: var(--ink-shadow, 0); }
+  [data-ink-over] { cursor: grab; }
+  [data-ink-held] { cursor: grabbing; }
 }
-@keyframes matcher-focus {
-  from { filter: blur(5px) brightness(.82); }
-  to { filter: blur(0) brightness(1); }
+@media (max-width: 760px) {
+  .home-story:has([data-ink]) #project-matcher .matcher-model > :not(.hero-ink) { visibility: hidden; }
 }
-@keyframes matcher-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@keyframes workshop-title-rise {
-  from { clip-path: inset(0 0 100%); transform: translateY(.18em); }
-  to { clip-path: inset(-10%); transform: none; }
-}
-@keyframes matcher-screen-wake { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mail-plane-lift {
   0%, 100% { transform: none; }
   44% { transform: translate(2px, -2px) rotate(-8deg); }
@@ -593,7 +571,7 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 }
 @media (max-width: 760px) {
   .home-story .shell { width: calc(100% - 48px); }
-  .workshop-hero { height: auto; min-height: 0; max-height: none; padding: 44px 24px 24px; display: flex; flex-direction: column; }
+  .workshop-hero { height: auto; min-height: 0; max-height: none; padding: 36px 24px 4px; display: flex; flex-direction: column; }
   .workshop-hero h1 { position: static; font-size: clamp(42px, 13.5vw, 80px); font-weight: 500; }
   .workshop-hero h1 span { display: block; }
   /* The first matcher aperture supplies the phone hero image and live model. */
@@ -602,7 +580,8 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .workshop-hero-intro { position: static; width: 100%; max-width: 54ch; order: 1; padding-top: 18px; }
   .workshop-hero-intro p { font-size: 16px; margin-bottom: 4px; text-wrap: pretty; }
   .workshop-hero-foot p { font-size: 13px; }
-  .workshop-hero-foot { position: static; order: 2; margin-top: 20px; }
+  .workshop-hero-intro .hero-contact { margin-top: 8px; }
+  .workshop-hero-foot { position: static; order: 2; margin-top: 4px; }
   .workshop-section-intro, .home-story .section-head { display: block; }
   .workshop-section-intro { padding-bottom: 32px; }
   .workshop-section-intro h2, .home-story .section-title { font-size: clamp(40px,8vw,56px); }

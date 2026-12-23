@@ -1,6 +1,5 @@
 ---
 import ClimbingRelief from "./ClimbingRelief.astro";
-import SeamStage from "./SeamStage.astro";
 
 interface Props {
   home?: boolean;
@@ -8,13 +7,12 @@ interface Props {
 }
 const { home = false, resume = false } = Astro.props;
 ---
-<footer class="site-footer" id={home ? "contact" : undefined} data-seam={home ? "wall" : undefined} aria-label={resume ? "Resume footer" : "Portfolio footer"}>
-  <SeamStage home={home}>
+<footer class="site-footer" id={home ? "contact" : undefined} aria-label={resume ? "Resume footer" : "Portfolio footer"}>
   {home && (
     <div class="bay-close">
       <div class="shell hiring-close">
         <ClimbingRelief />
-        <div><h2>Say hi.</h2><p>I’m looking for full-time embedded and hardware roles starting after May 2027. Email is the quickest way to reach me.</p></div>
+        <div><h2 data-say-hi>Say hi.</h2><p>I’m looking for full-time embedded and hardware roles starting after May 2027. Email is the quickest way to reach me.</p></div>
         <div class="hiring-close-actions">
           <a class="button mail-plane-link" href="mailto:msalvacion@cmu.edu">
             Email Miguel
@@ -49,5 +47,4 @@ const { home = false, resume = false } = Astro.props;
       )}
     </div>
   </div>
-  </SeamStage>
 </footer>

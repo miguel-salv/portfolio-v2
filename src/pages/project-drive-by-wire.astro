@@ -1,104 +1,105 @@
 ---
+import { Picture } from "astro:assets";
 import ProjectLayout from "../layouts/ProjectLayout.astro";
 import ProjectSection from "../components/ProjectSection.astro";
 import HardwareDemo from "../components/HardwareDemo.astro";
+import ImageInspection from "../components/ImageInspection.astro";
 import KiCanvasScripts from "../components/KiCanvasScripts.astro";
 import PcbViewer from "../components/PcbViewer.astro";
-import ResponsiveImage from "../components/ResponsiveImage.astro";
+import DriveByWireScope from "../components/DriveByWireScope.astro";
+import DriveByWireStatic from "../components/DriveByWireStatic.astro";
+import raftBench from "../assets/drive-by-wire-raft-bench.jpg";
 import schematicPreview from "../assets/drive-by-wire-schematic.jpg";
 import { projects } from "../data/projects";
+import { driveByWire } from "../data/chapters/drive-by-wire";
 import "../styles/demo-drive-by-wire.css";
-import "../styles/demo-vehicle.css";
 
 const project = projects["drive-by-wire"];
+const title = Object.fromEntries(driveByWire.map((chapter) => [chapter.id, chapter.title]));
 const kicad = "/assets/projects/drive-by-wire/kicad";
 const childSheets = [
   { label: "Cockpit", source: `${kicad}/cockpit.kicad_sch` },
   { label: "Front controller", source: `${kicad}/front.kicad_sch` },
   { label: "Rear controller", source: `${kicad}/rear.kicad_sch` },
 ];
-const scopeCaptures = [
-  {
-    state: "bridge",
-    id: "scope-capture",
-    title: "Two links down",
-    asset: "drive-by-wire-scope",
-    alt: "Bench oscilloscope showing the front lamp in yellow and the rear lamp in green, with a maximum timing difference of 15.50 microseconds",
-    caption: "Yellow is the front lamp. Green is the rear. The gap between the upward steps shows how far apart the lamps turned on. The front and rear lamps turned on within 15.5 µs of each other across all ten measured flashes.",
-  },
-  {
-    state: "stopped",
-    title: "Cockpit stopped",
-    asset: "drive-by-wire-scope-outage",
-    alt: "The two oscilloscope traces switch together from wider pulses to narrower, more frequent pulses.",
-    caption: "Both lamp signals go from one flash about every 500 ms to one every 250 ms. The scope is set to 500 ms per division.",
-    rates: ["2 Hz turn signal", "4 Hz hazards"],
-  },
-  {
-    state: "rejoined",
-    title: "Cockpit restarted",
-    asset: "drive-by-wire-scope-restart",
-    alt: "The yellow and green traces go from repeating pulses to steady low levels when the cockpit restarts.",
-    caption: "After the cockpit restarts, both traces settle low as the hazards clear. The scope is set to 500 ms per division.",
-    rates: ["4 Hz hazards", "Lamps off"],
-  },
-] as const;
+const demoSizes = "(max-width: 700px) calc(100vw - 74px), 380px";
+const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wires, breadboards and CAN modules, with small LEDs for the lamps";
 ---
 <ProjectLayout project={project}>
-  <ProjectSection id="link-failure-test" title="Bench fault tests">
-    <p>Three controllers talk over two wired networks called CAN buses. One controller leads and sets the timing for both lamps. The diagram simulates two bench tests and shows the original oscilloscope photos after each fault.</p>
+  <ProjectSection id="link-failure-test" title={title["link-failure-test"]}>
+    <p>In this small test car, the steering wheel and pedals only send numbers. Three computers turn them into motion: a Raspberry Pi in the cockpit, an STM32 microcontroller at the front for steering, and another at the rear for the motor. Two separate networks, CAN&nbsp;A and CAN&nbsp;B, join them.</p>
+    <p>On the bench we pulled two wires at once, which left the Pi as the only path between front and rear. The car’s lamps still turned on within 15.5&nbsp;µs of each other, against a limit of 1&nbsp;ms.</p>
 
     <HardwareDemo
       demo="drive-by-wire"
       className="hardware-demo--drive-by-wire"
-      fallbackSrc={project.hero.image.jpg}
-      fallbackAlt={project.hero.image.alt}
-      fallbackWidth={project.hero.image.width}
-      fallbackHeight={project.hero.image.height}
-      fallbackCaption="The bench photos below show the measured results."
-      frameLabel="Simulated CAN fault tests with bench scope captures"
-      captionClass="can-demo-caption"
+      fallbackSrc={raftBench.src}
+      fallbackAlt={benchAlt}
+      fallbackWidth={raftBench.width}
+      fallbackHeight={raftBench.height}
+      fallbackCaption="The simulation didn’t load. This is the bench setup it is based on."
+      frameLabel="Simulated wire and cockpit faults on three controllers, with the matching bench results"
+      captionClass="dbw-basis"
+      basis="Simulated with the timing from our lab software."
     >
-      <span>The simulated lamp flashes and relay pulse are slowed for visibility.</span>
+      <DriveByWireStatic slot="static" />
+      <span>Blue wires carry the leader’s time references. A dashed wire is connected but silent.</span>
     </HardwareDemo>
 
-    <div id="drive-by-wire-captures">
-      {scopeCaptures.map(capture => (
-        <details id={"id" in capture ? capture.id : undefined} class="can-bench-capture" data-capture={capture.state}>
-          <summary><span>Bench scope capture</span><span>{capture.title}</span></summary>
-          <figure class="can-capture-photo">
-            {"rates" in capture && (
-              <div class="can-capture-rates">{capture.rates.map(rate => <span>{rate}</span>)}</div>
-            )}
-            <div class="can-capture-crop">
-              <ResponsiveImage asset={capture.asset} alt={capture.alt} />
-            </div>
-            <figcaption class="can-capture-caption">{capture.caption}</figcaption>
-          </figure>
-        </details>
-      ))}
-    </div>
-    <p>With both jumpers pulled, the front and rear controllers still communicated through the Pi. The rear stayed in sync, and all three controllers agreed on the network log.</p>
-  </ProjectSection>
-
-  <ProjectSection id="redundant-can" title="Three controllers, two buses">
-    <p>The Raspberry Pi ran the cockpit on SocketCAN. Two STM32s running Zephyr handled steering and the drivetrain. Each controller had a connection to both independent 500&nbsp;kbit/s CAN buses.</p>
-    <p>Each node kept a map of which links were up. A shared bus gave two controllers a direct path. During our split test, the front controller sent on CAN A, the Pi forwarded onto CAN B, and the rear controller received there. The Pi also relayed the leader’s clock references.</p>
-    <p>In simulation, a restored CAN link could be reported as down again because other controllers still had stale information. I changed link reporting so each controller reports only its own connections.</p>
-  </ProjectSection>
-
-  <ProjectSection id="consensus-and-timing" title="Consensus and clock synchronization">
-    <p>Raft replicated changes to the network map. Two of the three controllers could commit an update, and each node applied committed entries in the same order. I fixed the catch-up path so a follower could recover missing entries after a reset and rejoin with the same map.</p>
-    <p>The leader sent a time reference every 20&nbsp;ms. Followers compared their receive timestamps with the leader’s timestamp for the same frame to correct clock offset and drift. I worked on qualifying those timestamps. When the Pi relayed a reference, it accounted for the time the frame spent at the bridge. The front and rear STM32s could then schedule their lamp edges against the same clock.</p>
+    <template id="drive-by-wire-photos">
+      <DriveByWireScope shot="pi-split" sizes={demoSizes}><strong>5.40&nbsp;µs</strong> at worst over ten flashes, with these two wires out and the front passing on the Pi’s time.</DriveByWireScope>
+      <DriveByWireScope shot="front-split" sizes={demoSizes}><strong>15.50&nbsp;µs</strong> at worst over ten flashes, with these two wires out and the Pi passing on the front’s time.</DriveByWireScope>
+      <DriveByWireScope shot="outage" sizes={demoSizes}>With the Pi stopped, both lamps change from <strong>2&nbsp;Hz to 4&nbsp;Hz</strong> on the same flash. 500&nbsp;ms per division.</DriveByWireScope>
+      <DriveByWireScope shot="restart" sizes={demoSizes}>When the Pi returns, both lamps <strong>go dark</strong> as the hazards clear. 500&nbsp;ms per division.</DriveByWireScope>
+    </template>
 
     <figure class="visual">
-      <ResponsiveImage asset="drive-by-wire-raft-bench" alt="Raspberry Pi and two STM32 Nucleo boards connected by jumper wires to breadboards with LEDs" />
-      <figcaption>Raft bench setup with a Raspberry Pi, two STM32 Nucleo boards, and breadboarded CAN wiring.</figcaption>
+      <ImageInspection src={raftBench.src} alt={benchAlt}>
+        <Picture src={raftBench} formats={["avif", "webp"]} widths={[480, 760, 1200, 1600]} sizes="(max-width: 900px) calc(100vw - 40px), 800px" alt={benchAlt} loading="lazy" decoding="async" />
+      </ImageInspection>
+      <figcaption>The lab kit we tested on.</figcaption>
     </figure>
   </ProjectSection>
 
-  <ProjectSection id="controller-pcb" title="Four-layer controller PCB">
-    <p>Our four-layer board integrates both STM32 zones, the Raspberry Pi cockpit interfaces, and six CAN interfaces. Separate rails supply logic, the Pi, and the steering servo. I reinforced the power paths and revised the servo current-sense routing and the ground reference under the SPI and ADC signals.</p>
+  <ProjectSection id="redundant-can" title={title["redundant-can"]}>
+    <p>The car keeps driving with any one wire out, and with 12 of the 15 possible pairs. If two controllers no longer share a network, the third passes messages between them.</p>
+    <p>If a controller is cut off completely, the car stops. The front holds its last steering angle, and the rear cuts the motor and applies the brakes. On the bench, the slowest report of a cut-off controller took 69&nbsp;ms, against a limit of 100&nbsp;ms.</p>
+
+  </ProjectSection>
+
+  <ProjectSection id="who-leads" title={title["who-leads"]}>
+    <p>One controller leads at a time. It sets the clock and keeps a shared log of what is connected. If it goes quiet, the other two vote for a new leader within about a tenth of a second. This is Raft, a standard way to keep computers in agreement when some of them fail.</p>
+
+    <DriveByWireScope shot="outage" class="dbw-photo--wide">
+      The Pi stops, and both lamps switch to faster hazards on the same flash. Front is yellow, rear is green.
+    </DriveByWireScope>
+
+    <p>I fixed two faults that could leave a restarted STM32 behind for good. Afterward, in a live run, both STM32s started empty and caught up from a 2,121-entry log.</p>
+  </ProjectSection>
+
+  <ProjectSection id="clock-sync" title={title["clock-sync"]}>
+    <p>No two chips count time at the same speed. Left alone, I calculate the lamps would drift past the 1&nbsp;ms limit in under half a minute.</p>
+    <p>On a CAN network, every controller sees a message end at the same instant. The leader shares what its clock read at that moment, and the others ease theirs toward it. My part was making sure both readings came from the same message, and dropping the pair if they didn’t.</p>
+    <p>We measured ten flashes on an oscilloscope in each of three setups. These are the widest gaps.</p>
+
+    <div class="dbw-proofs">
+      <DriveByWireScope shot="both" sizes="(max-width: 700px) calc(100vw - 40px), 460px">
+        <b>9.20&nbsp;µs</b><strong>Every wire connected</strong>
+      </DriveByWireScope>
+      <DriveByWireScope shot="pi-split" sizes="(max-width: 700px) calc(100vw - 40px), 460px">
+        <b>5.40&nbsp;µs</b><strong>Two wires out, the Pi leads</strong>
+      </DriveByWireScope>
+      <div id="scope-capture">
+        <DriveByWireScope shot="front-split" sizes="(max-width: 700px) calc(100vw - 40px), 460px">
+          <b>15.50&nbsp;µs</b><strong>Two wires out, the front leads</strong>
+        </DriveByWireScope>
+      </div>
+    </div>
+  </ProjectSection>
+
+  <ProjectSection id="controller-pcb" title={title["controller-pcb"]}>
+    <p>Our four-layer board combines both STM32 controllers, the Raspberry Pi’s cockpit interfaces, and all six CAN connections. Logic, the Pi, and the steering servo each have their own supply rail.</p>
+    <p>I reinforced the power paths, and revised the servo’s current sensing and the ground reference under the sensitive signals.</p>
     <PcbViewer
       pcb={`${kicad}/controller.kicad_pcb`}
       schematic={`${kicad}/controller.kicad_sch`}
@@ -110,7 +111,7 @@ const scopeCaptures = [
       previewWidths={[480, 760, 960, 1280]}
       previewSizes="(max-width: 900px) calc(100vw - 56px), 700px"
     />
-    <p>The board passed the configured layout checks and was checked for fit in CAD. The timing result above came from the lab kit. Physical fit and powered testing of the custom PCB are still pending.</p>
+    <p>The board passed its layout checks and was checked for fit in CAD. It has not been powered or fitted to the car yet, so the results above are from the lab kit.</p>
   </ProjectSection>
   <KiCanvasScripts slot="scripts" />
 </ProjectLayout>

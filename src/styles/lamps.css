@@ -1,0 +1,117 @@
+/* Drive-by-Wire with the studio light out. The page around the car goes dark
+   with it in either theme, so one set of light passes serves both. #0c0c0c is
+   also the edge of those pictures (PAGE in encode_drive_by_wire_lamps.py). */
+html[data-lights="out"] :is(.site-header, .project-journey, .journey-chapters) {
+  color-scheme: dark;
+  --paper: #0c0c0c; --ink: #ece7dd; --ink-soft: #bdb8ae; --ink-mute: #a29d93; --ink-faint: #a29d93;
+  --brand: #a3c9f0; --accent: #a3c9f0; --accent-text: #a3c9f0; --home-accent: #a3c9f0;
+  --rule: #4a4945; --rule-light: #2a2a29; --control-border: #6d6a63;
+  --journey-rule: #35342f; --avatar-filter: saturate(.92) contrast(1.04) brightness(.96);
+  color: var(--ink);
+}
+html[data-lights="out"] .project-journey[data-journey] { background: #0c0c0c; }
+html[data-lights="out"] .site-header.site-header { background: #0c0c0c; border-bottom-color: #1c1c1d; }
+html[data-lights="out"] .site-header > .glass-frost { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Off is a switch. Back on is a lamp warming up. */
+  .project-journey[data-journey] { transition: background-color 320ms var(--ease-out); }
+  html[data-lights="out"] .project-journey[data-journey] { transition-duration: 90ms; }
+}
+
+.lamp-run { --film: min(100cqw, 133.333cqh); color: #ece7dd; }
+.lamp-scene { position: relative; container-type: size; }
+.lamp-plane { position: absolute; left: 50%; top: 50%; width: calc(var(--film) * 1.6); aspect-ratio: 2304 / 1080; translate: -50% -50%; isolation: isolate; }
+.lamp-plane [data-lamp] { mix-blend-mode: screen; }
+.lamp-plane img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.lamp-plane .lamp-studio { left: 18.75%; width: 62.5%; opacity: 0; }
+.lamp-plane [data-lamp="rear"] { opacity: 0; }
+.lamp-copy h4 { font-family: var(--font-editorial); font-weight: 500; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; margin: 0 0 16px; }
+.lamp-copy p { font-size: 17px; line-height: 1.6; max-width: 36ch; margin: 0; color: #c9c4ba; }
+.lamp-clock { font-family: var(--font-mono); font-size: clamp(38px, 4.4vw, 68px); line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; word-spacing: -.35em; margin: 0; }
+.lamp-clock small { font-size: .5em; letter-spacing: 0; color: #c9c4ba; }
+.lamp-run:is([data-beat="together"], [data-beat="slow"], :not([data-beat])) .lamp-clock { visibility: hidden; }
+.lamp-note { font-size: 13px; line-height: 1.6; color: #a8a399; margin: 0; }
+.lamp-scope { margin: 0; }
+/* A window onto the scope's own screen: x 108-1464, y 282-1056 of the 1800 x 1350
+   photo. The whole photo is on the project page. */
+.lamp-scope picture { position: relative; display: block; width: 100%; aspect-ratio: 1356 / 774; overflow: hidden; }
+.lamp-scope img { position: absolute; left: -7.965%; top: -36.434%; width: 132.743%; max-width: none; height: auto; }
+
+/* Without the scroll version: one lit still, the words, and the measurement. */
+.lamp-run { grid-column: 1 / -1; margin-inline: calc(-1 * var(--journey-gutter)); background: #0c0c0c; }
+.lamp-run:not([data-live]) .lamp-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 32px clamp(24px, 5vw, 72px); align-items: center; padding: 48px var(--journey-gutter); }
+.lamp-run:not([data-live]) .lamp-scene { grid-column: 1 / -1; aspect-ratio: 2.1; overflow: clip; }
+.lamp-run:not([data-live]) [data-beat="together"], .lamp-run:not([data-live]) .lamp-clock { display: none; }
+.lamp-run:not([data-live]) .lamp-copy { display: grid; gap: 28px; }
+.lamp-run:not([data-live]) .lamp-copy h4 { font-size: 30px; margin-bottom: 8px; }
+.lamp-run:not([data-live]) .lamp-note { grid-column: 1 / -1; }
+
+/* Live: one beat at a time, each swapped in time so no two are half visible. */
+.lamp-run[data-live] .lamp-copy { display: grid; }
+.lamp-run[data-live] .lamp-copy > * { grid-area: 1 / 1; opacity: 0; transition: opacity var(--dur-quick) var(--ease-in); }
+.lamp-run[data-live] .lamp-scope { opacity: 0; transition: opacity var(--dur-quick) var(--ease-in); }
+.lamp-run[data-beat="together"] [data-beat="together"], .lamp-run[data-beat="slow"] [data-beat="together"], .lamp-run[data-beat="front"] [data-beat="front"],
+.lamp-run[data-beat="later"] [data-beat="later"], .lamp-run[data-beat="scope"] [data-beat="scope"] {
+  opacity: 1; transition: opacity var(--dur-base) var(--ease-out) 120ms;
+}
+/* In the page's own flow the first words are there before the light goes out. */
+.lamp-run[data-live] { color: var(--ink); }
+.lamp-run[data-live] .lamp-copy p { color: var(--ink-soft); }
+.lamp-run[data-beat="studio"] [data-beat="together"] { opacity: 1; }
+.lamp-run[data-beat="scope"] .lamp-scope { opacity: 1; transition: opacity var(--dur-slow) var(--ease-out) 120ms; }
+.lamp-run[data-live] .lamp-plane { transition: opacity var(--dur-base) var(--ease-out); }
+.lamp-run[data-beat="scope"] .lamp-plane { opacity: 0; }
+.lamp-run[data-beat="scope"] :is(.lamp-clock, .lamp-note) { opacity: 0; }
+
+@media (max-width: 1100px), (max-height: 759px) {
+  .lamp-run[data-live] { height: 340svh; margin-top: 24px; background: transparent; }
+  .lamp-run[data-live] .lamp-stage { position: sticky; top: var(--header-offset); height: calc(100svh - var(--header-offset)); overflow: clip; }
+  .lamp-run[data-live] .lamp-scene { position: absolute; inset: 0; }
+  .lamp-run[data-live] .lamp-plane { --film: min(104cqw, 130cqh); }
+  .lamp-run[data-live] :is(.lamp-copy, .lamp-clock, .lamp-note) { position: absolute; left: var(--journey-gutter); right: var(--journey-gutter); }
+  .lamp-run[data-live] .lamp-copy { top: clamp(20px, 5svh, 48px); }
+  .lamp-run[data-live] .lamp-clock { bottom: 84px; text-align: center; }
+  .lamp-run[data-live] .lamp-note { bottom: 20px; text-align: center; }
+  .lamp-run[data-live] .lamp-scope { position: absolute; inset: 24% 12px 6%; display: grid; place-items: center; }
+  .lamp-run[data-live] .lamp-scope picture { width: min(100%, 100svh); }
+  /* Until its light goes out the car stands on the page like the others. */
+  .lamp-run[data-live]:is(:not([data-beat]), [data-beat="studio"]) { & .lamp-studio { opacity: 1; } & .lamp-plane img:not(.lamp-studio), & :is(.lamp-clock, .lamp-note) { opacity: 0 !important; } }
+}
+@media (max-width: 620px) {
+  .lamp-run:not([data-live]) .lamp-stage { grid-template-columns: minmax(0, 1fr); padding-block: 32px; }
+  .lamp-run:not([data-live]) .lamp-scene { margin-inline: calc(-1 * var(--journey-gutter)); aspect-ratio: 1.5; }
+}
+@media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
+  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-track[data-dwell] { height: calc(413svh + 200svh); }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-run { position: absolute; inset: -32px calc(-1 * var(--journey-gutter)) -116px; margin: 0; background: transparent; opacity: 0; pointer-events: none; }
+  html[data-lights="out"] [data-continuous-journey].is-enhanced:not(.is-static) .lamp-run { opacity: 1; }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-stage { position: absolute; inset: 0; }
+  /* The same box as the film, so the car does not move when its light does. */
+  [data-continuous-journey].is-enhanced:not(.is-static) :is(.lamp-scene, .lamp-scope) {
+    position: absolute; top: 32px; bottom: 116px; right: var(--journey-gutter);
+    left: calc(var(--journey-gutter) + (100% - 2 * var(--journey-gutter) - 48px) / 2.8 + 48px);
+  }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-scope { display: grid; place-items: center; }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-scope picture { width: min(100%, 118svh); }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-copy {
+    position: absolute; top: calc(32px + var(--journey-copy-top)); left: var(--journey-gutter); width: calc((100% - 2 * var(--journey-gutter) - 48px) / 2.8);
+  }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-clock,
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-note {
+    position: absolute; right: var(--journey-gutter); left: calc(var(--journey-gutter) + (100% - 2 * var(--journey-gutter) - 48px) / 2.8 + 48px); text-align: center;
+  }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-clock { bottom: 168px; }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-note { bottom: 124px; }
+  [data-continuous-journey].is-enhanced:not(.is-static) .lamp-studio { display: none; }
+  .journey-film-scene { transition: opacity 200ms var(--ease-out); }
+  html[data-lights="out"] .journey-film-scene { opacity: 0; transition-duration: 60ms; }
+  .journey-evidence-link img { transition: filter var(--dur-base) var(--ease-out); }
+  html[data-lights="out"] #project-drive-by-wire .journey-evidence-link:not(:hover, :focus-visible) img { filter: brightness(.42); }
+  /* The project link stays in reach while its words give way to the lamps'. */
+  [data-continuous-journey] #project-drive-by-wire .journey-panel { z-index: 1; }
+  [data-continuous-journey] #project-drive-by-wire .journey-panel > :not(.journey-evidence-link) { transition: opacity var(--dur-quick) linear; }
+  html[data-lights="out"] [data-continuous-journey] #project-drive-by-wire .journey-panel > :not(.journey-evidence-link) { opacity: 0; animation: none; }
+}
+@media (forced-colors: active) {
+  .lamp-run { forced-color-adjust: none; }
+}

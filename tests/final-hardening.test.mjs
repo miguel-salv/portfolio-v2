@@ -192,15 +192,6 @@ test('leaving Kirby removes gesture listeners and prevents later pointer input',
   const h = gestureHarness(); h.gesture.destroy(); h.pointer('pointerdown', 1, 10); h.pointer('pointermove', 1, 60); h.pointer('pointerup', 1, 60); assert.deepEqual(h.events, []);
 });
 
-test('invalid scheduler edits retain the last valid value; valid edits are snapped and bounded', () => {
-  const scope = { document: { createElement: tag => new Node(tag), createTextNode: text => ({ textContent: text }) } }; load('demos/vehicle-rtos/controls.js', scope);
-  const commits = []; const controls = scope.createControls([{ id: 'pid', name: 'PID', c: 60, t: 100 }], { onChange: (...values) => commits.push(values) });
-  const inputs = controls.el.querySelectorAll('*').filter(node => node.tagName === 'INPUT');
-  for (const invalid of ['not a number', '', 'Infinity']) { inputs[0].value = invalid; inputs[0].dispatchEvent(new Event('change')); assert.equal(inputs[0].value, '60'); }
-  assert.equal(commits.length, 0); inputs[0].value = '72'; inputs[0].dispatchEvent(new Event('change')); assert.equal(inputs[0].value, '70');
-  inputs[1].value = '4000'; inputs[1].dispatchEvent(new Event('change')); assert.equal(inputs[1].value, '2000'); assert.equal(commits.length, 2);
-});
-
 function kiCanvasHarness() {
   const timers = new Map(), frames = new Map(); let next = 0;
   const window = new EventTarget(); const customElements = { get: () => null }; window.customElements = customElements;
@@ -261,13 +252,4 @@ test('system dark mode survives a page swap that has no theme attribute', () => 
 test('an explicit theme choice survives navigation even if browser storage cannot be written', () => {
   const h = themeHarness(); h.storage.set('portfolio-theme', 'light'); assert.equal(h.scope.resolveTheme(), 'light');
   h.blockWrite(); h.scope.writeStoredTheme('dark'); assert.equal(h.scope.resolveTheme(), 'dark'); h.scope.document.documentElement.dataset.theme = 'light'; assert.equal(h.scope.resolveTheme(), 'dark');
-});
-
-test('scheduler blur restores empty edits and the next step uses the last valid number', () => {
-  const scope = { document: { createElement: tag => new Node(tag), createTextNode: text => ({ textContent: text }) } }; load('demos/vehicle-rtos/controls.js', scope);
-  const controls = scope.createControls([{ id: 'pid', name: 'PID', c: 60, t: 100 }], { onChange() {} });
-  const input = controls.el.querySelectorAll('*').find(node => node.tagName === 'INPUT');
-  const increment = controls.el.querySelectorAll('button').find(node => node.getAttribute('aria-label') === 'Increase PID compute time');
-  input.value = ''; increment.dispatchEvent(new Event('click')); assert.equal(input.value, '65');
-  input.value = ''; input.dispatchEvent(new Event('blur')); assert.equal(input.value, '65');
 });

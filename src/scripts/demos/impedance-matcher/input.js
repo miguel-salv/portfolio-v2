@@ -129,9 +129,11 @@ export function bindInput(frame, canvas, onInput, opts = {}) {
   const isVerticalNav = opts.isVerticalNav ?? (() => false);
   const isWheelEnabled = opts.isWheelEnabled ?? isVerticalNav;
   const resolveTouch = opts.resolveTouch ?? (() => null);
+  const { signal } = opts;
   const scaleX = () => CANVAS_W / canvas.clientWidth;
   const scaleY = () => CANVAS_H / canvas.clientHeight;
   frame.addEventListener("keydown", (e) => {
+    if (e.target.closest?.("button")) return; // the encoder buttons handle their own keys
     let delta = 0;
     let pressed = false;
 
@@ -147,7 +149,7 @@ export function bindInput(frame, canvas, onInput, opts = {}) {
     }
 
     if (delta !== 0 || pressed) onInput(delta, pressed);
-  });
+  }, { signal });
 
   const TAP_SLOP = 8;
   const STEP_PX = 22;
@@ -170,7 +172,7 @@ export function bindInput(frame, canvas, onInput, opts = {}) {
     moved = false;
     emitted = 0;
     canvas.setPointerCapture?.(pid);
-  });
+  }, { signal });
 
   canvas.addEventListener("pointermove", (e) => {
     if (e.pointerId !== pid) return;
@@ -181,7 +183,7 @@ export function bindInput(frame, canvas, onInput, opts = {}) {
     const steps = Math.trunc(primary / STEP_PX);
     while (emitted < steps) { emitStep(1); emitted += 1; }
     while (emitted > steps) { emitStep(-1); emitted -= 1; }
-  });
+  }, { signal });
 
   const endPointer = (e) => {
     if (e.pointerId !== pid) return;
@@ -195,10 +197,10 @@ export function bindInput(frame, canvas, onInput, opts = {}) {
     pid = null;
   };
 
-  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointerup", endPointer, { signal });
   canvas.addEventListener("pointercancel", (e) => {
     if (e.pointerId === pid) pid = null;
-  });
+  }, { signal });
 
   canvas.addEventListener("wheel", (e) => {
     if (!isWheelEnabled()) return;
@@ -208,7 +210,7 @@ export function bindInput(frame, canvas, onInput, opts = {}) {
     if (now - lastWheelStep < 90) return;
     lastWheelStep = now;
     onInput(e.deltaY > 0 ? 1 : -1, false);
-  }, { passive: false });
+  }, { passive: false, signal });
 }
 
 export function applyHomeClick(state, hit) {

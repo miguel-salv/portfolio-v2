@@ -1,0 +1,24 @@
+---
+// The tuning demo before it loads, or without JavaScript: one finished run of
+// the same model, drawn at build time.
+import { createTuner, plasmaVswr } from "../scripts/demos/matcher-tune/model.js";
+import { contours, grid, place, trail } from "../scripts/demos/matcher-tune/map.js";
+
+const size = 360;
+const tuner = createTuner();
+const first = tuner.vswr;
+const points = [[...tuner.angles]];
+while (tuner.move()) points.push([...tuner.angles]);
+const [x, y] = place(tuner.angles, size);
+const [x0, y0] = place(points[0], size);
+const drawing = `${grid(size)}${contours(tuner.best, size)}<path class="tune-trail" d="${trail(points, size)}"/><circle class="tune-mark" cx="${x0}" cy="${y0}" r="4"/><circle class="tune-here" cx="${x}" cy="${y}" r="7"/>`;
+const last = plasmaVswr(tuner.angles, tuner.best);
+---
+<div class="demo-panel matcher-tune matcher-tune--static">
+  <div class="tune-map">
+    <span class="tune-axis tune-axis--2" aria-hidden="true"><i>30°</i>Capacitor 2<i>150°</i></span>
+    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Simulated map of both capacitor angles. A staircase of ${points.length - 1} single-motor moves goes from VSWR ${first.toFixed(2)} into the region under 1.2 and stops short of the center.`} set:html={drawing} />
+    <span class="tune-axis tune-axis--1" aria-hidden="true"><i>30°</i>Capacitor 1<i>150°</i></span>
+  </div>
+  <p class="demo-status">One simulated run. The controller starts at VSWR {first.toFixed(2)} and turns one capacitor at a time. After {points.length - 1} moves it reaches {last.toFixed(2)}, inside the blue area under 1.2, and stops.</p>
+</div>

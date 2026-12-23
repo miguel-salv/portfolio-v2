@@ -62,7 +62,7 @@ test('scheduler selection stays inside PendSV and returns to its wrapper before 
   const selection=h.edges.find(n=>n.dataset.contextEdge==='tcb').animations[0];
   h.next.click(); assert.equal(selection.cancelled,true);
   assert.ok(h.edges.find(n=>n.dataset.contextEdge==='restore').classList.contains('is-current'));
-  assert.match(h.description.textContent,/same PendSV wrapper/);
+  assert.match(h.description.textContent,/Still in PendSV, the same steps run in reverse/);
   assert.ok(h.nodes.filter(n=>n.dataset.contextNode==='thread-b').every(n=>!n.classList.contains('is-current')));
   h.next.click(); assert.ok(h.edges.find(n=>n.dataset.contextEdge==='thread-b').classList.contains('is-current')); h.cleanup();
 });

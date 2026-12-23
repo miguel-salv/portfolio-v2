@@ -1,0 +1,31 @@
+---
+import { Picture } from "astro:assets";
+import ImageInspection from "./ImageInspection.astro";
+import both from "../assets/drive-by-wire-scope-both.jpg";
+import piSplit from "../assets/drive-by-wire-scope-pi-split.jpg";
+import frontSplit from "../assets/drive-by-wire-scope.jpg";
+import outage from "../assets/drive-by-wire-scope-outage.jpg";
+import restart from "../assets/drive-by-wire-scope-restart.jpg";
+
+// Each photo is cropped on screen to the scope display. "Inspect" opens the whole photo.
+// crop: left, top, width and height in the 1800 x 1350 original.
+const shots = {
+  both: { image: both, crop: [212, 168, 1428, 830], alt: "Oscilloscope with both buses connected. The two lamp signals step up 1.95 microseconds apart. Over ten flashes the widest gap reads 9.20 microseconds." },
+  "pi-split": { image: piSplit, crop: [190, 160, 1465, 852], alt: "Oscilloscope with the Pi leading and two wires out. The two lamp signals step up 1.40 microseconds apart. Over ten flashes the widest gap reads 5.40 microseconds." },
+  "front-split": { image: frontSplit, crop: [45, 212, 1440, 837], alt: "Oscilloscope with the front STM32 leading and two wires out. The two lamp signals step up 450 nanoseconds apart. Over ten flashes the widest gap reads 15.50 microseconds." },
+  outage: { image: outage, crop: [55, 526, 1740, 435], alt: "Two lamp signals pulse together, then change on the same pulse from slow to twice as fast." },
+  restart: { image: restart, crop: [95, 502, 1580, 395], alt: "Two lamp signals pulse together, then both stay low once the cockpit restarts." },
+};
+interface Props { shot: keyof typeof shots; sizes?: string; class?: string; }
+const { shot, sizes = "(max-width: 900px) calc(100vw - 40px), 800px", class: className } = Astro.props;
+const { image, crop: [left, top, width, height], alt } = shots[shot];
+const style = `--w:${width};--h:${height};--x:${left};--y:${top}`;
+---
+<figure class:list={["dbw-photo", className]} data-case={shot}>
+  <div class="dbw-crop" style={style}>
+    <ImageInspection src={image.src} alt={alt}>
+      <Picture src={image} formats={["avif", "webp"]} widths={[480, 760, 1200, 1800]} sizes={sizes} alt={alt} loading="lazy" decoding="async" />
+    </ImageInspection>
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>

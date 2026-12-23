@@ -46,7 +46,7 @@ const holds = [
     display: block;
     width: 100%;
     height: auto;
-    rotate: calc(var(--hold-angle) + var(--hold-turn, 0deg));
+    rotate: var(--hold-angle);
   }
   @media (forced-colors: active), print {
     .climbing-relief { display: none; }

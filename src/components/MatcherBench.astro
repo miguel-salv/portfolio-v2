@@ -11,6 +11,7 @@ const { embedded = false } = Astro.props;
                   </button>
                   <aside id="instrument-panel" class="instrument" data-instrument aria-labelledby="instrument-heading" hidden>
                     <div class="instrument-panel">
+                      {embedded && <div class="matcher-ink" data-matcher-ink><img src="/assets/matcher/film/landscape-machine.webp" alt="Impedance matcher, printed as two ink layers that line up when it is matched" width="1080" height="810" loading="lazy" decoding="async" /></div>}
                       <div class="instrument-plot">
                         <div class="instrument-field" data-field role="img" aria-label="Modeled VSWR field over both capacitor positions, with the coordinate-descent search path."></div>
                         {embedded && <p class="instrument-plot-caption">The crosshair marks the lowest modeled VSWR.</p>}

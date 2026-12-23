@@ -185,16 +185,19 @@
   box-sizing: border-box;
 }
 
-.hardware-demo--companion figcaption {
-  position: relative;
-  padding-right: 56px;
+/* The Sound button has its own column, so it never sits over the caption. */
+.project-page .hardware-demo--companion > figcaption:has(> .demo-basis) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 24px;
+  align-items: start;
+  max-width: none;
 }
+.project-page .hardware-demo--companion > figcaption > :not(.kirby-mute-toggle) { grid-column: 1; max-width: 66ch; }
 
 .kirby-mute-toggle {
-  position: absolute;
-  right: 0;
-  top: 0;
-  z-index: 2;
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -268,6 +271,16 @@
   }
 }
 
+/* Build photographs that belong together share one caption. */
+.companion-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.companion-set .photo-inspect > span > span { display: none; }
+/* The whole photo is the target, so the corner mark can be small. */
+.companion-set .photo-inspect > span { min-height: 0; margin: 6px; padding: 7px; }
+.companion-set--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 620px) {
+  .companion-set { gap: 8px; }
+  .companion-set--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
   .writeup-section .hardware-demo {
     grid-column: 1;

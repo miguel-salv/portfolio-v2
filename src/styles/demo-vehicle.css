@@ -1,214 +1,106 @@
-/* RTOS scheduler demo (vehicle project). */
-:root {
-  --rtos-pid: var(--brand);
-  --rtos-uart: #8a6936;
-  --rtos-lcd: #6f675b;
-  --rtos-idle: #c1b9aa;
-  --rtos-pendsv: var(--ink-mute);
-  --rtos-miss: var(--status-error);
-}
-
-:root[data-theme="dark"] {
-  --rtos-uart: #d1a55b;
-  --rtos-lcd: #aaa092;
-  --rtos-idle: #5c564c;
-}
-
-.hardware-demo--vehicle {
-  width: min(620px, 100%);
-  max-width: 100%;
-}
-
-.hardware-demo--vehicle .hardware-demo-frame {
-  background: var(--surface);
-  padding: clamp(12px, 2vw, 18px);
-}
-
-.rtos-demo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.rtos-canvas-wrap {
+/* Bare-metal RTOS page: the scheduler demo. In the timelines, steel is the thing being changed or
+   explained, graphite is other work, and red is only ever a missed deadline. */
+.project-page .hardware-demo.hardware-demo--vehicle {
   width: 100%;
-  max-width: 620px;
-  line-height: 0;
+  overflow: visible; /* lets the timeline stick beside the controls on phones */
+  border: 0;
+  background: none;
 }
+.project-page .hardware-demo.hardware-demo--vehicle:focus-within { outline: none; }
+.hardware-demo--vehicle .hardware-demo-frame { line-height: normal; }
+.project-page .hardware-demo.hardware-demo--vehicle > figcaption { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 0; background: none; }
+/* Hold the finished demo's height while it loads, so the page never jumps. */
+html.js .hardware-demo--vehicle .hardware-demo-frame { min-height: var(--sched-height); }
+html.js .hardware-demo--vehicle .hardware-demo-skeleton { min-height: var(--sched-height); }
+.hardware-demo--vehicle { --sched-height: 482px; }
 
-.rtos-canvas-wrap canvas {
-  display: block;
-  width: 100%;
-  height: auto;
+/* Verdict, load and timeline. The write-up's paragraph rules reach in here. */
+.project-page .writeup-section .sched p { grid-column: auto; margin: 0; max-width: none; }
+.sched-view { padding: 22px 20px 20px; background: var(--paper-warm); }
+.sched-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 12px 32px; align-items: end; }
+.project-page .sched .sched-verdict { font-size: 22px; font-weight: 500; line-height: 1.25; letter-spacing: -.015em; color: var(--ink); max-width: none; }
+.project-page .sched .sched-verdict[data-tone="error"] { color: var(--status-error); }
+.project-page .sched .sched-load p { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.sched-load b { font-weight: 400; color: var(--ink); }
+.sched-meter { position: relative; height: 8px; margin-top: 6px; background: var(--sand); }
+.sched-meter i { position: absolute; inset: 0 auto 0 0; background: var(--ink-mute); }
+
+.sched-lanes { margin-top: 22px; }
+.sched-lane { display: grid; grid-template-columns: 206px minmax(0, 1fr); align-items: center; height: calc(138px / var(--lanes, 3)); }
+.sched-name > span:first-child { font-family: var(--font-mono); font-size: 12px; }
+.sched-name b { font-weight: 600; font-size: 14px; color: var(--ink); }
+.sched-name .demo-value { display: block; font-size: 12px; white-space: nowrap; }
+.sched-track { position: relative; height: 30px; border-bottom: 1px solid var(--rule); }
+.sched-track > * { position: absolute; }
+.sched-edge { top: 0; bottom: -4px; width: 1px; margin-left: -.5px; background: var(--rule); }
+.sched-wait { bottom: 6px; height: 2px; background: var(--stone); }
+.sched-wait--late { background: var(--status-error); }
+.sched-run { bottom: 0; height: 18px; min-width: 1px; background: var(--ink-mute); }
+.is-slow .sched-run { background: var(--brand); }
+.sched-miss { top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--status-error); font-weight: 500; }
+.sched-miss span { position: absolute; top: -1px; left: 2px; padding: 1px 6px; background: var(--status-error); color: var(--paper); font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.sched-miss--left span { left: auto; right: 2px; }
+.sched-axis { display: grid; grid-template-columns: 206px minmax(0, 1fr); }
+.sched-axis > div { position: relative; grid-column: 2; height: 20px; margin-top: 6px; }
+.sched-axis span { position: absolute; transform: translateX(-50%); font: 400 12px/1.6 var(--font-mono); color: var(--ink-soft); white-space: nowrap; }
+.sched-axis span:first-child { transform: none; }
+.sched-axis span:last-child { transform: translateX(-100%); }
+.project-page .writeup-section .sched .sched-why { margin-top: 14px; min-height: 3.2em; max-width: 72ch; font-size: 15px; line-height: 1.6; color: var(--ink); }
+
+/* Controls */
+.sched-controls { padding: 20px; border-top: 1px solid var(--rule); }
+.sched-slow .demo-controls { margin-top: 6px; }
+
+/* What the marks mean, under the demo */
+.sched-key { display: flex; flex-wrap: wrap; gap: 4px 20px; order: -1; }
+.sched-key > span { display: inline-flex; align-items: center; gap: 8px; }
+.sched-key i { flex: none; width: 14px; height: 12px; background: var(--ink-mute); }
+.sched-key .is-waiting { height: 2px; background: var(--stone); }
+.sched-key .is-deadline { width: 1px; height: 14px; background: var(--ink-soft); }
+
+@media (max-width: 780px) {
+  .hardware-demo--vehicle { --sched-height: 508px; }
+  .sched-head { grid-template-columns: minmax(0, 1fr) minmax(0, 250px); }
+  .project-page .writeup-section .sched .sched-why { min-height: 4.8em; }
 }
-
-.rtos-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+@media (max-width: 620px) {
+  .hardware-demo--vehicle { --sched-height: 522px; }
+  .sched-view { padding: 14px 14px 12px; border-bottom: 1px solid var(--rule); }
+  .sched-head { grid-template-columns: 1fr; gap: 8px; }
+  .project-page .sched .sched-verdict { font-size: 19px; }
+  .project-page .sched .sched-load p { font-size: 12px; }
+  .sched-lanes { margin-top: 12px; }
+  .sched-lane { grid-template-columns: 1fr; align-content: center; height: calc(156px / var(--lanes, 3)); }
+  .sched-name .demo-value { display: inline; margin-left: 4px; }
+  .sched-track { height: 24px; }
+  .sched-run { height: 14px; }
+  .sched-miss { top: -2px; }
+  .sched-miss span { top: 0; }
+  .sched-axis { display: block; }
+  .sched-axis span { font-size: 11px; }
+  .project-page .writeup-section .sched .sched-why { margin-top: 8px; min-height: 6em; font-size: 14px; line-height: 1.5; }
+  .sched-controls { padding: 14px; border-top: 0; }
+  .sched-slow .demo-controls { justify-content: space-between; }
+  .project-page .context-step [data-context-description] { min-height: 9em; }
 }
-
-.rtos-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+@media (max-width: 374px) {
+  .hardware-demo--vehicle { --sched-height: 543px; }
+  .project-page .writeup-section .sched .sched-why { min-height: 7.5em; }
+  .sched .demo-button { padding-inline: 12px; }
+  .sched .demo-button--quiet { padding-inline: 4px; }
 }
-
-.rtos-row {
-  display: grid;
-  grid-template-columns: 56px 1fr 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: var(--space-4) 10px;
-  background: rgba(200, 173, 136, .10);
-  background: color-mix(in oklch, var(--rtos-row-color, var(--rule)) 10%, transparent);
+/* On a phone the timeline stays put under the page's own bars while the
+   controls scroll beneath it, so a change and its effect share the screen. */
+@media (max-width: 620px) and (min-height: 700px) {
+  .hardware-demo[data-demo-ready] .sched-view { position: sticky; top: calc(var(--header-offset) + 53px); z-index: 2; }
+  /* Tabbing backwards must not leave a control under the stuck timeline. */
+  .sched-controls :is(input, button) { scroll-margin-top: 480px; }
 }
-
-.rtos-row-swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--rtos-row-color, var(--rule));
-  vertical-align: middle;
-}
-
-.rtos-row-name {
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.rtos-field {
-  display: flex;
-  align-items: center;
-  gap: var(--space-7);
-}
-
-.rtos-field-label {
-  font-size: 10px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink-mute);
-  width: 10px;
-  padding-left: var(--space-4);
-}
-
-.rtos-stepper {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--rule-light);
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.rtos-stepper:focus-within {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: 2px;
-}
-
-.rtos-stepper-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--ink-soft);
-  min-width: 44px;
-  min-height: 44px;
-  width: 44px;
-  height: 44px;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-
-.rtos-stepper-btn:focus-visible {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: -2px;
-  z-index: 1;
-}
-
-.rtos-stepper-btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.rtos-stepper-btn:disabled {
-  color: var(--ink-faint);
-  cursor: not-allowed;
-  opacity: .45;
-}
-
-.rtos-stepper-input {
-  appearance: textfield;
-  width: 64px;
-  min-width: 5ch;
-  min-height: 44px;
-  border: none;
-  border-left: 1px solid var(--rule-light);
-  border-right: 1px solid var(--rule-light);
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 16px;
-  text-align: center;
-  padding: var(--space-2) var(--space-4);
-}
-
-.rtos-stepper-input::-webkit-outer-spin-button,
-.rtos-stepper-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.rtos-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-8);
-  font-size: 11px;
-  letter-spacing: .04em;
-  color: var(--ink-mute);
-  font-family: var(--font-mono);
-}
-
-.rtos-state {
-  font-weight: 500;
-  color: var(--brand);
-}
-
-.rtos-state.is-bad {
-  color: var(--rtos-miss);
-}
-
-@media (max-width: 560px) {
-  .rtos-row {
-    grid-template-columns: 42px minmax(0, 1fr);
-    row-gap: 8px;
-  }
-
-  .rtos-row-name {
-    grid-row: span 2;
-    align-self: start;
-    padding-top: 16px;
-  }
-
-  .rtos-field {
-    display: grid;
-    grid-template-columns: 10px minmax(0, 1fr);
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .rtos-stepper {
-    display: flex;
-    width: 100%;
-  }
-
-  .rtos-stepper-input {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 5ch;
-  }
+@media (forced-colors: active) {
+  .sched-track .sched-run, .sched-key i, .sched-meter i { forced-color-adjust: none; background: CanvasText; }
+  .is-slow .sched-run { background: Highlight; color: HighlightText; }
+  .sched-track :is(.sched-edge, .sched-wait) { forced-color-adjust: none; background: GrayText; }
+  .sched-miss, .sched-wait--late { forced-color-adjust: none; background: Mark; }
+  .sched-miss span { background: Mark; color: MarkText; }
+  .sched-meter { border: 1px solid CanvasText; }
 }

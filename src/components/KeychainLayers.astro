@@ -1,0 +1,25 @@
+---
+/* The front of the keychain split into its fabrication layers, from the board file. */
+import { BOARD, FRONT } from "../scripts/demos/keychain-chase/board.js";
+const viewBox = `-1 -1 ${BOARD.width + 2} ${BOARD.height + 2}`;
+const [hx, hy] = FRONT.hole;
+const board = `${FRONT.outline}M${hx - 2.25} ${hy}a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0Z`;
+---
+<ul class="kc-layers">
+  <li>
+    <svg {viewBox} aria-hidden="true"><path class="kc-art-copper" fill-rule="evenodd" d={board} />{FRONT.feet.map(d => <path class="kc-art-paper" d={d} />)}{FRONT.windows.map(([x, y]) => <circle class="kc-art-paper" cx={x} cy={y} r="2" />)}<path class="kc-art-edge" fill-rule="evenodd" d={board} /></svg>
+    <strong>Copper</strong>Left out under both feet and at the five LED windows.
+  </li>
+  <li>
+    <svg {viewBox} aria-hidden="true"><path class="kc-art-mask" fill-rule="evenodd" d={board} /><path class="kc-art-paper" d={FRONT.star} />{FRONT.windows.map(([x, y]) => <circle class="kc-art-paper" cx={x} cy={y} r="2" />)}<path class="kc-art-edge" fill-rule="evenodd" d={board} /></svg>
+    <strong>Solder mask</strong>Open over the star, so its copper gets a shiny tin finish (HASL).
+  </li>
+  <li>
+    <svg {viewBox} aria-hidden="true"><path class="kc-art-edge" fill-rule="evenodd" d={board} /><g class="kc-art-silk">{FRONT.silkLines.map(d => <path d={d} />)}{FRONT.silkFills.map(d => <path class="is-solid" d={d} />)}</g></svg>
+    <strong>Silkscreen</strong>White ink for the eyes and the smile.
+  </li>
+  <li>
+    <svg {viewBox} aria-hidden="true"><path class="kc-art-mask" fill-rule="evenodd" d={board} /><path class="kc-art-tin" d={FRONT.star} />{FRONT.feet.map(d => <path class="kc-art-bare" d={d} />)}{FRONT.windows.map(([x, y]) => <circle class="kc-art-window" cx={x} cy={y} r="2" />)}<g class="kc-art-silk" style="color:#fff">{FRONT.silkLines.map(d => <path d={d} />)}{FRONT.silkFills.map(d => <path class="is-solid" d={d} />)}</g></svg>
+    <strong>Together</strong>The feet look darker because there is no copper behind them.
+  </li>
+</ul>

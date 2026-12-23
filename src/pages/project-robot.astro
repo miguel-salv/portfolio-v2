@@ -3,47 +3,41 @@ import ProjectLayout from "../layouts/ProjectLayout.astro";
 import { projects } from "../data/projects";
 import ProjectSection from "../components/ProjectSection.astro";
 import HardwareDemo from "../components/HardwareDemo.astro";
+import RobotSystemDiagram from "../components/RobotSystemDiagram.astro";
+import { OPENING } from "../scripts/demos/robot-link/link.js";
+import { panelMarkup } from "../scripts/demos/robot-link/view.js";
 import "../styles/demo-robot.css";
+
 ---
 <ProjectLayout project={projects.robot}>
-      <ProjectSection id="overview" title="Overview">
-        <p>Built for CMU's Build18 competition, our team developed an autonomous trash-collection robot that identifies and retrieves discarded items, specifically water bottles. The system combines a Raspberry Pi running machine-learning computer vision with an Arduino Uno for motor control and physical manipulation.</p>
-        <p>As the lead for electronics and power systems, I focused on hardware reliability, power delivery, and hardware-firmware integration across the robot's subsystems.</p>
-      </ProjectSection>
-      <ProjectSection id="system-overview" title="System Overview">
-        <p>The robot continuously scans its environment with a camera feed processed by a machine-learning model on the Raspberry Pi. When a bottle is localized, the Pi calculates the trajectory and sends movement commands to the Arduino, which drives the robot and actuates a motorized robotic arm to pick it up.</p>
-        <p>This split architecture kept the heavy vision processing separate from the real-time hardware control needed for navigation and pickup.</p>
-      </ProjectSection>
-      <ProjectSection id="power-systems" title="Power Systems">
-        <p>I engineered a custom 9V quad-motor H-bridge drive system for the robot's mobility. The power distribution network had to provide stable current to the motors and H-bridges while preventing brownouts on the logic boards during high-torque movements and arm actuation.</p>
-      </ProjectSection>
-      <ProjectSection id="firmware" title="Firmware">
-        <p>I designed a bidirectional UART serial protocol between the Raspberry Pi and Arduino. The Pi streamed direction commands from the ML model's bounding boxes, while the Arduino acknowledged commands and reported execution status. Frames used a start byte, a command, an argument, and a checksum.</p>
-        <div class="protocol-table-wrap" tabindex="0" role="region" aria-label="UART command frames" aria-describedby="protocol-scroll-hint">
-          <table class="protocol-table">
-            <caption>Pi &rarr; Arduino command frame</caption>
-            <thead>
-              <tr><th scope="col">Start</th><th scope="col">Command</th><th scope="col">Argument</th><th scope="col">Checksum</th><th scope="col">Meaning</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>AA</td><td>01</td><td>0E</td><td>A5</td><td>BRG +14&deg; (bearing offset)</td></tr>
-              <tr><td>AA</td><td>02</td><td>0C</td><td>A4</td><td>FWD 12in (distance)</td></tr>
-              <tr><td>AA</td><td>03</td><td>01</td><td>A8</td><td>ARM CLOSE (grab)</td></tr>
-              <tr><td>AA</td><td>00</td><td>00</td><td>AA</td><td>STOP</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="protocol-scroll-hint" id="protocol-scroll-hint">Scroll horizontally to read each command’s meaning.</p>
-        <p>The simulator below reconstructs that sensing-to-actuation loop end to end: place a bottle, watch the CV confidence lock on, and follow the live command frames as the robot turns, drives, and grabs.</p>
-        <HardwareDemo demo="robot-cv" className="hardware-demo--robot" fallbackSrc="/assets/projects/robot/cover.webp" fallbackAlt="Trash collection robot chassis" fallbackWidth={1820} fallbackHeight={1112} fallbackCaption="CV demo unavailable. Showing robot hardware." frameLabel="Interactive CV detection and UART pipeline simulator" captionClass="demo-instructions"><strong>Run the detection pipeline</strong><span class="demo-input-row"><b>Pointer</b><span>Click the scene or select “Place a bottle.”</span></span><span class="demo-input-row"><b>Touch</b><span>Tap the scene or select “Place a bottle.”</span></span><span class="demo-input-row"><b>Keyboard</b><span>Tab to “Place a bottle” and press Enter or Space.</span></span></HardwareDemo>
-      </ProjectSection>
-      <ProjectSection id="results" title="Results">
-        <p>Across 20 bottle trials, the vision stack detected the bottle successfully in 18, producing a 90% observed detection rate. The UART bridge translated detections into bearing, drive, and grab frames while the custom power path kept motors and logic boards stable through high-torque moves and arm actuation.</p>
-        <dl class="spec-list">
-          <div class="spec-row"><dt>Detection rate</dt><dd>18 successful bottle detections across 20 trials (90%)</dd></div>
-          <div class="spec-row"><dt>Control path</dt><dd>Checksummed Pi &rarr; Arduino UART frames</dd></div>
-          <div class="spec-row"><dt>Power</dt><dd>9V quad H-bridge without logic brownouts</dd></div>
-        </dl>
-      </ProjectSection>
+  <ProjectSection id="how-it-works" title="From camera to gripper">
+    <p>Our team built this robot for Build18, a build competition at Carnegie Mellon. Its job was to spot a water bottle, drive up to it and close an arm around it.</p>
+    <p>A Raspberry Pi finds the bottle, and an Arduino Uno runs the motors and the arm.</p>
+    <RobotSystemDiagram />
+  </ProjectSection>
 
+  <ProjectSection id="message-link" title="Catching a garbled message">
+    <p>The Pi sends commands to the Arduino over a UART, a serial connection that carries one bit at a time. Motors nearby make electrical noise, and one wrong bit can turn “drive 12 inches” into “drive 140 inches”.</p>
+    <p>So I gave every message four bytes: a fixed start byte, a command, an argument, and a checksum worked out from the other three. If the sum doesn’t match on arrival, the message changed on the way. The Arduino acknowledged commands and reported its status over the same link.</p>
+    <p>This message already has a wrong bit. Send it and see what the Arduino does.</p>
+    <HardwareDemo demo="robot-link" className="hardware-demo--robot-link" fallbackSrc="/assets/projects/robot/cover.webp" fallbackAlt="A drive message with one flipped bit, refused by the checksum" fallbackWidth={1820} fallbackHeight={1112} fallbackCaption="The message demo didn’t load. This is the robot it describes." frameLabel="Message from the Pi to the Arduino, with bits you can flip" basis="Simulated with the project’s real messages. The robot’s response is illustrative.">
+      <Fragment slot="static"><Fragment set:html={panelMarkup(OPENING, { interactive: false })} /></Fragment>
+    </HardwareDemo>
+    <p>The checksum makes every column of bits hold an even number of 1s. One flipped bit always leaves a column odd, so it is always caught. Two flips in the same column cancel out: of the 496 ways to flip two bits, 24 get through. An 8-bit CRC, a stronger check of the same size, would catch them all.</p>
+  </ProjectSection>
+
+  <ProjectSection id="power" title="Keeping the computers on">
+    <p>Motors draw the most current when they start or push hard. If that pulls the supply voltage too low, the computers reset in the middle of a move.</p>
+    <p>I built the 9&nbsp;V drive for the four wheel motors and its power distribution. Each motor runs through an H-bridge, a set of switches that can run it forward or backward. The logic boards stayed on through high-torque moves and while the arm was working.</p>
+  </ProjectSection>
+
+  <ProjectSection id="results" title="18 of 20 bottles detected">
+    <p>The vision model found the bottle in 18 of 20 trials. This tested detection only, not complete pickups.</p>
+    <figure class="visual robot-trials">
+      <div class="robot-trials-marks" role="img" aria-label="18 bottles detected, 2 missed">
+        {Array.from({ length: 20 }, (_, i) => <svg class={i < 18 ? "is-found" : "is-missed"} viewBox="0 0 20 44" aria-hidden="true"><path d="M7 2h6v6c0 3 5 4 5 9v22a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V17c0-5 5-6 5-9Z" /></svg>)}
+      </div>
+      <figcaption>Filled: detected. Outlined: missed.</figcaption>
+    </figure>
+  </ProjectSection>
 </ProjectLayout>

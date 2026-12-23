@@ -1,40 +1,46 @@
 ---
 import ProjectLayout from "../layouts/ProjectLayout.astro";
 import { projects } from "../data/projects";
+import { vehicle } from "../data/chapters/vehicle";
 import ProjectSection from "../components/ProjectSection.astro";
 import HardwareDemo from "../components/HardwareDemo.astro";
 import ContextSwitch from "../components/ContextSwitch.astro";
 import ResponsiveImage from "../components/ResponsiveImage.astro";
+import { defaultState, evaluate } from "../scripts/demos/vehicle-rtos/model.js";
+import { viewHTML } from "../scripts/demos/vehicle-rtos/timeline.js";
 import "../styles/demo-vehicle.css";
+
+const [overview, scheduling, contextSwitch, startup, car] = vehicle;
+const still = viewHTML(evaluate({ ...defaultState(), work: 179 }));
 ---
 <ProjectLayout project={projects.vehicle} relatedProject={projects["drive-by-wire"]}>
-      <ProjectSection id="overview" title="Overview">
-        <p>I built a preemptive RTOS on an STM32 Cortex-M4, from the ARM reset vector and exception handlers to the scheduler and device drivers. To exercise it on hardware, I ran a motor-control loop, interrupt-driven UART telemetry, and LCD updates as concurrent tasks on a small vehicle.</p>
+      <ProjectSection {...overview}>
+        <p>This car has one small processor and three jobs for it: hold the speed of both motors, report the speeds over a cable, and redraw a screen. The project is the operating system that shares the processor between them.</p>
+        <p>Each job is a <strong>thread</strong>, a program that behaves as if it had the processor to itself. Each run of a thread has a <strong>deadline</strong>, and an answer that comes late counts as a failure. So the scheduler can stop a thread partway through, run a more urgent one, and then carry on exactly where it left off.</p>
+        <p>It worked on the car. With all three threads running, I measured an average wheel-speed error of less than 10% of the target, using encoder telemetry sent over UART, the chip’s serial port.</p>
       </ProjectSection>
-      <ProjectSection id="firmware" title="Kernel and drivers">
-        <p>I wrote the system bootloader in ARMv7-M assembly to initialize the exception vector table and stack pointers, then built bare-metal C drivers using MMIO for PWM, ADC, I2C, and interrupt-driven UART.</p>
-        <p>Preemptive multitasking uses the ARM Cortex-M exception model with separate process and kernel stacks for each thread. Thread code runs on PSP; exception handlers use MSP. SysTick tracks thread budgets and pends PendSV. Its assembly wrapper saves PSP and the remaining registers, while the C handler records that kernel frame in the thread control block (TCB) and selects the next runnable thread. The same wrapper then restores the selected context before exception return.</p>
+      <ProjectSection {...scheduling}>
+        <p>These are the car’s own threads. PID holds the wheel speeds, LCD redraws the screen, and UART sends the report. Make PID slower and see what breaks.</p>
+        <HardwareDemo demo="vehicle-rtos" className="hardware-demo--vehicle" fallbackSrc="/assets/projects/vehicle/pcb.jpg" fallbackAlt="Schedule of the car’s three threads with PID slowed to 179 ms, where UART misses its deadline at 1000 ms" fallbackWidth={1600} fallbackHeight={1200} fallbackCaption="The scheduler demo could not load. This is the car’s carrier board." frameLabel="Scheduler simulation" basis="Simulated with the timing and ranks from the car’s final firmware.">
+          <Fragment slot="static"><div class="sched demo-panel"><div class="sched-view" set:html={still} /></div></Fragment>
+          <span class="sched-key"><span><i></i>running</span><span><i class="is-waiting"></i>waiting its turn</span><span><i class="is-deadline"></i>deadline</span></span>
+        </HardwareDemo>
+        <p>The real kernel guards against this. It refuses any new thread that would push the load past a safe limit, and it pauses a thread that uses up its time until that thread’s next period.</p>
+      </ProjectSection>
+      <ProjectSection {...contextSwitch}>
+        <p>To stop a thread and restart it later, the kernel has to save everything the thread left in the processor’s registers, then load what the next thread left there. One wrong value corrupts the thread that comes back.</p>
         <ContextSwitch />
-        <p>Task priorities are assigned by a rate-monotonic scheduler validated against the utilization bound, with an SVC path bridging user and kernel space, newlib support for <code>printf</code> and <code>malloc</code>, and priority-inheritance mutexes (HLP/IPCP) to bound priority inversion.</p>
       </ProjectSection>
-      <ProjectSection id="results" title="Scheduling on the bench">
-        <p>The selected PID, UART, and LCD parameters produce 71.25% modeled utilization, below the 77.98% rate-monotonic utilization bound for three tasks. The simulator below reconstructs that task set so you can explore the analytical schedulability margin.</p>
-        <dl class="spec-list">
-          <div class="spec-row"><dt>Modeled task utilization</dt><dd>71.25% across PID, UART, and LCD threads</dd></div>
-          <div class="spec-row"><dt>Schedulability bound</dt><dd>77.98% for three tasks</dd></div>
-          <div class="spec-row"><dt>Scheduling result</dt><dd>Analytically schedulable under the selected RMS task parameters</dd></div>
-        </dl>
-        <HardwareDemo demo="vehicle-rtos" className="hardware-demo--vehicle" fallbackSrc="/assets/projects/vehicle/pcb.jpg" fallbackAlt="Vehicle carrier board PCB layout" fallbackWidth={1600} fallbackHeight={1200} fallbackCaption="RTOS demo unavailable. Showing carrier PCB." frameLabel="Interactive rate-monotonic scheduler timeline" captionClass="demo-instructions"><strong>Adjust the scheduler</strong><span class="demo-input-row"><b>Pointer</b><span>Click the &minus;/+ controls to change task timing.</span></span><span class="demo-input-row"><b>Touch</b><span>Tap the &minus;/+ controls to change task timing.</span></span><span class="demo-input-row"><b>Keyboard</b><span>Tab to each control and press Enter or Space.</span></span></HardwareDemo>
+      <ProjectSection {...startup}>
+        <p>There is no other operating system underneath. Startup code in ARM assembly sets up memory, and the kernel sets up the hardware. The car’s program then runs with limited access, so it has to ask the kernel for things such as new threads, motor speed and printing.</p>
+        <p>I wrote the drivers for the serial port, the wheel encoders, motor power and the screen. Threads share data through locks that keep an urgent thread from waiting long for a less important one.</p>
       </ProjectSection>
-      <ProjectSection id="pcb-design" title="Test platform">
-        <p>I designed a two-layer carrier board in Autodesk Fusion to connect the STM32 Nucleo to the vehicle hardware. It distributes 5 V and 3.3 V through LM1084 regulators and routes signals to the L298 H-bridges, quadrature encoders, servos, and I²C LCD.</p>
-        <figure class="visual pcb-figure" data-plate="Carrier board layout, STM32 Nucleo">
-          <ResponsiveImage asset="vehicle-pcb" alt="Vehicle carrier board PCB layout with STM32 Nucleo, L298 motor driver, encoder and LCD headers" />
-          <figcaption>Carrier board for the STM32 Nucleo, with connections for power, motor drivers, encoders, and the LCD.</figcaption>
+      <ProjectSection {...car}>
+        <p>I designed a two-layer carrier board in Autodesk Fusion to connect the STM32 Nucleo, the board that holds the processor, to the rest of the car. It makes 5 V and 3.3 V, drives the motors through an L298, and has connections for the encoders, servos and LCD.</p>
+        <figure class="visual pcb-figure" data-plate="Carrier board, partly assembled">
+          <ResponsiveImage asset="vehicle-pcb" alt="Green carrier circuit board on a wooden bench, with an L298 motor driver at left, three voltage regulators at right, two white connectors, and empty holes for the Nucleo board" />
+          <figcaption>The carrier board, before the Nucleo went on.</figcaption>
         </figure>
-      </ProjectSection>
-      <ProjectSection id="motor-control" title="Motor-control workload">
-        <p>The vehicle used EXTI interrupts to decode quadrature encoder signals and hardware-timer PWM to drive the motors. With the PID loop running alongside UART telemetry and LCD updates, I measured less than 10% average wheel-speed error from the target using encoder telemetry over UART.</p>
       </ProjectSection>
 
 </ProjectLayout>

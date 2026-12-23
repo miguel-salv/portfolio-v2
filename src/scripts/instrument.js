@@ -203,7 +203,7 @@ function init(root) {
   // ---------------------------------------------------------------------------
   // Renderers. A 2D heatmap ships by default; when WebGL is available we lazily
   // upgrade to a 3D relief of the same surface. Both expose the same interface
-  // ({el, render, refreshPalette, pointerToDeg, resize, dispose}), and render()
+  // ({el, render, refreshPalette, pointerToDeg, ballAt, nearestDeg, resize, dispose}), and render()
   // takes a scene snapshot {m1, m2, trail, matchGlow} in degrees.
   // ---------------------------------------------------------------------------
   function create2DRenderer(mount) {
@@ -330,6 +330,13 @@ function init(root) {
           clampDeg(Math.round(px * MOTOR_MAX_POS)),
           clampDeg(Math.round((1 - py) * MOTOR_MAX_POS)),
         ];
+      },
+      ballAt(m1, m2) {
+        const r = canvas.getBoundingClientRect();
+        return [r.left + (m1 / MOTOR_MAX_POS) * r.width, r.top + (1 - m2 / MOTOR_MAX_POS) * r.height];
+      },
+      nearestDeg(clientX, clientY) {
+        return this.pointerToDeg({ clientX, clientY });
       },
       resize() {},
       dispose() {
@@ -492,45 +499,66 @@ function init(root) {
     setPositions(Number(c1Input.value), Number(c2Input.value));
     refresh();
   }
+  // Taking hold of a slider stops the tuning loop, which would move it away.
+  for (const input of [c1Input, c2Input]) input.addEventListener("pointerdown", () => { if (loop.running) stopAuto(false); }, { signal });
   c1Input.addEventListener("input", onSlider, { signal });
   c2Input.addEventListener("input", onSlider, { signal });
   c1Input.addEventListener("change", () => announce(`Capacitor 1 ${state.motor1Pos} degrees. VSWR ${currentVSWR().toFixed(2)} to 1.`), { signal });
   c2Input.addEventListener("change", () => announce(`Capacitor 2 ${state.motor2Pos} degrees. VSWR ${currentVSWR().toFixed(2)} to 1.`), { signal });
 
   // Draggable field (pointer enhancement; sliders remain the a11y path).
-  // pointerToDeg lives on the active renderer and rebinds on 3D upgrade.
+  // The ball can be taken from anywhere close to it and follows the pointer from
+  // there; pressing elsewhere on the sheet brings it over. Position lookups live
+  // on the active renderer and rebind on 3D upgrade.
   const phoneInput = window.matchMedia('(max-width: 760px)');
   const pageSwipe = () => Boolean(root.closest('[data-matcher-exhibit]')) && phoneInput.matches;
   let dragging = false;
+  let grip = [0, 0]; // Pointer minus ball, kept for the whole drag
   let pointerRaf = 0;
-  let pendingPointerEvent = null;
+  let pendingPointer = null;
 
+  function gripOn(x, y, touch) {
+    const [bx, by] = renderer.ballAt(m1deg(), m2deg());
+    return Math.hypot(x - bx, y - by) <= (touch ? 34 : 24) ? [x - bx, y - by] : null;
+  }
+  function moveBall([x, y], from = [m1deg(), m2deg()]) {
+    const deg = renderer.nearestDeg(x - grip[0], y - grip[1], from);
+    setPositions(deg[0], deg[1]);
+    syncInputs();
+    refresh();
+  }
   function onPointerDown(event) {
-    // The embedded phone plot is a scrolling surface. Its sliders tune both axes.
-    if (event.pointerType === "touch" && pageSwipe()) return;
-    const deg = renderer.pointerToDeg(event);
-    if (!deg) return;
+    if (event.button || dragging) return;
+    const point = [event.clientX, event.clientY];
+    const touch = event.pointerType === "touch";
+    const held = gripOn(...point, touch);
+    // The embedded phone plot scrolls the page, except from the ball itself.
+    if (!held && touch && pageSwipe()) return;
+    const deg = held ? null : renderer.pointerToDeg(event);
+    if (!held && !deg) return;
+    if (!touch) event.preventDefault(); // No text selection while dragging
     dragging = true;
+    grip = held || [0, 0];
+    renderer.el.style.cursor = "grabbing";
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch (_) { /* Capture optional */ }
     stopAuto(false);
     trail.length = 0;
-    setPositions(deg[0], deg[1]);
-    syncInputs();
-    refresh();
+    if (held) refresh();
+    else moveBall(point, deg);
   }
   function onPointerMove(event) {
-    if (!dragging) return;
-    pendingPointerEvent = event;
+    if (!dragging) {
+      if (event.pointerType !== "touch") renderer.el.style.cursor = gripOn(event.clientX, event.clientY) ? "grab" : "";
+      return;
+    }
+    pendingPointer = [event.clientX, event.clientY];
     if (pointerRaf) return;
     pointerRaf = requestAnimationFrame(() => {
       pointerRaf = 0;
-      const deg = renderer.pointerToDeg(pendingPointerEvent);
-      if (!deg) return;
-      setPositions(deg[0], deg[1]);
-      syncInputs();
-      refresh();
+      moveBall(pendingPointer);
+      pendingPointer = null;
     });
   }
   function onPointerEnd(event) {
@@ -538,7 +566,10 @@ function init(root) {
     dragging = false;
     cancelAnimationFrame(pointerRaf);
     pointerRaf = 0;
-    pendingPointerEvent = null;
+    // A quick flick ends before its last move is drawn.
+    if (pendingPointer) moveBall(pendingPointer);
+    pendingPointer = null;
+    renderer.el.style.cursor = "";
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch (_) { /* Ignore */ }
@@ -552,6 +583,11 @@ function init(root) {
     el.addEventListener("pointermove", onPointerMove, { signal });
     el.addEventListener("pointerup", onPointerEnd, { signal });
     el.addEventListener("pointercancel", onPointerEnd, { signal });
+    // Taking the ball by touch keeps the page still; any other touch scrolls it.
+    el.addEventListener("touchstart", (event) => {
+      const [touch] = event.changedTouches;
+      if (event.touches.length === 1 && gripOn(touch.clientX, touch.clientY, true)) event.preventDefault();
+    }, { signal, passive: false });
   }
   bindPointer(renderer.el);
 

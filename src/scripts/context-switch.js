@@ -1,12 +1,12 @@
 // A conceptual trace of the documented RTOS, advanced only by the visitor.
 export const contextSteps = [
-  { title: 'Thread A is running', description: 'Thread A executes on its process stack (PSP). This kernel also keeps a separate kernel stack for each thread.', nodes: ['thread-a'], edge: null },
-  { title: 'SysTick requests a switch', description: 'Exception entry saves the hardware frame on PSP. SysTick updates thread budgets and pends PendSV.', nodes: ['tick'], edge: 'tick' },
-  { title: 'PendSV takes over', description: 'The deferred exception enters the kernel’s handler path, using MSP.', nodes: ['handler'], edge: 'handler' },
-  { title: 'Save Thread A’s context', description: 'The wrapper pushes PSP, R4–R11 and LR onto the kernel stack. The C handler records that saved frame in Thread A’s TCB.', nodes: ['handler', 'save', 'store'], edge: null },
-  { title: 'Choose the next runnable thread', description: 'Still inside PendSV, the scheduler checks runnable threads in priority order. Here, it selects Thread B.', nodes: ['handler', 'tcb', 'select'], edge: 'tcb' },
-  { title: 'Restore Thread B’s context', description: 'The C handler returns Thread B’s saved kernel frame to the same PendSV wrapper. It restores MSP, registers and PSP; no second exception is entered.', nodes: ['handler', 'restore'], edge: 'restore' },
-  { title: 'Thread B resumes', description: 'Exception return restores the hardware frame from Thread B’s PSP and resumes its execution.', nodes: ['thread-b'], edge: 'thread-b' },
+  { title: 'Thread A is running', description: 'Thread A uses its own stack. The kernel keeps a second, private stack for each thread.', nodes: ['thread-a'], edge: null },
+  { title: 'SysTick requests a switch', description: 'SysTick is a timer. When it interrupts, the processor saves eight registers on Thread A’s stack, and the kernel asks for a switch.', nodes: ['tick'], edge: 'tick' },
+  { title: 'PendSV takes over', description: 'PendSV is a handler meant for this job. It runs once SysTick has finished, on the kernel’s stack.', nodes: ['handler'], edge: 'handler' },
+  { title: 'Save Thread A’s context', description: 'Assembly code saves the other eight registers, R4–R11. C code then saves two stack pointers and a return value.', nodes: ['handler', 'save', 'store'], edge: null },
+  { title: 'Choose the next runnable thread', description: 'The scheduler picks the highest-priority thread that is ready to run. Here, that is Thread B.', nodes: ['handler', 'tcb', 'select'], edge: 'tcb' },
+  { title: 'Restore Thread B’s context', description: 'Still in PendSV, the same steps run in reverse, this time with the values saved for Thread B.', nodes: ['handler', 'restore'], edge: 'restore' },
+  { title: 'Thread B resumes', description: 'On the way out, the processor restores the first eight registers from Thread B’s stack. Thread B carries on where it stopped.', nodes: ['thread-b'], edge: 'thread-b' },
 ];
 
 export function mountContextSwitch(root) {
@@ -37,7 +37,7 @@ export function mountContextSwitch(root) {
     });
     count.textContent = step ? `${index + 1} / ${contextSteps.length}` : 'Overview';
     title.textContent = step?.title || 'The complete context switch';
-    description.textContent = step?.description || 'Follow one handoff from Thread A to Thread B.';
+    description.textContent = step?.description || 'Follow one switch from Thread A to Thread B.';
     next.firstChild.textContent = index < 0 ? 'Step through' : index === contextSteps.length - 1 ? 'Replay' : 'Next step';
     back.disabled = index <= 0;
     reset.disabled = index < 0;

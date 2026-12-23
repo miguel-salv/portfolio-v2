@@ -1,0 +1,54 @@
+---
+// Only connections the write-up states. Filled boxes are the parts I was responsible for.
+const label = "How the robot’s parts connect. The camera feeds the Raspberry Pi, which finds the bottle and picks a command. Commands go to the Arduino Uno over a UART link, and acknowledgements and status come back. The Arduino controls the arm and the H-bridges. The H-bridges take 9 volt motor power and drive the four wheel motors. My parts were the UART link, the motor power and the H-bridges.";
+---
+<figure class="visual robot-system">
+  <svg class="robot-system-wide" viewBox="0 0 760 286" role="img" aria-label={label}>
+    <defs><marker id="rs-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 8 4 0 8Z" /></marker></defs>
+    <g class="rs-line" marker-end="url(#rs-arrow)">
+      <path d="M96 60H136" /><path d="M290 46H450" /><path d="M454 74H294" /><path d="M606 60H650" /><path d="M530 96V160" /><path d="M606 196H650" /><path d="M290 196H450" />
+    </g>
+    <g class="rs-box">
+      <rect x="1" y="24" width="95" height="72" /><rect x="140" y="24" width="150" height="72" /><rect x="454" y="24" width="152" height="72" /><rect x="654" y="24" width="105" height="72" /><rect x="654" y="160" width="105" height="72" />
+    </g>
+    <g class="rs-box rs-box--mine">
+      <rect x="318" y="32" width="108" height="56" /><rect x="140" y="160" width="150" height="72" /><rect x="454" y="160" width="152" height="72" />
+    </g>
+    <g class="rs-text">
+      <text x="48" y="66">Camera</text>
+      <text x="215" y="56">Raspberry Pi</text><text class="rs-note" x="215" y="78">finds the bottle</text>
+      <text x="372" y="66">UART link</text><text class="rs-note" x="372" y="18">commands →</text><text class="rs-note" x="372" y="112">← replies and status</text>
+      <text x="530" y="56">Arduino Uno</text><text class="rs-note" x="530" y="78">runs the hardware</text>
+      <text x="706" y="66">Arm</text>
+      <text x="215" y="192">Motor power</text><text class="rs-note" x="215" y="214">9 V</text>
+      <text x="530" y="192">H-bridges</text><text class="rs-note" x="530" y="214">switch the motors</text>
+      <text x="706" y="192">4 wheel</text><text x="706" y="212">motors</text>
+    </g>
+    <rect class="rs-swatch" x="1" y="262" width="18" height="18" /><text class="rs-note rs-key" x="30" y="276">My part of the build</text>
+  </svg>
+  <svg class="robot-system-tall" viewBox="0 0 350 420" role="img" aria-label={label}>
+    <defs><marker id="rs-arrow-tall" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8Z" /></marker></defs>
+    <g class="rs-line" marker-end="url(#rs-arrow-tall)">
+      <path d="M71 36H98" /><path d="M150 70V176" /><path d="M202 180V74" /><path d="M252 214H276" /><path d="M176 248V304" /><path d="M71 342H98" /><path d="M252 342H276" />
+    </g>
+    <g class="rs-box">
+      <rect x="1" y="4" width="70" height="66" /><rect x="102" y="4" width="150" height="66" /><rect x="102" y="180" width="150" height="68" /><rect x="280" y="180" width="69" height="68" /><rect x="280" y="308" width="69" height="68" />
+    </g>
+    <g class="rs-box rs-box--mine">
+      <rect x="126" y="104" width="100" height="42" /><rect x="1" y="308" width="70" height="68" /><rect x="102" y="308" width="150" height="68" />
+    </g>
+    <g class="rs-text">
+      <text x="36" y="42">Camera</text>
+      <text x="177" y="33">Raspberry Pi</text><text class="rs-note" x="177" y="54">finds the bottle</text>
+      <text x="176" y="130">UART link</text>
+      <text class="rs-note rs-start" x="236" y="122">replies and</text><text class="rs-note rs-start" x="236" y="138">status ↑</text><text class="rs-note rs-end" x="116" y="130">commands ↓</text>
+      <text x="177" y="210">Arduino Uno</text><text class="rs-note" x="177" y="231">runs the hardware</text>
+      <text x="314" y="219">Arm</text>
+      <text x="36" y="337">Motor</text><text x="36" y="354">power</text><text class="rs-note" x="85" y="330">9 V</text>
+      <text x="177" y="338">H-bridges</text><text class="rs-note" x="177" y="359">switch the motors</text>
+      <text x="314" y="337">4 wheel</text><text x="314" y="354">motors</text>
+    </g>
+    <rect class="rs-swatch" x="1" y="400" width="16" height="16" /><text class="rs-note rs-key" x="26" y="413">My part of the build</text>
+  </svg>
+  <figcaption>Power for the two computers and the arm isn’t shown.</figcaption>
+</figure>

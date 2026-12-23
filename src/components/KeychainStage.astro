@@ -1,0 +1,20 @@
+---
+/* The chase demo's picture at build time: a finished keychain partway through a
+   run, with the three things that happen written out. Shown until the demo loads. */
+import { createChase, press, release, step } from "../scripts/demos/keychain-chase/model.js";
+import { stageMarkup } from "../scripts/demos/keychain-chase/stage.js";
+
+const state = createChase();
+press(state);
+release(state);
+while (state.pulses < 21) step(state);
+const picture = stageMarkup(state, { note: "Partway through a run: pulse 21 of 54. D3 is lit, and U3 has counted three full loops." });
+---
+<div class="demo-panel kc">
+  <Fragment set:html={picture} />
+  <ol class="kc-static-steps">
+    <li>Pressing the button resets both counters and starts the timer.</li>
+    <li>Each pulse moves U2 along, lighting D1 to D5 in turn. The sixth pulse starts the next loop and adds one to U3.</li>
+    <li>On pulse 54, U3 reaches nine and turns off Q1, which cuts the timer’s power.</li>
+  </ol>
+</div>

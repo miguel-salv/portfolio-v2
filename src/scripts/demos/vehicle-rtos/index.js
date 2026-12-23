@@ -1,153 +1,88 @@
-import { createCanvas, createLoop } from "../platform.js";
-import { createScheduler } from "./scheduler.js";
-import { createTimeline } from "./timeline.js";
-import { createControls } from "./controls.js";
+import { WORK, defaultState, evaluate, nextMove, setWork } from './model.js';
+import { viewHTML } from './timeline.js';
 
-// Periods and compute budgets mirror the firmware's PID/UART/LCD timing
-const DEFAULT_TASKS = [
-  { id: "pid", name: "PID", c: 60, t: 100 },
-  { id: "uart", name: "UART", c: 10, t: 200 },
-  { id: "lcd", name: "LCD", c: 100, t: 1600 },
-];
-
-const SIM_SPEED = 0.16;
-const WINDOW_MS = 1600;
-const CANVAS_W = 620;
-const CANVAS_H = 200;
-
-function readTheme() {
-  const style = getComputedStyle(document.documentElement);
-  const v = (name, fallback) => {
-    const val = style.getPropertyValue(name);
-    return val && val.trim() ? val.trim() : fallback;
-  };
-  return {
-    ink: v("--ink", "#292822"),
-    inkMute: v("--ink-mute", "#765d49"),
-    inkFaint: v("--ink-faint", "#7d654c"),
-    rule: v("--rule-light", "#D5D2CC"),
-    laneBgA: v("--surface", "#E8E6E1"),
-    laneBgB: v("--bg", "#E8E6E1"),
-    monoFont: "IBM Plex Mono, ui-monospace, monospace",
-    pid: v("--rtos-pid", v("--brand-light", "#4d789d")),
-    uart: v("--rtos-uart", v("--olive", "#8b7a4b")),
-    lcd: v("--rtos-lcd", v("--stone", "#aaa28f")),
-    idle: v("--rtos-idle", v("--rule-light", "#D5D2CC")),
-    pendsv: v("--rtos-pendsv", v("--ink-mute", "#765d49")),
-    miss: v("--rtos-miss", "#b3392c"),
-  };
-}
+const SWEEP_MS = 900;
 
 export function mount(frame) {
-  const wrap = document.createElement("div");
-  wrap.className = "rtos-demo";
-  frame.appendChild(wrap);
+  const controller = new AbortController();
+  const { signal } = controller;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.createElement('div');
+  root.className = 'sched demo-panel';
+  root.innerHTML = `
+    <div class="sched-view"></div>
+    <div class="sched-controls">
+      <div class="sched-slow">
+        <label class="demo-range"><span>PID work each run</span><output></output><input type="range" min="${WORK.min}" max="${WORK.max}" step="1"></label>
+        <div class="demo-controls"><button type="button" class="demo-button demo-button--primary" data-move></button><button type="button" class="demo-button demo-button--quiet" data-reset>Reset</button></div>
+      </div>
+    </div>
+    <p class="sr-only" role="status"></p>`;
+  const find = selector => root.querySelector(selector);
+  const view = find('.sched-view'), range = find('[type="range"]'), output = find('output');
+  const move = find('[data-move]'), live = find('[role="status"]');
 
-  const canvasWrap = document.createElement("div");
-  canvasWrap.className = "rtos-canvas-wrap";
-  wrap.appendChild(canvasWrap);
+  let state = defaultState();
+  let sweep = null;
+  let announceTimer = 0;
 
-  const { canvas, ctx } = createCanvas(canvasWrap, CANVAS_W, CANVAS_H, { dprCap: 2 });
-  canvas.style.width = "100%";
-  canvas.style.height = "auto";
-  canvas.style.aspectRatio = `${CANVAS_W} / ${CANVAS_H}`;
-  canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "Scrolling rate-monotonic scheduling timeline for the PID, UART, and LCD tasks");
-
-  const timeline = createTimeline(ctx, CANVAS_W, CANVAS_H, { windowMs: WINDOW_MS });
-  const scheduler = createScheduler(DEFAULT_TASKS);
-
-  let colors = readTheme();
-  let snapshot = scheduler.getSnapshot();
-
-  const themeObserver = new MutationObserver(() => {
-    colors = readTheme();
-    renderAt(snapshot.clockMs);
-  });
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
-  // The canvas draws in a fixed CANVAS_W space but is stretched to 100% width,
-  // so on mobile the coordinate space shrinks and text with it. Scale label
-  // fonts up by the shrink ratio to hold a roughly constant on-screen size.
-  const syncCanvasScale = () => {
-    const cssW = canvas.clientWidth;
-    if (!cssW) return;
-    timeline.setScale(Math.min(1.6, Math.max(1, CANVAS_W / cssW)));
-    renderAt(snapshot.clockMs);
-  };
-  const sizeObserver = "ResizeObserver" in window
-    ? new ResizeObserver(syncCanvasScale)
-    : null;
-  sizeObserver?.observe(canvas);
-
-  // nowMs may lead snapshot.clockMs between ticks so the timeline scrolls at
-  // the display's refresh rate, not the slower sim rate
-  function renderAt(nowMs) {
-    timeline.draw(snapshot, colors, nowMs);
-    controls.updateStats(snapshot);
+  function render() {
+    const result = evaluate(state);
+    view.innerHTML = viewHTML(result);
+    output.textContent = `${state.work} of ${WORK.max} ms`;
+    range.value = state.work;
+    range.setAttribute('aria-valuetext', `${state.work} ms. ${result.verdict}`);
+    // While the slider is sweeping, the button keeps the name it was pressed under.
+    if (!sweep) move.textContent = nextMove(state).label;
+    return result;
+  }
+  // The picture updates on every step. Screen readers hear one summary at rest.
+  function settle() {
+    const { verdict, why } = render();
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => { live.textContent = `${verdict}. ${why}`; }, 500);
+  }
+  function stopSweep(finish = false) {
+    if (!sweep) return;
+    cancelAnimationFrame(sweep.frame);
+    const { target } = sweep;
+    sweep = null;
+    if (finish) state = setWork(state, target);
+  }
+  function sweepTo(target) {
+    if (motion.matches) { state = setWork(state, target); settle(); return; }
+    const from = state.work;
+    let began = 0;
+    const step = now => {
+      began ||= now;
+      const t = Math.min(1, (now - began) / SWEEP_MS);
+      const next = setWork(state, from + (target - from) * (1 - (1 - t) ** 3));
+      if (t === 1) { stopSweep(true); settle(); return; }
+      if (next.work !== state.work) { state = next; render(); }
+      sweep.frame = requestAnimationFrame(step);
+    };
+    sweep = { target, frame: requestAnimationFrame(step) };
+  }
+  function show(next) {
+    stopSweep();
+    state = next;
+    settle();
   }
 
-  const controls = createControls(DEFAULT_TASKS, {
-    onChange(taskId, key, value) {
-      scheduler.setTaskParam(taskId, key, value);
-      snapshot = scheduler.getSnapshot();
-      renderAt(snapshot.clockMs);
-    },
-  });
-  wrap.appendChild(controls.el);
+  range.addEventListener('input', () => { stopSweep(); state = setWork(state, range.value); settle(); }, { signal });
+  move.addEventListener('click', () => {
+    // A second press while it is moving skips to the end.
+    if (sweep) { stopSweep(true); settle(); return; }
+    sweepTo(nextMove(state).work);
+  }, { signal });
+  find('[data-reset]').addEventListener('click', () => show(defaultState()), { signal });
 
-  const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let active = true;
-
-  const loop = createLoop(
-    (dtMs) => {
-      scheduler.advance(dtMs * SIM_SPEED);
-      snapshot = scheduler.getSnapshot();
-    },
-    {
-      fixedStep: 1000 / 45,
-      // Extrapolate by leftover accumulator time so a 45Hz sim step
-      // doesn't judder on a 60/120/144Hz display
-      render(leftoverMs) {
-        renderAt(snapshot.clockMs + leftoverMs * SIM_SPEED);
-      },
-    }
-  );
-
-  if (reducedMotionMQ.matches) {
-    scheduler.advance(2200);
-    snapshot = scheduler.getSnapshot();
-    renderAt(snapshot.clockMs);
-  } else {
-    loop.start();
-  }
-
-  const onReducedMotionChange = (e) => {
-    if (e.matches) {
-      loop.stop();
-      renderAt(snapshot.clockMs);
-    } else if (active && !document.hidden && document.contains(frame)) {
-      loop.start();
-    }
-  };
-  if (reducedMotionMQ.addEventListener) reducedMotionMQ.addEventListener("change", onReducedMotionChange);
-  else reducedMotionMQ.addListener(onReducedMotionChange);
+  render();
+  frame.append(root);
 
   return {
-    pause() {
-      active = false;
-      loop.stop();
-    },
-    resume() {
-      active = true;
-      if (!reducedMotionMQ.matches) loop.start();
-    },
-    destroy() {
-      loop.stop();
-      themeObserver.disconnect();
-      sizeObserver?.disconnect();
-      if (reducedMotionMQ.removeEventListener) reducedMotionMQ.removeEventListener("change", onReducedMotionChange);
-      else reducedMotionMQ.removeListener(onReducedMotionChange);
-    },
+    pause() { if (sweep) { stopSweep(true); settle(); } },
+    resume() {},
+    destroy() { stopSweep(); clearTimeout(announceTimer); controller.abort(); },
   };
 }

@@ -1,0 +1,11 @@
+---
+// The chamber session from first plasma, drawn from the log at build time.
+import data from "../scripts/demos/matcher-log/data.json";
+import { overviewChart } from "../scripts/demos/matcher-log/chart.js";
+const wide = { width: 800, height: 300 }, narrow = { width: 350, height: 280 };
+const label = `Logged VSWR for the 45 minutes the plasma was lit. It settles, then stays between ${data.rest.low.toFixed(2)} and ${data.rest.high.toFixed(2)} for 42 minutes with both motors still, then jumps twice and recovers just before the plasma goes out.`;
+---
+<div class="log-overview">
+  <svg class="log-chart log-chart--wide" viewBox={`0 0 ${wide.width} ${wide.height}`} role="img" aria-label={label} set:html={overviewChart(data, wide)} />
+  <svg class="log-chart log-chart--narrow" viewBox={`0 0 ${narrow.width} ${narrow.height}`} role="img" aria-label={label} set:html={overviewChart(data, narrow)} />
+</div>

@@ -1,314 +1,162 @@
 import { createLoop } from "../platform.js";
+import { LOOPS, PULSES, advance, createChase, levels, press, release, step } from "./model.js";
+import { controlsMarkup, flags, labels, stageMarkup } from "./stage.js";
 
-const LED_COUNT = 5;
-const CLOCK_HZ = 10;
-const LOOPS_BEFORE_SHUTOFF = 9;
-const STEP_MS = 1000 / CLOCK_HZ;
+const TAP_MS = 120;
+const OFF_NOTE = "Off. U3 has reached 9, so Q1 keeps the 555 unpowered.";
 
 export function mount(frame) {
-  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let reducedMotion = motionQuery.matches;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const abort = new AbortController();
+  const { signal } = abort;
+  let s = createChase();
+  // It runs in real time after a press, and waits once you step through it.
+  let paused = calm.matches;
+  let event = null;
+  let visible = true;
+  let tapTimer = 0;
+  let lastUp = -Infinity;
 
   const root = document.createElement("div");
-  root.className = "keychain-demo";
-  frame.appendChild(root);
+  root.className = "demo-panel kc";
+  root.innerHTML = stageMarkup(s, { note: OFF_NOTE }) + controlsMarkup();
+  frame.append(root);
 
-  const stage = document.createElement("div");
-  stage.className = "keychain-stage";
-  root.appendChild(stage);
+  const find = name => root.querySelector(`[data-${name}]`);
+  const pressButton = find("press");
+  const stepButton = find("step");
+  const note = find("note");
+  const live = find("live");
+  const lit = [...root.querySelectorAll("[data-k]")].filter(node => node.dataset.k);
+  const texts = [...root.querySelectorAll("[data-t]")];
+  const loop = createLoop(tick);
 
-  const stageLabel = document.createElement("div");
-  stageLabel.className = "keychain-stage-label mono";
-  stageLabel.textContent = "LED outputs";
-  stage.appendChild(stageLabel);
-
-  const ledRow = document.createElement("div");
-  ledRow.className = "keychain-led-row";
-  stage.appendChild(ledRow);
-
-  const leds = [];
-  for (let i = 0; i < LED_COUNT; i++) {
-    const cell = document.createElement("div");
-    cell.className = "keychain-led-cell";
-
-    const lamp = document.createElement("span");
-    lamp.className = "keychain-led";
-    lamp.setAttribute("aria-hidden", "true");
-
-    const tag = document.createElement("span");
-    tag.className = "keychain-led-tag mono";
-    tag.textContent = `Q${i}`;
-
-    cell.appendChild(lamp);
-    cell.appendChild(tag);
-    ledRow.appendChild(cell);
-    leds.push(lamp);
-  }
-
-  // Three ICs, labeled by job + live readout
-  const path = document.createElement("div");
-  path.className = "keychain-path";
-  path.setAttribute("role", "group");
-  path.setAttribute("aria-label", "Signal path from clock to LED sequencer to loop counter");
-  root.appendChild(path);
-
-  const chips = [
-    {
-      id: "555",
-      role: "Clock",
-      part: "LMC555",
-      idle: "off",
-      explain: "Astable timer. Pulses ~10 times per second to step the chase.",
-    },
-    {
-      id: "4017a",
-      role: "LED sequencer",
-      part: "CD4017",
-      idle: "—",
-      explain: "Decade counter. Each clock pulse lights the next LED (Q0→Q4).",
-    },
-    {
-      id: "4017b",
-      role: "Loop counter",
-      part: "CD4017",
-      idle: "0 / 9",
-      explain: "Counts full chase loops. After 9, it latches power off.",
-    },
-  ];
-  const chipNodes = {};
-  const chipLive = {};
-
-  chips.forEach((chip, index) => {
-    if (index > 0) {
-      const arrow = document.createElement("span");
-      arrow.className = "keychain-path-arrow mono";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = "→";
-      path.appendChild(arrow);
-    }
-
-    const node = document.createElement("div");
-    node.className = "keychain-chip";
-    node.dataset.id = chip.id;
-    node.setAttribute("role", "group");
-
-    const role = document.createElement("span");
-    role.className = "keychain-chip-role";
-    role.textContent = chip.role;
-
-    const part = document.createElement("span");
-    part.className = "keychain-chip-part mono";
-    part.textContent = chip.part;
-
-    const live = document.createElement("span");
-    live.className = "keychain-chip-live mono";
-    live.textContent = chip.idle;
-
-    const explain = document.createElement("p");
-    explain.className = "keychain-chip-explain";
-    explain.id = `keychain-explain-${chip.id}`;
-    explain.textContent = chip.explain;
-    node.setAttribute("aria-describedby", explain.id);
-
-    node.appendChild(role);
-    node.appendChild(part);
-    node.appendChild(live);
-    node.appendChild(explain);
-    path.appendChild(node);
-
-    chipNodes[chip.id] = node;
-    chipLive[chip.id] = live;
-  });
-
-  const controls = document.createElement("div");
-  controls.className = "keychain-controls";
-  root.appendChild(controls);
-
-  const meta = document.createElement("div");
-  meta.className = "keychain-meta";
-  controls.appendChild(meta);
-
-  const status = document.createElement("span");
-  status.className = "keychain-status mono";
-  status.setAttribute("aria-live", "polite");
-  meta.appendChild(status);
-
-  const loopMeter = document.createElement("div");
-  loopMeter.className = "keychain-loop-meter";
-  loopMeter.setAttribute("aria-hidden", "true");
-  meta.appendChild(loopMeter);
-
-  const loopTicks = [];
-  for (let i = 0; i < LOOPS_BEFORE_SHUTOFF; i++) {
-    const tick = document.createElement("span");
-    tick.className = "keychain-loop-tick";
-    loopMeter.appendChild(tick);
-    loopTicks.push(tick);
-  }
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "keychain-press";
-  button.textContent = "Start";
-  button.setAttribute("aria-label", "Start LED chase");
-  controls.appendChild(button);
-
-  let running = false;
-  let ledIndex = 0;
-  let loopCount = 0;
-  let stepAcc = 0;
-  let clockHigh = false;
-  let flash4017a = false;
-  let flash4017b = false;
-  let flashTimer = 0;
-
-  function setStatus(text) {
-    status.textContent = text;
+  function say(text, aloud = true) {
+    if (note.textContent !== text) note.textContent = text;
+    if (aloud) live.textContent = text;
   }
 
   function paint() {
-    leds.forEach((led, i) => {
-      led.classList.toggle("is-on", running && i === ledIndex);
-    });
-    loopTicks.forEach((tick, i) => {
-      tick.classList.toggle("is-on", i < loopCount);
-    });
-
-    // Clock: pulse readout tracks the 555 output edge
-    if (!running) {
-      chipLive["555"].textContent = "off";
-      chipLive["4017a"].textContent = "—";
-      chipLive["4017b"].textContent = `0 / ${LOOPS_BEFORE_SHUTOFF}`;
-    } else {
-      chipLive["555"].textContent = clockHigh ? "tick ↑" : "tick ↓";
-      chipLive["4017a"].textContent = `lights Q${ledIndex}`;
-      chipLive["4017b"].textContent = `${loopCount} / ${LOOPS_BEFORE_SHUTOFF}`;
-    }
-
-    chipNodes["555"].classList.toggle("is-active", running && clockHigh);
-    chipNodes["4017a"].classList.toggle("is-active", running && flash4017a);
-    chipNodes["4017b"].classList.toggle("is-active", running && flash4017b);
-    chipNodes["555"].classList.toggle("is-armed", running);
-    chipNodes["4017a"].classList.toggle("is-armed", running);
-    chipNodes["4017b"].classList.toggle("is-armed", running);
-
-    button.disabled = running;
-    button.setAttribute("aria-disabled", String(running));
-    button.textContent = running ? "Running" : "Start";
+    const on = flags(s, event);
+    const words = labels(s);
+    for (const node of lit) node.classList.toggle("is-on", Boolean(on[node.dataset.k]));
+    for (const node of texts) if (node.textContent !== words[node.dataset.t]) node.textContent = words[node.dataset.t];
+    root.dataset.paused = paused;
+    stepButton.setAttribute("aria-disabled", String(!levels(s).power));
   }
 
-  function resetIdle() {
-    running = false;
-    ledIndex = 0;
-    loopCount = 0;
-    stepAcc = 0;
-    clockHigh = false;
-    flash4017a = false;
-    flash4017b = false;
-    setStatus("Idle");
-    paint();
+  /* What the last pulse did, in words. */
+  function explain() {
+    const n = `Pulse ${s.pulses}.`;
+    if (event === "led") return `${n} The 555 moves U2 to Q${s.u2}, which lights D${s.u2}.`;
+    if (event === "done") return `${n} U3 reaches 9 and turns off Q1, so the 555 loses its power.`;
+    return `${n} U2 starts over, with no LED lit for one beat. U3 counts ${s.u3}.`;
   }
 
-  function startChase() {
-    if (running) return;
-    running = true;
-    ledIndex = 0;
-    loopCount = 1;
-    stepAcc = 0;
-    clockHigh = true;
-    flash4017a = true;
-    flash4017b = false;
-    setStatus(`Loop 1 of ${LOOPS_BEFORE_SHUTOFF}`);
-    paint();
+  const RUNNING = `Running. Pulse ${PULSES} shuts it off.`;
 
-    if (reducedMotion) {
-      loopCount = LOOPS_BEFORE_SHUTOFF;
-      running = false;
-      clockHigh = false;
-      ledIndex = 0;
-      flash4017a = false;
-      flash4017b = false;
-      setStatus("Done");
-      paint();
-      return;
-    }
-    animLoop.start();
+  function react(events) {
+    if (!events.length) return;
+    event = events.at(-1);
+    // Edges that land while SW1 holds the counters in reset change nothing.
+    if (event === "ignored") return;
+    if (paused || event === "done") say(explain());
   }
 
   function tick(dt) {
-    if (!running) return;
-    stepAcc += dt;
-    if (flashTimer > 0) {
-      flashTimer -= dt;
-      if (flashTimer <= 0) {
-        flash4017a = false;
-        flash4017b = false;
-        paint();
-      }
-    }
-
-    while (stepAcc >= STEP_MS) {
-      stepAcc -= STEP_MS;
-      clockHigh = !clockHigh;
-
-      // Advance LEDs on the rising edge (555 -> sequencer)
-      if (clockHigh) {
-        ledIndex = (ledIndex + 1) % LED_COUNT;
-        flash4017a = true;
-        flashTimer = 80;
-
-        if (ledIndex === 0) {
-          flash4017b = true;
-          flashTimer = 140;
-          if (loopCount >= LOOPS_BEFORE_SHUTOFF) {
-            running = false;
-            clockHigh = false;
-            ledIndex = 0;
-            flash4017a = false;
-            flash4017b = false;
-            setStatus("Done");
-            paint();
-            animLoop.stop();
-            return;
-          }
-          loopCount += 1;
-          setStatus(`Loop ${loopCount} of ${LOOPS_BEFORE_SHUTOFF}`);
-        }
-      }
-      paint();
-    }
+    react(advance(s, dt));
+    paint();
+    sync();
   }
 
-  const animLoop = createLoop(tick, { fixedStep: 1000 / 60 });
-  const onMotionChange = () => {
-    reducedMotion = motionQuery.matches;
-    if (reducedMotion) {
-      animLoop.stop();
-      resetIdle();
-    }
-  };
-  motionQuery.addEventListener("change", onMotionChange);
+  function sync() {
+    if (visible && !paused && (s.pressed || levels(s).power)) loop.start();
+    else loop.stop();
+  }
 
-  button.addEventListener("click", startChase);
-  frame.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      startChase();
-    }
+  function setPaused(next) {
+    paused = next;
+    paint();
+    sync();
+  }
+
+  function down() {
+    if (s.pressed) return;
+    if (!calm.matches) paused = false;
+    window.clearTimeout(tapTimer);
+    event = null;
+    press(s);
+    say("Button down. Both counters are held at zero, so the LEDs wait until you let go.", false);
+    paint();
+    sync();
+  }
+
+  function up() {
+    if (!s.pressed) return;
+    window.clearTimeout(tapTimer);
+    lastUp = performance.now();
+    release(s);
+    say(paused ? "Both counters are at zero and the 555 has power. The next pulse lights D1." : RUNNING);
+    paint();
+    sync();
+  }
+
+  function stepOnce() {
+    const result = step(s);
+    if (!result) return say("No more pulses: the 555 has no power until someone presses the button.");
+    react([result]);
+    paint();
+  }
+
+  function lastLoop() {
+    press(s);
+    release(s);
+    while (s.u3 < LOOPS - 1) step(s);
+    event = "loop";
+    setPaused(true);
+    say("Pulse 48. U3 is on 8, one loop from the end. Step through the next six pulses.");
+  }
+
+  const on = (target, type, handler) => target.addEventListener(type, handler, { signal });
+
+  for (const target of [pressButton, root.querySelector("[data-sw]")]) {
+    on(target, "pointerdown", e => { if (e.button === 0) down(); });
+    on(target, "contextmenu", e => { if (s.pressed) e.preventDefault(); });
+  }
+  on(window, "pointerup", up);
+  on(window, "pointercancel", up);
+  on(pressButton, "keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) down(); });
+  on(pressButton, "keyup", e => { if (e.key === " " || e.key === "Enter") up(); });
+  on(pressButton, "blur", up);
+  // Assistive technology can send a click with no pointer or key events around it.
+  on(pressButton, "click", () => {
+    if (s.pressed || performance.now() - lastUp < 100) return;
+    down();
+    tapTimer = window.setTimeout(up, TAP_MS);
   });
 
-  resetIdle();
+  on(root, "click", e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    if (button === stepButton) {
+      setPaused(true);
+      stepOnce();
+    } else if ("last" in button.dataset) lastLoop();
+    else if ("reset" in button.dataset) {
+      window.clearTimeout(tapTimer);
+      s = createChase();
+      event = null;
+      setPaused(calm.matches);
+      say(OFF_NOTE);
+    }
+  });
+  on(calm, "change", () => { if (calm.matches) setPaused(true); });
+
+  paint();
 
   return {
-    pause() {
-      if (!reducedMotion) animLoop.stop();
-    },
-    resume() {
-      if (!reducedMotion && running) animLoop.start();
-    },
-    destroy() {
-      motionQuery.removeEventListener("change", onMotionChange);
-      animLoop.stop();
-    },
+    pause() { visible = false; up(); loop.stop(); },
+    resume() { visible = true; sync(); },
+    destroy() { visible = false; window.clearTimeout(tapTimer); loop.stop(); abort.abort(); root.remove(); },
   };
 }
