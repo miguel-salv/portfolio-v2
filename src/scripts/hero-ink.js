@@ -5,7 +5,7 @@ import { createRegister } from './ink-register.js';
 
 const phone = matchMedia('(max-width: 760px)');
 const allowed = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)');
-const FADE = 150;
+const FADE = 150, START = .3, HOLD = 120;
 let cleanup = () => {};
 let mounted = null;
 
@@ -144,7 +144,8 @@ function mount(hero) {
   load().then(ok => {
     if (!ok) return;
     if (entering && hero.dataset.ink === 'wait' && seated()) {
-      register.set(1, -1, 300); run();
+      // Close enough that the machine is recognizable from the first frame.
+      register.set(START, -START, HOLD); run();
       canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
     } else if (!running) release();
   }).catch(release);

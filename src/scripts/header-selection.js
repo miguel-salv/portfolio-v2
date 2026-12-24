@@ -1,6 +1,3 @@
-// How far About opens over the Kirbys before it is the section being read.
-const OPENED = .5;
-
 // A single marker belongs to the persistent header, including across route swaps.
 export function activeHomeItem(sections, { height, scrollY, scrollHeight }) {
   const contact = sections.find(section => section.item === 'contact');
@@ -38,12 +35,7 @@ export function installHeaderSelection({ document, window }) {
           const section = document.getElementById(id);
           if (!section) return [];
           const { top, bottom } = section.getBoundingClientRect();
-          // An opening overlaps the section before it, and its negative scroll
-          // margin holds its length. It takes the marker once it is mostly open.
-          const margin = section.dataset?.seam ? parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0 : 0;
-          if (margin >= 0) return [{ item, top, bottom }];
-          const pin = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-offset')) || 0;
-          return (pin - top) / (pin - margin) < OPENED ? [] : [{ item, top, bottom }];
+          return [{ item, top, bottom }];
         });
       setCurrent(activeHomeItem(sections, {
         height: window.innerHeight, scrollY: window.scrollY,

@@ -91,7 +91,7 @@
    retains its position and the chapter rail shares the same scroll clock. */
 @media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
   [data-continuous-journey].is-enhanced:not(.is-static) { --journey-copy-top: clamp(24px, calc(25svh - 190px), 80px); }
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-track { height: 480svh; }
+  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-track { height: 413svh; }
   /* Chapters slide past soft edges, never a hard crop through the hardware. */
   [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-media {
     mask-image: linear-gradient(to right, transparent, #000 8%, #000 95%, transparent);

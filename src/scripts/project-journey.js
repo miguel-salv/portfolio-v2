@@ -1,6 +1,5 @@
 import {createMechanismScrubber,nativeMechanismProgress} from './mechanism-motion.js';
 import {createJourneyTransition,createJourneyPacer} from './journey-transition.js';
-import { createScenePacer } from './slow-time.js';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const compact = window.matchMedia('(max-width: 620px)');
@@ -9,7 +8,6 @@ const phoneHero = window.matchMedia('(max-width: 760px)');
 const shortStage = window.matchMedia('(min-width: 1101px) and (max-height: 759px)');
 // Stage queries match SelectedWork and ProjectJourney; compact selects portrait films.
 const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
-const documentFlowQuery = () => reduced.matches || compactStage.matches || shortStage.matches;
 // A position, rather than a queued animation: the same scroll coordinate always
 // produces the same artwork, including when crossing a boundary in reverse.
 function continuousJourneyState(progress, count = 3) {
@@ -355,20 +353,9 @@ function initJourney() {
   })).filter((phase) => phase.id);
   if (!phases.length) return;
   const phaseIdForHash = (hash) => phases.find((phase) => hash === `#project-${phase.id}`)?.id;
-  // One chapter can hold still while its own scene runs. The held stretch adds
-  // scroll without adding story, so chapters keep their pacing and handoffs.
-  const dwellIndex = continuous && !documentFlowQuery() ? phases.findIndex(phase => phase.id === trackNode.dataset.dwellAfter) : -1;
-  const dwellAt = (dwellIndex + 1) / phases.length - .04 - 1e-6;
-  const dwellShare = travel => dwellIndex < 0 ? 0 : Math.min(.8, Number(trackNode.dataset.dwell || 0) * window.innerHeight / travel);
   const spans = chapterSpans(continuous ? (trackNode.dataset.spans || '').split(' ').filter(Boolean).map(Number) : [], phases.length);
-  const dwellStart = share => spans.toScroll(dwellAt) * (1 - share);
-  function storyAt(raw, share) {
-    const start = dwellStart(share);
-    return !share || raw < start ? spans.toStory(raw / (1 - share)) : raw < start + share ? dwellAt : spans.toStory((raw - share) / (1 - share));
-  }
-  const scrollAt = (story, share) => spans.toScroll(story) * (1 - share) + (share && story > dwellAt ? share : 0);
   let raf = 0, near = true, lastPhaseId = '', introRestWatch = null, hudResting = true, restTimer = 0, seatTimer = 0;
-  const documentFlow = documentFlowQuery();
+  const documentFlow = reduced.matches || compactStage.matches || shortStage.matches;
   const staticMode = reduced.matches;
   const motionButton = root.querySelector('[data-journey-motion]');
   let motionPaused = root.dataset.motionPaused === 'true' ||
@@ -424,7 +411,7 @@ function initJourney() {
       if(complete){
         mechanismCompleted.add(video);
       }else mechanismCompleted.delete(video);
-      if((scrollGoal||dwellIndex>=0)&&complete!==wasComplete)sync();
+      if(scrollGoal&&complete!==wasComplete)sync();
     }}));
   });
 
@@ -517,11 +504,9 @@ function initJourney() {
     const story = clamp((progress - introEnd) / (1 - introEnd));
     const count = phases.length;
     if (continuous) {
-      const share = dwellShare(Math.max(1, track.node.offsetHeight - track.stage.offsetHeight));
-      const motion = continuousJourneyState(storyAt(story, share), count);
-      const dwell = share ? clamp((story - dwellStart(share)) / share) : 0;
+      const motion = continuousJourneyState(spans.toStory(story), count);
       const phase = phases[motion.index];
-      return { isIntro: false, story: storyAt(story, share), dwell, ...motion, local: motion.locals[motion.index], id: phase.id, side: phase.side, phase };
+      return { isIntro: false, story: spans.toStory(story), ...motion, local: motion.locals[motion.index], id: phase.id, side: phase.side, phase };
     }
     const scaled = story * count;
     const index = Math.min(count - 1, Math.max(0, Math.floor(scaled + 1e-6)));
@@ -605,41 +590,22 @@ function initJourney() {
     const travel=Math.max(1,track.node.offsetHeight-track.stage.offsetHeight);
     return {start,travel};
   }
-  // The held chapter's scene, in shares of its own stretch of scroll. It paces the
-  // wheel, trackpad and scroll keys. A dragged scrollbar, Tab, find-in-page or any
-  // other jump is on its way somewhere and passes straight through.
-  const scenePacer=createScenePacer();
-  let steeredAt=-Infinity;
-  function sceneRange({start,travel}){
-    const share=dwellShare(travel);
-    return share?{top:start+(introEnd+dwellStart(share)*(1-introEnd))*travel,length:share*(1-introEnd)*travel}:null;
-  }
-  function pacedTarget(y,currentY=window.scrollY,steered=true){
-    const range=scrollRange(),scene=steered&&sceneRange(range),target=chapterTarget(y,currentY,range);
-    if(!scene)return target;
-    const from=(currentY-scene.top)/scene.length,to=(target-scene.top)/scene.length;
-    const reach=scenePacer.limit(from,to,performance.now());
-    return reach<to?Math.max(currentY,scene.top+reach*scene.length):target;
-  }
-  function chapterTarget(y,currentY,{start,travel}){
+  function pacedTarget(y,currentY=window.scrollY){
+    const {start,travel}=scrollRange();
     const current=(currentY-start)/travel,requested=(y-start)/travel;
     if(!scrollGoal&&((current<0&&requested<0)||(current>1&&requested>1)))return y;
-    const share=dwellShare(travel);
-    const story=storyAt((requested-introEnd)/(1-introEnd),share);
-    const limited=scrollPacer.limit(story,performance.now(),storyAt((current-introEnd)/(1-introEnd),share));
-    // An allowed destination keeps its own scroll position: several of them
-    // share the held chapter's one story position.
+    const story=spans.toStory((requested-introEnd)/(1-introEnd));
+    const limited=scrollPacer.limit(story,performance.now(),spans.toStory((current-introEnd)/(1-introEnd)));
     if(limited===story)return y;
-    return start+(introEnd+scrollAt(limited,share)*(1-introEnd))*travel;
+    return start+(introEnd+spans.toScroll(limited)*(1-introEnd))*travel;
   }
-  function queueScroll(y,accepted,steered=true){
-    const {start,travel}=scrollRange(),scene=steered&&sceneRange({start,travel});
-    if(scene&&y>accepted)y=scene.top+scenePacer.goal((accepted-scene.top)/scene.length,(y-scene.top)/scene.length)*scene.length;
+  function queueScroll(y,accepted){
+    const {start,travel}=scrollRange();
     // Only retain travel through the models. Gesture overflow must not be
     // replayed into the rest of the page when the final transition finishes.
     const target=Math.max(start,Math.min(start+travel,y));
     scrollGoal=Math.abs(target-accepted)>1
-      ?{y:target,direction:Math.sign(y-accepted),steered}:null;
+      ?{y:target,direction:Math.sign(y-accepted)}:null;
   }
   function movePage(y){
     correctingScroll=true;
@@ -650,7 +616,7 @@ function initJourney() {
   function cancelPacing(){scrollGoal=null;skipPacing=true;correctedY=null;pacedFrameTime=undefined;}
   function paceWheel(event){
     if(!continuous||documentFlow||event.defaultPrevented||event.ctrlKey||!Number.isFinite(event.deltaY)||!event.deltaY)return;
-    skipPacing=false;steeredAt=performance.now();
+    skipPacing=false;
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?window.innerHeight:1);
     const direction=Math.sign(delta),pending=scrollGoal;
     const y=(pending&&pending.direction===direction?pending.y:window.scrollY)+delta;
@@ -674,18 +640,17 @@ function initJourney() {
     if(!continuous||documentFlow||skipPacing||window.__portfolioRestoringScroll||correctingScroll||document.hidden)return;
     if(correctedY!==null&&Math.abs(window.scrollY-correctedY)<.001)return;
     correctedY=null;
-    const y=window.scrollY,steered=performance.now()-steeredAt<700&&Math.abs(y-previous)<window.innerHeight;
-    const accepted=pacedTarget(y,previous,steered);
+    const y=window.scrollY,accepted=pacedTarget(y,previous);
     if(Math.abs(y-accepted)>.001){
       if (y > previous && accepted > previous) {
         // Keep the reader's progress up to the reachable edge and glide on
         // from there. Returning to the previous position read as a snap back.
-        queueScroll(y, accepted, steered);
+        queueScroll(y, accepted);
         movePage(accepted);
         sync();
         return;
       }
-      queueScroll(y,accepted,steered);
+      queueScroll(y,accepted);
       movePage(accepted);
     }else scrollGoal=null;
   }
@@ -696,7 +661,7 @@ function initJourney() {
     }
     const goal = scrollGoal;
     const current = window.scrollY;
-    const accepted = pacedTarget(goal.y, current, goal.steered);
+    const accepted = pacedTarget(goal.y);
     const distance = accepted - current;
     if (goal.direction > 0 && distance > 1) {
       // Brake into each reachable edge. A decoded frame can open the next
@@ -1149,13 +1114,6 @@ function initJourney() {
     applyPhase(state);
     if (continuous) presentContinuous(state);
     else present(state.id, state.local);
-    if (dwellIndex >= 0) {
-      // A chapter button travels straight through; the scene opens for readers.
-      const travelling = navigationOwned || Boolean(window.__portfolioSectionNavigation);
-      const seated = !outside && !travelling && state.index === dwellIndex && !state.layers.some(layer => layer.index === dwellIndex && Math.abs(layer.x) > .01);
-      document.dispatchEvent(new CustomEvent('portfolio:slow-time', { detail: {
-        seated, progress: seated ? wanted.dwell : 0, ready: seated && chapterFinished(state.id) } }));
-    }
     heroHandoff?.paint();
     heroCopyHandoff?.paint();
     if(continuous){
@@ -1226,7 +1184,7 @@ function initJourney() {
     const index = phases.findIndex((phase) => phase.id === next.id);
     const start = introEnd + (index / phases.length) * (1 - introEnd);
     const seat = continuous ? index / phases.length + (index === 0 ? .025 : .065) : start + .018;
-    const y = track.node.getBoundingClientRect().top + window.scrollY - pin + scrollAt(seat, dwellShare(Math.max(1, track.node.offsetHeight - track.stage.offsetHeight))) * (track.node.offsetHeight - track.stage.offsetHeight);
+    const y = track.node.getBoundingClientRect().top + window.scrollY - pin + spans.toScroll(seat) * (track.node.offsetHeight - track.stage.offsetHeight);
     navigationOwned = smooth && continuous && !reduced.matches;
     window.scrollTo({ top: y, behavior: navigationOwned ? 'smooth' : 'auto' });
     paint();
@@ -1281,7 +1239,6 @@ function initJourney() {
     }, { passive: true, signal });
     window.addEventListener('scrollend', event => {
       navigationOwned = false;
-      if (dwellIndex >= 0) sync();
       // Every frame of a paced glide ends a scroll. The router saves its position
       // on each one, and Safari refuses more than 100 saves in ten seconds, which
       // would block the next link too. Only the glide's arrival is worth saving.
@@ -1290,7 +1247,7 @@ function initJourney() {
     window.addEventListener('keydown', event => {
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) stopNavigation();
       if(['Home','End'].includes(event.key))cancelPacing();
-      else if(['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(event.key)){skipPacing=false;steeredAt=performance.now();}
+      else if(['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(event.key))skipPacing=false;
     }, { signal });
   }
   const observer = new IntersectionObserver(entries => {

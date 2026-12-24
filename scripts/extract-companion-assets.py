@@ -7,7 +7,7 @@ import struct
 import zlib
 from pathlib import Path
 
-KIRBY = Path("/Users/miguelsalvacion/Documents/School/3 Spring/24672/PS7/Kirby Code")
+KIRBY = Path("/Users/miguelsalvacion/Documents/kirby-companion/v1/firmware")
 OUT = Path("/Users/miguelsalvacion/Documents/portfolio-v2/public/assets/demos/companion")
 JS = Path("/Users/miguelsalvacion/Documents/portfolio-v2/src/scripts/demos/companion/phos-fonts.js")
 

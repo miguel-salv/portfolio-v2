@@ -1,8 +1,8 @@
 # Current handoff
 
-Updated 2026-12-23. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
+Updated 2026-12-24. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
 
-## Homepage redesign: finished, uncommitted, waiting for the owner's look
+## Homepage redesign: committed in c335a4c, later refinements and the car button uncommitted
 
 The idea is agreement: the matcher's two inks come into register, the car's two lamps flash 15.5 µs apart, and "Say hi." clicks into place. Everything else stays quiet. On 2026-12-22 the owner asked for the page to be finished without further questions.
 
@@ -10,33 +10,40 @@ The idea is agreement: the matcher's two inks come into register, the car's two 
 
 - [ink-press.js](../src/scripts/ink-press.js) is the shader: blue and copper plates that multiply back to the exact render (dark mode adds them as light). Its alpha must cover the brightest channel, or adding the page overflows and shows green.
 - [ink-register.js](../src/scripts/ink-register.js) is the movement: a soft start, a quick middle and a tiny overshoot, both plates overlapping. Moving them one after the other looked jerky, and a plain spring lurched at the start. [hero-ink.js](../src/scripts/hero-ink.js), [tune-ink.js](../src/scripts/tune-ink.js) and [say-hi.js](../src/scripts/say-hi.js) use it or the press.
-- Hovering never parts the hero's plates; the owner disliked it. Dragging does, and a theme change slips them once. If WebGL2 is missing or loading takes 1.8 s, the plain render shows.
+- Hovering never parts the hero's plates; the owner disliked it. Dragging does, and a theme change slips them once. The opening starts the plates at `START` (.3 of full travel) and holds them for `HOLD` (120 ms). At .6 the light theme's first frame was a striped shape with no readable machine, and at full travel they looked like two machines. If WebGL2 is missing or loading takes 1.8 s, the plain render shows.
 - In Tune, `platesAt()` maps each capacitor's distance from 72° / 108° to one plate. The matcher controller still drives everything.
 - The ball on Tune's plot is dragged by where it is drawn (`nearestDeg` in [field3d.js](../src/scripts/demos/impedance-matcher/field3d.js)). Casting a ray at the sheet froze it past the edge and made it impossible to pick up there. On a phone only the ball itself takes a touch; the rest of the plot scrolls the page.
 
 **Car**
 
-- [slow-time.js](../src/scripts/slow-time.js) turns scroll into the scene, and [lamps.css](../src/styles/lamps.css) turns the page near-black through `data-lights="out"` on `<html>`.
-- The journey track has `data-dwell` (screens the car is held) and `data-spans` (each chapter's share). [project-journey.js](../src/scripts/project-journey.js) maps both to story position. The track height in `lamps.css` must match: 413svh + the dwell.
-- Smaller screens get a sticky block after the chapter's text. Reduced motion and no JavaScript get a still, the words and the reading.
-- On the pinned layout a fast wheel, trackpad or scroll-key movement plays the scene at `LEAST` pace and rests at `REST` (`createScenePacer`). Chapter buttons, section links, a dragged scrollbar and jumps pass straight through. Phones scroll natively, so only flings faster than `PASSING` leave the light on.
-- Render with [render_drive_by_wire_lamps.py](../reel/render_drive_by_wire_lamps.py), encode with [encode_drive_by_wire_lamps.py](../reel/encode_drive_by_wire_lamps.py). Its `PAGE` color must match the dark background in `lamps.css`.
+- The lamp scene is a button now (`data-lamp-play`); the owner prefers it to the scroll version. [slow-time.js](../src/scripts/slow-time.js) plays it on a clock (`slowTime(ms)`), and [lamps.css](../src/styles/lamps.css) turns the page near-black through `data-lights="out"` on `<html>`. Scrolling is never held.
+- On the pinned layout the stage shares the film's box and keeps the chapter rail. Everywhere else it is a fixed full-screen stage under the header.
+- The car keeps its camera angle when the light goes out; the owner found any change of view jarring. `POSES` in slow-time.js lists the film frames rendered dark, the same list as in the render script, and the page loads only the one nearest the film. From the front the rear lamp itself is hidden and its light shows behind the car. Off the pinned layout the car still moves to the middle of the screen, behind a fully black moment.
+- Keep the on-screen note that each real lamp was a small LED; the modeled headlights are an interpretation.
+- Reduced motion and no JavaScript hide the button and show a still, the words and the reading in the page.
+- The scroll version is kept in `.impeccable/prototypes/2026-12-23-car-scroll/` (local). `drive-by-wire-lamps-studio.webp` and its line in the encoder are only used by it.
+- `data-spans` on the journey track sets each chapter's share of the scroll.
+- [render_drive_by_wire_lamps.py](../reel/render_drive_by_wire_lamps.py) `--part lamps` renders three light passes per pose, and [encode_drive_by_wire_lamps.py](../reel/encode_drive_by_wire_lamps.py) turns them into page images. Its `PAGE` color must match the dark background in `lamps.css`.
+- **Never run Blender on the owner's Mac.** A full-quality render overloaded it on 2026-12-23. Use [lamps_colab.sh](../reel/lamps_colab.sh) on Google Colab with a T4 GPU, driven from the terminal by Google's Colab CLI (`colab`, installed and signed in on the owner's Mac). Its first lines list the commands. Always finish with `colab stop`.
 - The scope picture is cropped to its screen in CSS. The flash on screen is 450 ns apart with the rear first, and 15.50 µs is its Max reading, so keep the words that say this.
 
 **Lower sections**
 
-- The star, badge and climbing-wall openings are gone, along with the heading fades. Only the Kirby cards part, at 901 × 640 or larger with motion allowed and no forced colors. [section-seams.js](../src/scripts/section-seams.js) runs it; `--seam-lead` sets its length.
-- Section ids stay on static scroll tracks. Never move one onto a sticky element. `#about` has a negative `scroll-margin-top` so links land after the opening. `#contact` is the homepage `<footer>`.
+- No lower section has an opening. The Kirby split was removed on 2026-12-24 because the owner found the split itself cheap; ideas that move the portrait or keychain across the page were turned down too. Don't add a replacement unless asked.
+- `#contact` is the homepage `<footer>`.
+- The journey's "More projects" link goes to the RTOS entry (`#project-vehicle`), so it no longer skips that project. The Kirbys follow it.
 
 **Checked in WebKit (Safari's engine) at 60 fps:** both themes at 1440 × 900 and 390 × 844; light at 820 × 1180 and 1280 × 600; reduced motion; header links, deep links, Back and reload. Films are transparent in both themes. Old and new pages were compared end to end.
 
+**Checked in the built-in Chromium browser only:** the same-angle lamp pictures and the clock's new place, at 1440 × 900, 1280 × 600, 1101 × 760, 844 × 390, 820 × 1180, 390 × 844 and 360 × 640. They were made after the WebKit pass, so WebKit and reduced motion need another look.
+
 **Not checked:** Safari itself on Mac or iPhone, Firefox, a real phone or touch, forced colors, print, and Chrome at full speed (the built-in browser pane was hidden and ran at about 12 fps).
 
-The owner found the climbing holds too big for what they are; keep them a small aside.
+The owner found the climbing holds too big for what they are; keep them a small aside, beside "Say hi." on a phone.
 
 Prototypes, clips and the turned-down directions are local in `.impeccable/prototypes/2026-12-22/`.
 
-## Project pages: all six rebuilt and trimmed, uncommitted, waiting for the owner's look
+## Project pages: all six rebuilt and trimmed, committed in c335a4c, waiting for the owner's look
 
 Each page now leads with the outcome, explains the hard part with a working demo, then shows evidence and limits. Scrolling is normal and section text no longer fades in. The first rebuild felt overwhelming to the owner, so the text was cut by about 40% and each page now has one main demo, plus the small display on the matcher page and the context-switch steps on the RTOS page. The rules for these pages are under "Project pages" in [DESIGN.md](../DESIGN.md). Source paths and evidence notes are in `.impeccable/project-pages/audit.md` (local).
 

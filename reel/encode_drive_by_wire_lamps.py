@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import encode_tools  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "public/assets/stories/moments/catalogue"
-W, H = 2304, 1080
+W, H = 2304, 1620
 PAGE = (12, 12, 12)
 
 
@@ -58,10 +58,11 @@ def light(path, glow):
 
 def main(renders, film):
     with tempfile.TemporaryDirectory() as scratch:
-        for name in ("ambient", "front", "rear"):
+        for source in sorted((renders / "lamps").glob("lamps-*.png")):
+            name = source.stem.removeprefix("lamps-")  # film frame, then light
             png = Path(scratch) / f"{name}.png"
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-i", "-",
-                            str(png)], input=light(renders / f"lamps/lamps-{name}.png", name != "ambient").tobytes(), check=True)
+                            str(png)], input=light(source, not name.endswith("ambient")).tobytes(), check=True)
             subprocess.run(["cwebp", "-quiet", "-q", "90", "-sharp_yuv", str(png), "-o", str(OUT / f"drive-by-wire-lamps-{name}.webp")], check=True)
         print("lamps encoded")
         if not film:
@@ -85,8 +86,8 @@ def main(renders, film):
     data["frameCount"] = len(frames)
     data["encoding"]["webm"] = "libvpx-vp9 yuva420p, CRF 31"
     data["sources"] = ["drive-by-wire-cad.glb", "reel/render_drive_by_wire.py", "reel/render_drive_by_wire_lamps.py"]
-    data["swing"] = ("Frames 85-118 continue to a side view. drive-by-wire-lamps-*.webp light that last view with the studio "
-                     "off: simulated lamps in illustrative positions, one image per light.")
+    data["swing"] = ("Frames 85-118 continue to a side view. drive-by-wire-lamps-*.webp light numbered film frames with the "
+                     "studio off: simulated lamps in illustrative positions, one image per light.")
     record.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print("film encoded")
 

@@ -1,9 +1,10 @@
 """Extend the drive-by-wire film with a swing to profile, then light it by lamp.
 
-blender -b --python reel/render_drive_by_wire_lamps.py -- <cad.glb> <outdir> --part swing|lamps [--sample]
+blender -b --python reel/render_drive_by_wire_lamps.py -- <cad.glb> <outdir> --part swing|lamps [--sample] [--poses 12,84]
 
 `swing` continues frame 84 of render_drive_by_wire.py with the same scene and
-studio. `lamps` renders the last swing pose with the studio off, as separate
+studio. `lamps` renders poses from the film with the studio off, so the car
+can stay where it is when the light goes out. Each pose is three separate
 light passes that add together in the page: a faint ambient, the front lamp
 and the rear lamp. The lamps are simulated and their positions illustrative.
 """
@@ -23,10 +24,13 @@ import vehicle_wiring  # noqa: E402
 SWING = 34
 # Profile pose: azimuth and elevation in degrees, view centre, framed width.
 PROFILE = {"azimuth": -7, "elevation": 9, "target": (.0, .018, .072), "width": .47}
-# The lamp frame is wider than the film frame at the same scale, so light can
+# The lamp frame is larger than the film frame at the same scale, so light can
 # fall off to black before the picture ends.
-LAMP_WIDTH, LAMP_HEIGHT = 1.6, 1.0
+LAMP_WIDTH, LAMP_HEIGHT = 1.6, 1.5
 AMBER = (1, .47, .12)
+# Film frames to light, closer together where the car turns fastest. The page
+# shows the nearest one; keep the list in slow-time.js the same.
+POSES = (1, 12, 22, 32, 42, 52, 62, 74, 84, 92, 97, 101, 105, 110, 118)
 
 
 def swing_pose(camera, pivots, t):
@@ -51,6 +55,14 @@ def swing_pose(camera, pivots, t):
     film.aim(camera, target)
     camera.data.ortho_scale = mix(width, PROFILE["width"])
     camera.data.shift_x, camera.data.shift_y = mix(shift_x, 0), mix(shift_y, 0)
+
+
+def film_pose(camera, pivots, frame):
+    """Any frame of the finished film, 1 to FRAME_COUNT + SWING."""
+    if frame <= film.FRAME_COUNT:
+        film.pose(camera, pivots, (frame - 1) / (film.FRAME_COUNT - 1), film.ASSEMBLY_FRAMING)
+    else:
+        swing_pose(camera, pivots, (frame - film.FRAME_COUNT) / SWING)
 
 
 def area(name, location, target, width, height, power, color):
@@ -155,6 +167,7 @@ def main():
     parser.add_argument("--samples", type=int, default=32)
     parser.add_argument("--scale", type=int, default=100)
     parser.add_argument("--sample", action="store_true", help="Swing: first, middle and last frames only")
+    parser.add_argument("--poses", type=lambda text: [int(n) for n in text.split(",")], default=POSES)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.output.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
@@ -173,21 +186,30 @@ def main():
             scene.render.filepath = str(args.output / f"frame-{film.FRAME_COUNT + step:04d}.png")
             bpy.ops.render.render(write_still=True)
         return
-    swing_pose(camera, pivots, 1)
+    film_pose(camera, pivots, film.FRAME_COUNT + SWING)
     faces, passes = light_by_lamp(scene)
-    # Blender's ortho_scale spans the longer side, which is the width here.
-    camera.data.ortho_scale *= LAMP_WIDTH
+    scene.cycles.denoising_use_gpu = True
     scene.render.resolution_x = round(film.WIDTH * LAMP_WIDTH)
     scene.render.resolution_y = round(film.HEIGHT * LAMP_HEIGHT)
-    for name in passes:
-        for other, lights in passes.items():
-            for light in lights:
-                light.hide_render = other != name
-        for lamp, shader in faces.items():
-            shader.inputs["Emission Color"].default_value = (1, .60, .22, 1)
-            shader.inputs["Emission Strength"].default_value = 26 if lamp == name else 0
-        scene.render.filepath = str(args.output / f"lamps-{name}.png")
-        bpy.ops.render.render(write_still=True)
+    for frame in args.poses:
+        film_pose(camera, pivots, frame)
+        # Blender's ortho_scale and lens shift both go by the longer side, which
+        # is the width here.
+        camera.data.ortho_scale *= LAMP_WIDTH
+        camera.data.shift_x /= LAMP_WIDTH
+        camera.data.shift_y /= LAMP_WIDTH
+        for name in passes:
+            path = args.output / f"lamps-{frame:03d}-{name}.png"
+            if path.exists():  # a stopped run picks up where it left off
+                continue
+            for other, lights in passes.items():
+                for light in lights:
+                    light.hide_render = other != name
+            for lamp, shader in faces.items():
+                shader.inputs["Emission Color"].default_value = (1, .60, .22, 1)
+                shader.inputs["Emission Strength"].default_value = 26 if lamp == name else 0
+            scene.render.filepath = str(path)
+            bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":

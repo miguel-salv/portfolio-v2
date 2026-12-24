@@ -1,166 +1,164 @@
-// The car's lamps, slowed by scrolling. The studio light goes out, both lamps
-// flash at normal speed, then scroll takes over the clock: the front lamp
-// comes on and the rear follows 15.5 µs later, the widest gap we measured.
+// The car's lamps, slowed down. A button cuts the studio light. The car
+// stays where it was, lit only by its own lamps. Both lamps
+// flash at normal speed, then time slows until the front lamp is on alone and
+// the rear follows 15.5 µs later, the widest gap we measured. It comes to rest
+// on the real reading. Scrolling past the car never starts any of it.
 export const GAP_US = 15.5;
 const FLASH_MS = 500;          // the bench lamps' normal rate, on for half of it
-// Shares of the scene's scroll. The rear lamp gets as long as the wait for it,
-// and the real reading, which has the most to read, gets the longest.
-const OUT = .05, SLOW = .22, SETTLED = .49, SCOPE = .68, LIT = .965;
-const FROM_US = -2.2, TO_US = 17;
-// Faster than this the page is passing through, so the studio light stays on
-// instead of blinking the whole screen black.
-const PASSING = 4; // px per ms
-// The least time each stretch gets on the way down, in ms. A fling plays the
-// scene at this pace instead of jumping it, and comes to rest on the reading.
-const LEAST = [[OUT, 150], [SLOW, 700], [SETTLED, 900], [SCOPE, 450], [LIT, 700]];
-const SLACK = .04, REST = .82;
+// When each part starts, in ms. A short dark pause first, so the cut to black
+// reads before the first flash.
+const FLASHES = 400, SLOW = FLASHES + 5 * FLASH_MS, SCOPE = SLOW + 6800;
+const FROM_US = -2.2, US_PER_MS = 5.4 / 1000;
+const REAR_AT = SLOW + (GAP_US - FROM_US) / US_PER_MS;
+const PARTS = [0, SLOW - FROM_US / US_PER_MS, REAR_AT, SCOPE]; // one per caption
+// Film frames rendered with the light out, from render_drive_by_wire_lamps.py.
+export const POSES = [1, 12, 22, 32, 42, 52, 62, 74, 84, 92, 97, 101, 105, 110, 118];
+const FILM_FPS = 24;
+const AWAY = 48;               // px of scrolling that puts the light back on
 const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 const ramp = (a, b, n) => { const t = clamp((n - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-// Everything on screen for one scroll position. `since` is how long the studio
-// light has been out, which only the normal-speed flashes use.
-export function slowTime(progress, since = 0, still = false) {
-  const p = clamp(progress);
-  if (p <= OUT || p >= LIT) return { beat: 'studio', dark: false, front: 0, rear: 0, time: null };
-  if (p < SLOW) {
-    // A short dark pause first, so the cut to black reads before the flash.
-    const phase = since - 380;
-    const on = still || (phase >= 0 && phase % FLASH_MS < FLASH_MS / 2) ? 1 : 0;
-    return { beat: 'together', dark: true, front: on, rear: on, time: null };
+// Everything on screen a given time after the light goes out.
+export function slowTime(ms) {
+  if (ms < SLOW) {
+    const phase = ms - FLASHES, on = phase >= 0 && phase % FLASH_MS < FLASH_MS / 2 ? 1 : 0;
+    return { beat: 'together', front: on, rear: on, time: null };
   }
-  const time = FROM_US + (TO_US - FROM_US) * clamp((p - SLOW) / (SETTLED - SLOW));
+  const time = FROM_US + (ms - SLOW) * US_PER_MS;
   const front = ramp(-.3, .3, time), rear = ramp(GAP_US - .3, GAP_US + .3, time);
-  const beat = p >= SCOPE ? 'scope' : time >= GAP_US ? 'later' : time >= 0 ? 'front' : 'slow';
-  return { beat, dark: true, front, rear, time: clamp(time, 0, GAP_US) };
+  const beat = ms >= SCOPE ? 'scope' : time >= GAP_US ? 'later' : time >= 0 ? 'front' : 'slow';
+  return { beat, front, rear, time: clamp(time, 0, GAP_US) };
 }
 
-function played(from, ms) {
-  let at = from, start = 0;
-  for (const [end, length] of LEAST) {
-    if (at < end) {
-      const used = Math.min(ms, (end - at) / (end - start) * length);
-      at += used / length * (end - start); ms -= used;
-      if (ms <= 0) return at;
-    }
-    start = end;
-  }
-  return 1;
-}
-// Slower scrolling never meets the limit, and scrolling back is never held.
-export function createScenePacer() {
-  let edge = 0, last = null;
-  return {
-    // How far a scroll at `from` may go toward `to` right now, in scene shares.
-    limit(from, to, now) {
-      if (to <= from || to <= 0 || from >= LIT) { last = null; return to; }
-      const start = Math.max(0, from), reach = start + SLACK;
-      edge = last === null ? reach : Math.max(start, Math.min(reach, played(edge, now - last)));
-      last = now;
-      return Math.min(to, edge);
-    },
-    // Where a scroll asking for `to` should come to rest.
-    goal: (from, to) => from < REST && to > REST ? REST : to,
-  };
+// How far each caption's stretch has played, 0 to 1. The last is the reading.
+export const played = ms => PARTS.map((start, i) => i === PARTS.length - 1 ? Number(ms >= start) : clamp((ms - start) / (PARTS[i + 1] - start)));
+
+// The rendered pose closest to where the film is.
+export function nearestPose(seconds) {
+  const frame = Math.floor(seconds * FILM_FPS + .01) + 1;
+  return POSES.reduce((best, pose) => Math.abs(pose - frame) < Math.abs(best - frame) ? pose : best);
 }
 
 let cleanup = () => {};
 function init() {
   cleanup();
   const run = document.querySelector('[data-lamp-run]');
-  const journey = run?.closest('[data-journey]');
-  if (!run || !journey) return;
+  const play = document.querySelector('[data-lamp-play]');
+  if (!run || !play) return;
   const abort = new AbortController(), { signal } = abort;
   const html = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pinned = matchMedia('(min-width: 1101px) and (min-height: 760px)');
-  const stage = run.querySelector('.lamp-stage');
   const front = run.querySelector('[data-lamp="front"]'), rear = run.querySelector('[data-lamp="rear"]');
   const clock = run.querySelector('[data-lamp-clock]');
-  const images = [...run.querySelectorAll('img')];
-  let progress = 0, ready = false, dark = false, since = 0, raf = 0, near = false, loaded = false;
-  let lastY = window.scrollY, lastMove = performance.now(), speed = 0;
+  const close = run.querySelector('[data-lamp-close]'), toggle = run.querySelector('[data-lamp-toggle]');
+  const toggleText = toggle.querySelector('span'), parts = [...run.querySelectorAll('.lamp-progress i')];
+  const car = [...run.querySelectorAll('.lamp-plane img')], reading = run.querySelector('.lamp-scope img');
+  let open = false, waiting = false, paused = false, asked = 0, elapsed = 0, last = 0, raf = 0, startY = 0, loading = null, shown = 0, settle = 0;
+  const films = [...document.querySelectorAll('[data-film-id="drive-by-wire"], #project-drive-by-wire [data-journey-loop]')];
 
-  const wake = () => { if (!raf && !signal.aborted) raf = requestAnimationFrame(paint); };
+  const film = () => films.find(video => video.dataset.ready && !video.dataset.failed && video.getClientRects().length);
+  // The car's own film says which picture matches; its poster is the first frame.
+  // The reading has the whole scene to arrive in, so only the car is waited for.
   function load() {
-    if (loaded) return;
-    loaded = true;
-    // The pinned stage lights the film itself and never shows the studio still.
-    images.filter(image => !pinned.matches || !image.matches('.lamp-studio')).forEach(image => { image.loading = 'eager'; image.decode?.().catch(() => {}); });
-  }
-  function track(now) {
-    const elapsed = now - lastMove;
-    if (elapsed < 8) return;
-    const moved = Math.abs(window.scrollY - lastY) / elapsed;
-    speed = moved > speed ? moved : speed + (moved - speed) * Math.min(1, elapsed / 90);
-    lastY = window.scrollY; lastMove = now;
-  }
-  function lights(out) {
-    if (out === dark) return;
-    dark = out;
-    since = performance.now();
-    if (out) html.dataset.lights = 'out'; else delete html.dataset.lights;
+    reading.loading = 'eager';
+    const showing = film(), pose = showing ? nearestPose(showing.currentTime) : POSES[0];
+    if (pose !== shown) {
+      shown = pose; loading = null;
+      for (const image of car) image.src = image.src.replace(/-\d{3}-(\w+\.webp)/, `-${String(pose).padStart(3, '0')}-$1`);
+    }
+    return loading ??= Promise.all(car.map(image => { image.loading = 'eager'; return image.decode(); })).catch(() => { loading = null; });
   }
   function paint(now) {
     raf = 0;
-    const still = journey.dataset.motionPaused === 'true';
-    let state = slowTime(progress, dark ? now - since : 0, still);
-    // Let the car finish turning side-on before its light goes out.
-    if (state.dark && !ready && progress < .16) state = slowTime(0);
-    if (document.hidden) state = slowTime(0);
-    track(now);
-    const passing = state.dark && !dark && speed > PASSING;
-    if (passing) state = slowTime(0);
-    lights(state.dark);
+    // A long frame, or time spent in another tab, pauses the scene.
+    elapsed += last ? Math.min(50, now - last) : 0;
+    last = now;
+    const state = slowTime(elapsed);
+    played(elapsed).forEach((share, i) => { parts[i].style.scale = `${share.toFixed(4)} 1`; });
     run.dataset.beat = state.beat;
     front.style.opacity = state.front.toFixed(3);
     rear.style.opacity = state.rear.toFixed(3);
     const text = state.time === null ? '' : state.time.toFixed(1);
     if (clock.textContent !== text) clock.textContent = text;
-    if (passing || (state.beat === 'together' && !still)) wake();
+    if (state.beat === 'scope') label('Play again', 'again');
+    else if (!paused) raf = requestAnimationFrame(paint);
   }
-  function measure() {
-    if (pinned.matches) return;
-    const rect = run.getBoundingClientRect(), pin = parseFloat(getComputedStyle(stage).top) || 0;
-    const travel = rect.height - stage.offsetHeight;
-    const inside = rect.top <= pin + 1 && rect.bottom >= pin + stage.offsetHeight - 1;
-    progress = inside && !window.__portfolioSectionNavigation ? clamp((pin - rect.top) / Math.max(1, travel)) : 0;
-    ready = true;
-    wake();
+  function label(text, icon) {
+    toggleText.textContent = text; toggle.dataset.icon = icon;
+  }
+  function start() {
+    cancelAnimationFrame(raf);
+    elapsed = 0; last = 0; paused = false;
+    label('Pause', 'pause');
+    paint(performance.now());
+  }
+  async function lightsOut() {
+    if (waiting || open) return;
+    waiting = true;
+    startY = window.scrollY;
+    const request = ++asked;
+    play.setAttribute('aria-busy', 'true');
+    // On a slow connection, go ahead with whatever has arrived.
+    await Promise.race([load(), new Promise(done => setTimeout(done, 1500))]);
+    if (signal.aborted || request !== asked) return;
+    play.removeAttribute('aria-busy');
+    waiting = false;
+    open = true;
+    run.dataset.open = '';
+    html.dataset.lights = 'out';
+    start();
+    close.focus({ preventScroll: true });
+  }
+  function lightsOn(refocus = false) {
+    if (!open && !waiting) return;
+    asked++;
+    open = waiting = false;
+    play.removeAttribute('aria-busy');
+    cancelAnimationFrame(raf); raf = 0;
+    delete run.dataset.open; delete run.dataset.beat; delete html.dataset.lights;
+    if (refocus) play.focus({ preventScroll: true });
   }
   function mode() {
+    lightsOn();
+    play.hidden = reduced.matches;
+    front.style.opacity = rear.style.opacity = '';
     if (reduced.matches) delete run.dataset.live; else run.dataset.live = '';
-    progress = 0;
-    lights(false);
-    if (reduced.matches) {
-      front.style.opacity = rear.style.opacity = '';
-      clock.textContent = '';
-      delete run.dataset.beat;
-    } else { measure(); wake(); }
   }
-  document.addEventListener('portfolio:slow-time', event => {
-    if (!pinned.matches || reduced.matches) return;
-    ({ progress, ready } = event.detail);
-    if (event.detail.seated) load();
-    wake();
+  play.addEventListener('click', lightsOut, { signal });
+  for (const type of ['pointerenter', 'focus']) play.addEventListener(type, load, { signal });
+  close.addEventListener('click', () => lightsOn(true), { signal });
+  toggle.addEventListener('click', () => {
+    if (toggle.dataset.icon === 'again') { start(); return; }
+    paused = !paused;
+    label(paused ? 'Play' : 'Pause', paused ? 'play' : 'pause');
+    cancelAnimationFrame(raf); last = 0;
+    if (!paused) raf = requestAnimationFrame(paint);
   }, { signal });
-  window.addEventListener('scroll', () => { if (near && !reduced.matches) measure(); }, { passive: true, signal });
-  window.addEventListener('resize', () => { if (!reduced.matches) measure(); }, { passive: true, signal });
-  document.addEventListener('visibilitychange', () => { if (!reduced.matches) wake(); }, { signal });
+  document.addEventListener('keydown', event => { if ((open || waiting) && event.key === 'Escape') lightsOn(true); }, { signal });
+  // Moving on, by scroll, by Tab or by a link, puts the light back on.
+  // Once scrolling and the car's film have both stopped, fetch the picture for
+  // that pose, so the press has nothing to wait for.
+  function ahead(before) {
+    if (open || waiting || reduced.matches) return;
+    if (pinned.matches && play.closest('[data-journey]')?.dataset.activeChapter !== 'drive-by-wire') return;
+    const { top, bottom, height } = play.getBoundingClientRect();
+    if (!height || bottom <= 0 || top >= innerHeight) return;
+    const now = film()?.currentTime;
+    if (now === before) load(); else settle = setTimeout(ahead, 300, now);
+  }
+  window.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(ahead, 300, -1); }, { passive: true, signal });
+  window.addEventListener('scroll', () => { if ((open || waiting) && Math.abs(window.scrollY - startY) > AWAY) lightsOn(); }, { passive: true, signal });
+  run.addEventListener('focusout', event => { if (event.relatedTarget && !run.contains(event.relatedTarget)) lightsOn(); }, { signal });
   reduced.addEventListener('change', mode, { signal });
-  pinned.addEventListener('change', mode, { signal });
+  pinned.addEventListener('change', () => lightsOn(), { signal });
   const observer = new IntersectionObserver(entries => {
-    near = entries.at(-1).isIntersecting;
-    if (near) load();
-    if (!reduced.matches) measure();
-  }, { rootMargin: '150% 0px' });
-  // Pinned, the run is hidden until its chapter arrives and the journey says so.
-  observer.observe(run);
+    if (!entries.at(-1).isIntersecting || reduced.matches) return;
+    observer.disconnect(); load();
+  }, { rootMargin: '50% 0px' });
+  observer.observe(play);
   mode();
-  cleanup = () => {
-    cleanup = () => {};
-    abort.abort(); observer.disconnect(); cancelAnimationFrame(raf);
-    delete html.dataset.lights;
-  };
+  cleanup = () => { cleanup = () => {}; lightsOn(); clearTimeout(settle); abort.abort(); observer.disconnect(); };
 }
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

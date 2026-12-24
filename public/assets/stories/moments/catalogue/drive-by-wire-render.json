@@ -24,5 +24,5 @@
     "webm": "libvpx-vp9 yuva420p, CRF 31",
     "mov": "hevc_videotoolbox HEVC with alpha (bgra), q 45, hvc1 tag"
   },
-  "swing": "Frames 85-118 continue to a side view. drive-by-wire-lamps-*.webp light that last view with the studio off: simulated lamps in illustrative positions, one image per light."
+  "swing": "Frames 85-118 continue to a side view. drive-by-wire-lamps-*.webp light numbered film frames with the studio off: simulated lamps in illustrative positions, one image per light."
 }

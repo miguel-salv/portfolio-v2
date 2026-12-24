@@ -1008,3 +1008,16 @@ html[data-workshop-hidden] .project-card--keychain .fx-frame { animation-play-st
 }
 
 #project-companion, #project-keychain { scroll-margin-top: calc(var(--header-offset) + 24px); }
+
+/* The close is one yellow wall. The holds are a small aside in its corner, so
+   the words and buttons lead. On a phone they sit beside the heading. */
+@media screen and (min-width: 901px) {
+  .home-story #contact { display: flex; flex-direction: column; min-height: calc(100svh - var(--header-offset)); }
+  .home-story #contact .bay-close { flex: 1; display: grid; align-items: center; }
+  .home-story #contact .climbing-relief { top: 50%; translate: 0 -50%; width: clamp(240px, 23vw, 340px); }
+  .home-story #contact .climbing-spot { width: 27%; }
+}
+@media screen and (min-width: 621px) and (max-width: 900px) {
+  .home-story #contact .climbing-relief { top: 50%; translate: 0 -50%; width: 200px; }
+  .home-story #contact .climbing-spot { width: 29%; }
+}
