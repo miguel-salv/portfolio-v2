@@ -23,7 +23,13 @@ function mount(hero) {
   let frame = 0, previous = 0, running = false, ready = false, loaded = '', held = null, colors, fade = null;
 
   const host = () => phone.matches ? model : hero;
-  const release = () => { delete hero.dataset.ink; hero.style.removeProperty('--ink-shadow'); };
+  // On desktop scrolling carries the machine on a fixed layer, out of the hero.
+  // The canvas joins it there, so the hero's edge cannot cut the plates off.
+  function place() {
+    const parent = !phone.matches && document.querySelector('.hero-matcher-handoff') ? document.body : host();
+    if (canvas.parentNode !== parent) parent.append(canvas);
+  }
+  const release = () => { delete hero.dataset.ink; root.style.removeProperty('--ink-shadow'); };
   if (!press || !still || !model) { release(); return () => {}; }
 
   // The pose the visible machine has right now, relative to the canvas.
@@ -44,10 +50,11 @@ function mount(hero) {
     : window.scrollY <= 3);
   const readColors = () => { colors = inkColors(root); };
   function draw() {
-    const box = canvas.parentNode.getBoundingClientRect();
+    place();
+    const box = canvas.getBoundingClientRect();
     press.draw({ width: box.width, height: box.height, scale: Math.min(devicePixelRatio || 1, 2), rect: pose(box),
       at: register.at, error: register.error, compact: phone.matches, ...colors });
-    hero.style.setProperty('--ink-shadow', Math.max(0, 1 - register.error * 3).toFixed(3));
+    root.style.setProperty('--ink-shadow', Math.max(0, 1 - register.error * 3).toFixed(3));
   }
   function finish() {
     running = false; previous = 0;
@@ -55,7 +62,8 @@ function mount(hero) {
     release();
     document.querySelectorAll('.workshop-screen-preview').forEach(screen =>
       screen.animate?.([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: .7, offset: .45 }, { opacity: .35, offset: .6 }, { opacity: 1 }], { duration: 340 }));
-    fade = canvas.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: FADE });
+    // Once the page moves, a fading copy would slide off the machine it matches.
+    fade = window.scrollY <= 3 && canvas.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: FADE }) || null;
     if (fade) fade.onfinish = () => { canvas.hidden = true; fade = null; };
     else canvas.hidden = true;
   }
@@ -73,7 +81,6 @@ function mount(hero) {
     if (running) return;
     running = true;
     fade?.cancel(); fade = null;
-    if (canvas.parentNode !== host()) host().append(canvas);
     readColors();
     canvas.hidden = false;
     draw();
@@ -129,6 +136,7 @@ function mount(hero) {
     if (window.scrollY <= 3) return;
     letGo(); hero.removeAttribute('data-ink-over');
     if (running) register.rush();
+    else if (fade) { fade.cancel(); fade = null; canvas.hidden = true; }
   }, { signal, passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) register.set(0, 0); }, { signal });
   canvas.addEventListener('webglcontextlost', () => { cleanup(); }, { signal });

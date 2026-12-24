@@ -880,7 +880,7 @@ test('robot exit holds one beat for its decoded grip and resumes without replayi
   h.dispose();
 });
 
-test('fractional wheel and native scroll cannot escape the robot endpoint during its beat',async()=>{
+test('a wheel waits out the robot beat, but scrolling already past the endpoint is never pulled back',async()=>{
   const h=setup({continuous:true});await settle();
   h.buttons[2].click();await settle();
   const robot=h.videos[1];robot.seeking=true;
@@ -893,10 +893,104 @@ test('fractional wheel and native scroll cannot escape the robot endpoint during
   assert.equal(h.window.scrollY,8100);
   assert.equal(wheel(.5).defaultPrevented,true,'even half a pixel must remain behind the completion gate');
   h.window.scrollTo({top:8100.5});await settle();
-  assert.equal(h.window.scrollY,8100,'a native fractional scroll is corrected too');
-  assert.equal(wheel(12000).defaultPrevented,true);
+  assert.equal(h.window.scrollY,8100.5,'the RTOS is already moving, so a correction would show');
+  h.window.scrollTo({top:8100});await settle();
   h.advance(500);
   assert.equal(wheel(400).defaultPrevented,false,'a stalled decoder releases the reader when the beat ends');
+  h.dispose();
+});
+
+// The end of the stage is where a correction shows: the next section is moving.
+function reader(h){
+  return {
+    wheel(delta,cancelable=true){
+      const event=new Event('wheel',{cancelable});
+      Object.defineProperty(event,'deltaY',{value:delta});
+      h.window.dispatchEvent(event);
+      if(!event.defaultPrevented)h.window.scrollTo({top:Math.max(0,h.window.scrollY+delta)});
+      return event.defaultPrevented;
+    },
+  };
+}
+
+test('scrolling up straight after a chapter button moves by the gesture, not to an earlier chapter',async()=>{
+  const h=setup({continuous:true});await settle();
+  h.buttons[2].click();
+  const seat=h.window.scrollY;
+  assert.equal(reader(h).wheel(-100),false);
+  assert.equal(h.window.scrollY,seat-100);
+  await settle();
+  assert.equal(h.window.scrollY,seat-100);
+  h.dispose();
+});
+
+test('a wheel the browser will not let the page cancel is applied once',async()=>{
+  const h=setup({continuous:true});await settle();
+  h.buttons[2].click();await settle();
+  h.videos[1].seeking=true;
+  const {wheel}=reader(h);
+  wheel(12000);
+  const from=h.window.scrollY;
+  wheel(-60,false);
+  assert.equal(h.window.scrollY,from-60);
+  await settle();
+  assert.equal(h.window.scrollY,from-60,'turning back drops the glide');
+  h.dispose();
+});
+
+test('going back and forth between the robot and the RTOS never jumps, reverses or holds again',async()=>{
+  let crossings=0;
+  for(let seed=1;seed<=12;seed++){
+    let n=seed*7919;const random=()=>((n=(n*48271)%2147483647)/2147483647);
+    const h=setup({continuous:true});await settle();
+    const {wheel}=reader(h);
+    h.buttons[2].click();await settle();
+    h.window.scrollTo({top:8400});await settle();
+    // The film rewinds on the way up and is late on the way down, which is what
+    // used to stop the page each time.
+    const film=h.videos[1];
+    let down=false;
+    for(let step=0;step<160;step++){
+      // Reach back into the car's chapter, which used to re-arm the robot's hold.
+      const y=h.window.scrollY;
+      if(y<4900)down=true;else if(y>8700)down=false;else if(random()<.05)down=!down;
+      if(film.seeking&&!down){film.seeking=false;film.dispatchEvent(new Event('seeked'));}
+      film.seeking=down;
+      const delta=(down?1:-1)*(1+Math.floor(random()*240));
+      wheel(delta,random()<.5);
+      if(random()<.6)await settle();
+      const moved=h.window.scrollY-y,said=`seed ${seed}, step ${step}: ${delta} from ${y} moved ${moved}`;
+      assert.ok(moved*delta>=0,`against the reader, ${said}`);
+      if(!down)assert.equal(moved,delta,said);
+      if(down&&y<=8100&&y>7600&&y+delta>8100){crossings++;assert.equal(moved,delta,`held at the edge, ${said}`);}
+    }
+    h.dispose();
+  }
+  assert.ok(crossings>12,`only ${crossings} crossings`);
+});
+
+test('turning back down while the robot is sliding out lets it slide back in, without a snap',async()=>{
+  const h=setup({continuous:true});await settle();
+  h.buttons[2].click();await settle();
+  h.window.scrollTo({top:8400});await settle();
+  const x=()=>Number(h.films[1].style.transform.match(/\((-?[\d.]+)%/)[1]);
+  for(const top of [5300,5400,5500]){
+    h.window.scrollTo({top});await settle();
+    let last=x(),time=h.now(),frames=0;const jumps=[];
+    assert.ok(last>5&&last<95,`the robot is part of the way out at ${top}, ${last}%`);
+    // The whole slide takes about 500 ms, so its speed gives a snap away.
+    const watch=()=>{const at=h.now();queueMicrotask(()=>{
+      const now=x();frames++;
+      if(Math.abs(now-last)>(at-time)*.21+.1)jumps.push(`${last}% to ${now}% in ${at-time}ms`);
+      last=now;time=at;
+    });};
+    h.document.addEventListener('portfolio:journey-progress',watch);
+    h.window.scrollTo({top:8400});await settle();
+    h.document.removeEventListener('portfolio:journey-progress',watch);
+    assert.equal(h.window.scrollY,8400,'the page is not held for it');
+    assert.deepEqual(jumps,[]);
+    assert.equal(last,0);assert.ok(frames>1);
+  }
   h.dispose();
 });
 
@@ -966,7 +1060,7 @@ test('cross-page scroll restoration reaches sections after the models before nor
     h.window.dispatchEvent(new Event('touchstart'));
     h.window.scrollTo({top:9300});await settle();
     if(short)assert.equal(h.window.scrollY,9300,'native flow stays free after restoration');
-    else assert.ok(h.window.scrollY<8100,'desktop user input restores model completion checks');
+    else assert.equal(h.window.scrollY,8100,'desktop input is paced through the models again, without holding on them');
     h.dispose();
   }
 });

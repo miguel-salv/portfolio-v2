@@ -541,11 +541,13 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 /* Two ink plates stand in for the machine until they are in register. The render
    underneath keeps its place and is shown again on the frame they agree. */
 .hero-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+body > .hero-ink { position: fixed; z-index: 6; }
 .hero-ink[hidden] { display: none; }
 [data-ink] :is(.workshop-scene, .workshop-screen-preview),
 .home-story:has([data-ink]) .hero-matcher-handoff { visibility: hidden !important; }
 @media (min-width: 761px) and (forced-colors: none) {
-  [data-ink] .workshop-room::before { visibility: visible !important; opacity: var(--ink-shadow, 0); }
+  [data-ink]:not(.is-handoff-source) .workshop-room::before { opacity: var(--ink-shadow, 0); }
+  .home-story:has([data-ink]) .hero-matcher-handoff::before { visibility: visible; opacity: calc(var(--ink-shadow, 0) * var(--shadow-opacity, 1)); }
   [data-ink-over] { cursor: grab; }
   [data-ink-held] { cursor: grabbing; }
 }

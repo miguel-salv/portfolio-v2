@@ -6,7 +6,8 @@ export function createJourneyTransition({duration=500,ready=()=>true}={}){
   return {
     get running(){return running;},
     sample(wanted,now){
-      const elapsed=lastTime===null?0:Math.min(64,Math.max(0,now-lastTime));
+      // Time spent resting partway is not travel, or the first frame would hop.
+      const elapsed=lastTime===null?0:Math.min(running?64:17,Math.max(0,now-lastTime));
       lastTime=now;
       if(!shown){shown=wanted;return shown;}
       if(!wanted.layers.every(layer=>ready(layer.index))){running=false;return shown;}
@@ -47,6 +48,11 @@ export function createJourneyTransition({duration=500,ready=()=>true}={}){
       running=true;
       return shown;
     },
+    // A chapter already sliding in or out beside its neighbor, and nothing else.
+    sliding(index){
+      return Boolean(shown)&&shown.layers.some(layer=>layer.index===index&&Math.abs(layer.x)<100)&&
+        shown.layers.every(layer=>layer.index>=index-1);
+    },
     reset(){shown=null;lastTime=null;running=false;}
   };
 }
@@ -60,20 +66,24 @@ export function createJourneyPacer({count=3,half=.04,ready=()=>true,maxHold=450}
   // An unfinished action may hold forward travel for one short beat, timed
   // from when the reader first reaches the chapter's exit, so a fling still
   // lands on it. The beat is capped: a slow decoder or an unfinished film must
-  // never leave the page feeling stuck. Once released, a visit stays released
-  // so scrolling back and forth at an exit does not re-hold.
-  let centered=null,completed=false,heldAt=null;
+  // never leave the page feeling stuck. A chapter holds once per page load:
+  // someone scrolling back and forth has seen it, and must not be stopped again.
+  let centered=null,heldAt=null;
+  const seen=new Set();
   const landing=index=>index/count+(index===0?.025:.065);
-  const released=now=>completed||ready(centered)||(heldAt!==null&&now-heldAt>=maxHold);
+  const released=now=>seen.has(centered)||ready(centered)||(heldAt!==null&&now-heldAt>=maxHold);
   return {
     observe(state,now=0){
       const layer=state.layers.find(layer=>layer.index===state.index);
       if(layer&&Math.abs(layer.x)<.001){
-        if(centered!==state.index){completed=false;heldAt=null;}
+        if(centered!==state.index)heldAt=null;
         centered=state.index;
       }
-      if(centered!==null&&!completed&&released(now))completed=true;
+      if(centered!==null&&released(now))seen.add(centered);
     },
+    // The page has been below the stage, so no chapter is news any more.
+    pass(){for(let index=0;index<count;index++)seen.add(index);},
+    get last(){return centered===count-1;},
     // `current` is where the page is now. The beat starts only once the page
     // itself has reached the exit, not when a fling first asks to pass it.
     limit(progress,now=0,current=progress){
@@ -82,7 +92,7 @@ export function createJourneyPacer({count=3,half=.04,ready=()=>true,maxHold=450}
         let free=released(now);
         const edge=centered===count-1?1:(centered+1)/count-half;
         if(!free&&heldAt===null&&current>=edge-.002){heldAt=now;free=maxHold<=0;}
-        if(free)completed=true;
+        if(free)seen.add(centered);
         const end=centered===count-1?(free?Infinity:1):free?landing(centered+1):edge;
         return Math.min(progress,end);
       }
@@ -90,8 +100,8 @@ export function createJourneyPacer({count=3,half=.04,ready=()=>true,maxHold=450}
     },
     // Time left in the current beat, so a held scroll can wake when it ends.
     remaining(now){
-      return centered===null||completed||heldAt===null?0:Math.max(0,maxHold-(now-heldAt));
+      return centered===null||seen.has(centered)||heldAt===null?0:Math.max(0,maxHold-(now-heldAt));
     },
-    reset(){centered=null;completed=false;heldAt=null;}
+    reset(){centered=null;heldAt=null;}
   };
 }

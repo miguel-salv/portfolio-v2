@@ -72,9 +72,17 @@ test('a completed action does not hold again while the reader scrolls back and f
   complete=false;pacer.observe(view(2),1000);
   assert.equal(pacer.limit(1.5,1000),1.5,'scrubbing back a little does not re-pin the exit');
   pacer.observe(view(1),1500);pacer.observe(view(2),2500);
-  assert.equal(pacer.limit(1.5,2500),1,'a fresh visit from the previous chapter waits again');
-  complete=true;pacer.observe(view(2),3000);pacer.reset();complete=false;pacer.observe(view(2),3100);
-  assert.equal(pacer.limit(1.5,3100),1,'reset forgets the completed visit');
+  assert.equal(pacer.limit(1.5,2500),1.5,'coming back from the previous chapter does not wait again');
+  pacer.reset();pacer.observe(view(2),3100);
+  assert.equal(pacer.limit(1.5,3100),1.5,'nor does a resize or another tab');
+});
+
+test('a page that has been below the stage is never held inside it again',()=>{
+  const pacer=createJourneyPacer({ready:()=>false,maxHold:Infinity});pacer.pass();
+  pacer.observe(view(1),0);
+  close(pacer.limit(.95,100),2/3+.065,'only the artwork catching up still limits a fling');
+  pacer.observe(view(2),600);
+  assert.equal(pacer.limit(1.5,600),1.5);
 });
 
 test('an unfinished film holds forward travel for one short beat at its exit, never longer',()=>{

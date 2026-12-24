@@ -590,22 +590,24 @@ function initJourney() {
     const travel=Math.max(1,track.node.offsetHeight-track.stage.offsetHeight);
     return {start,travel};
   }
+  // Pacing only ever shortens forward travel. It cannot touch upward scrolling
+  // or move the page behind where it already is, even if its chapter is stale.
   function pacedTarget(y,currentY=window.scrollY){
+    if(y<=currentY)return y;
     const {start,travel}=scrollRange();
     const current=(currentY-start)/travel,requested=(y-start)/travel;
     if(!scrollGoal&&((current<0&&requested<0)||(current>1&&requested>1)))return y;
     const story=spans.toStory((requested-introEnd)/(1-introEnd));
     const limited=scrollPacer.limit(story,performance.now(),spans.toStory((current-introEnd)/(1-introEnd)));
     if(limited===story)return y;
-    return start+(introEnd+spans.toScroll(limited)*(1-introEnd))*travel;
+    return Math.max(currentY,start+(introEnd+spans.toScroll(limited)*(1-introEnd))*travel);
   }
   function queueScroll(y,accepted){
     const {start,travel}=scrollRange();
     // Only retain travel through the models. Gesture overflow must not be
     // replayed into the rest of the page when the final transition finishes.
     const target=Math.max(start,Math.min(start+travel,y));
-    scrollGoal=Math.abs(target-accepted)>1
-      ?{y:target,direction:Math.sign(y-accepted)}:null;
+    scrollGoal=target-accepted>1?{y:target}:null;
   }
   function movePage(y){
     correctingScroll=true;
@@ -618,20 +620,23 @@ function initJourney() {
     if(!continuous||documentFlow||event.defaultPrevented||event.ctrlKey||!Number.isFinite(event.deltaY)||!event.deltaY)return;
     skipPacing=false;
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?window.innerHeight:1);
-    const direction=Math.sign(delta),pending=scrollGoal;
-    const y=(pending&&pending.direction===direction?pending.y:window.scrollY)+delta;
+    // Turning back drops the glide and scrolls natively.
+    if(delta<0){scrollGoal=null;return;}
+    // The browser scrolls this one whatever we do; paceNativeScroll sees it.
+    // Moving the page here as well would apply the gesture twice.
+    if(!event.cancelable)return;
+    const pending=scrollGoal;
+    const y=(pending?pending.y:window.scrollY)+delta;
     const accepted=pacedTarget(y);
-    if(Math.abs(y-accepted)>.001||pending){
-      event.preventDefault();
-      if (direction > 0) {
-        queueScroll(y, window.scrollY);
-        sync();
-        return;
-      }
-      if(Math.abs(y-accepted)>.001)queueScroll(y,accepted);
-      else scrollGoal=null;
-      movePage(accepted);sync();
-    }
+    const limited=Math.abs(y-accepted)>.001;
+    if(!limited&&!pending)return;
+    const {start,travel}=scrollRange();
+    // Nothing holds the exit any more: scroll out of the stage natively instead
+    // of braking at its edge.
+    if(!limited&&y>start+travel){scrollGoal=null;return;}
+    event.preventDefault();
+    queueScroll(y,window.scrollY);
+    sync();
   }
   function paceNativeScroll(){
     const previous=observedY;observedY=window.scrollY;
@@ -640,18 +645,17 @@ function initJourney() {
     if(!continuous||documentFlow||skipPacing||window.__portfolioRestoringScroll||correctingScroll||document.hidden)return;
     if(correctedY!==null&&Math.abs(window.scrollY-correctedY)<.001)return;
     correctedY=null;
-    const y=window.scrollY,accepted=pacedTarget(y,previous);
-    if(Math.abs(y-accepted)>.001){
-      if (y > previous && accepted > previous) {
-        // Keep the reader's progress up to the reachable edge and glide on
-        // from there. Returning to the previous position read as a snap back.
-        queueScroll(y, accepted);
-        movePage(accepted);
-        sync();
-        return;
-      }
+    const y=window.scrollY,{start,travel}=scrollRange();
+    // Inside the stage a correction is invisible, because everything is pinned.
+    // Past its end the next section is already moving, so pulling back would show.
+    if(y>start+travel&&scrollPacer.last){scrollGoal=null;return;}
+    const accepted=pacedTarget(y,previous);
+    if(y-accepted>.001){
+      // Keep the reader's progress up to the reachable edge and glide on
+      // from there. Returning to the previous position read as a snap back.
       queueScroll(y,accepted);
       movePage(accepted);
+      sync();
     }else scrollGoal=null;
   }
   function continueScroll(now) {
@@ -663,7 +667,7 @@ function initJourney() {
     const current = window.scrollY;
     const accepted = pacedTarget(goal.y);
     const distance = accepted - current;
-    if (goal.direction > 0 && distance > 1) {
+    if (distance > 1) {
       // Brake into each reachable edge. A decoded frame can open the next
       // stretch while the page keeps moving from its last rendered position.
       const elapsed = Math.min(24, Math.max(1, now - (pacedFrameTime ?? now - 16)));
@@ -674,8 +678,9 @@ function initJourney() {
       return Boolean(scrollGoal);
     }
     pacedFrameTime = undefined;
-    if (Math.abs(accepted - goal.y) < 1) scrollGoal = null;
-    if (Math.abs(distance) > 1 || (goal.direction > 0 && distance > .1)) movePage(accepted);
+    // Arrived, or the page is already past the goal. Never go back for it.
+    if (distance < 0 || Math.abs(accepted - goal.y) < 1) scrollGoal = null;
+    if (distance > .1) movePage(accepted);
     return false;
   }
   track.films.forEach(scene => {
@@ -1102,13 +1107,16 @@ function initJourney() {
     // The models only travel while the stage is pinned. Once it is scrolling
     // in or out (a big jump, back/forward, a header link), a model still
     // catching up would ride the stage over the next section, so seat the
-    // destination model at once instead.
+    // destination model at once instead. The exception is the last model already
+    // sliding in when a reader turns back down: it finishes while the stage
+    // leaves, because seating it would snap it across in full view.
     const travel = Math.max(1, track.node.offsetHeight - track.stage.offsetHeight);
     const pinned = (pin - track.node.getBoundingClientRect().top) / travel;
-    const unpinned = continuous && (pinned < -.001 || pinned > 1.001);
+    const unpinned = continuous && (pinned < -.001 || (pinned > 1.001 && !projectTransition.sliding(phases.length - 1)));
     if (window.__portfolioSectionNavigation || window.__portfolioRestoringScroll || outside || unpinned) projectTransition.reset();
     const motion=continuous?projectTransition.sample(wanted,now):wanted;
     if(continuous)scrollPacer.observe(motion,now);
+    if(continuous&&(outside||pinned>1.001))scrollPacer.pass();
     const phase=phases[motion.index];
     const state={...motion,id:phase.id,side:phase.side,phase,local:motion.locals?.[motion.index]??motion.local};
     applyPhase(state);
