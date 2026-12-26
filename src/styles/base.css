@@ -40,10 +40,10 @@
 
 :root {
   color-scheme: light;
-  --paper: #E8E6E1;
-  --paper-warm: #F1F0EC;
+  --paper: #F8F4ED;
+  --paper-warm: #FFFCF7;
   --paper-dark: #292822;
-  --bone: #F1F0EC;
+  --bone: #FFFCF7;
   --ink: #292822;
   --ink-soft: #4f5047;
   --ink-mute: #55584f;
@@ -52,7 +52,7 @@
   --brand-light: #4d789d;
   --sand: #D4D1CB;
   --stone: #B4B1AA;
-  --portrait-matte: #E8E6E1;
+  --portrait-matte: #F8F4ED;
   --accent-blue: #315f86;
   --accent-text: #315f86;
   --accent-soft: #274e70;
@@ -75,7 +75,7 @@
   --rule-light: #D5D2CC;
   --control-border: #292822;
   --control-border-surface: #292822;
-  --header-bg: rgba(232, 230, 225, .96);
+  --header-bg: rgba(248, 244, 237, .96);
   --image-filter: none;
   --avatar-filter: invert(1) saturate(.9) contrast(1.04);
   --tap-highlight: rgba(77, 114, 145, .28);
@@ -269,7 +269,7 @@ html {
    --paper swap instantly; cards, rules, and photos stay a snap. */
 html.is-lighting,
 html.is-lighting body {
-  background-color: #E8E6E1;
+  background-color: #F8F4ED;
 }
 
 html.is-lighting[data-theme="dark"],

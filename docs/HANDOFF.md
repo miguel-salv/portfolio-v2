@@ -2,7 +2,7 @@
 
 Updated 2026-12-26. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
 
-## Hero redesign: approved 2026-12-26, uncommitted
+## Hero redesign: approved 2026-12-26, committed in bcb0676
 
 Asked for on 2026-12-25: replace only the homepage hero. The matcher sits on a workbench with its cable feeding a glowing plasma chamber, and "My machine keeps this lit." is carved into the bench's front edge. Scrolling lifts the matcher, the cable pops out, the plasma dies and the matcher travels to its section. Scrolling back plugs it in and strikes the plasma again. [DESIGN.md](../DESIGN.md) (local, gitignored) describes it under "The opening" and lists it as an exception to two fixed rules: no visible render label, and the matcher crossing the headline. Next: the owner commits it and looks at it in Safari, Chrome and on a phone.
 
@@ -16,7 +16,7 @@ Asked for on 2026-12-25: replace only the homepage hero. The matcher sits on a w
 
 **Easy to break**
 
-- The lift runs only in the pinned layout (from 1101 × 760 px, unless the window is tall enough for the tall picture). Phones and tablets stay lit and simply scroll.
+- The lift runs only in the pinned layout (from 1101 × 760 px, unless the window is tall enough for the tall picture). Phones and tablets stay lit and simply scroll. On phones the matcher section starts 48px below the bench (`workshop-stage.css`), because the matcher opens upward and nearly touched it. A version where the next section slid over the hero was tried and dropped: it covered the headline first.
 - The hero takes over from `project-journey.js` only at the top or past the hero. Its canvas sits inside the hero at rest, or the display button's focus ring is hidden, and on `<body>` once the page moves.
 - **Theme button:** the latest press decides. Each load has its own token, so a cancelled one can't finish and leave the wrong picture up. `tint()` sets `data-words` from how much of each fading picture still shows, so the words change with the picture and not with the page. After changing this, press the button quickly at rest, mid-lift and with slow pictures, and compare the picture itself, not only the text color, with the page theme.
 - The arc must stay gentle. A faster drop past the headline covered fewer words, but the owner found it jarring. It now peaks at 1.25 times the scroll speed and covers the words for about 300 px. [hero-path.test.mjs](../tests/hero-path.test.mjs) guards against jumps.
@@ -70,7 +70,7 @@ The idea is agreement: the matcher's two inks come into register, the car's two 
 
 **Not checked:** Safari itself on Mac or iPhone, Firefox, a real phone or touch, forced colors, print, and Chrome at full speed (the built-in browser pane was hidden and ran at about 12 fps).
 
-The owner found the climbing holds too big for what they are; keep them a small aside, beside "Say hi." on a phone.
+"Say hi." is plain on purpose, and only as tall as its words. The climbing holds beside it and the Hornet sticker on the portrait were removed on 2026-12-26: the owner found the holds random and the sticker weird, even after both were reworked. Don't add decoration to either place. `reel/render_climbing_holds.py` is left over from the holds.
 
 Prototypes, clips and the turned-down directions are local in `.impeccable/prototypes/2026-12-22/`.
 

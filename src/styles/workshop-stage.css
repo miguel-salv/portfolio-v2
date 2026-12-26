@@ -136,7 +136,8 @@
 
 /* One phone aperture with reachable controls and ordinary-flow evidence. */
 @media (max-width: 760px) {
-  .project-journey[data-hero-handoff] { --journey-gutter: 24px; }
+  /* The matcher opens upward, so it starts well clear of the bench. */
+  .project-journey[data-hero-handoff] { --journey-gutter: 24px; margin-top: 48px; }
   [data-hero-handoff] .project-journey-stage { display: flex; flex-direction: column; }
   [data-hero-handoff] .project-journey-hud { display: contents; }
   [data-hero-handoff] .project-journey-chapter { order: 2; }

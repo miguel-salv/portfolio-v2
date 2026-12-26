@@ -1,4 +1,3 @@
-import { setupHornetSticker } from "./hornet-sticker.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 const boardTurnFrames = Array.from({ length: 21 }, (_, frame) => ({
@@ -179,7 +178,6 @@ function initWorkshop() {
   const boardBack = keychain?.querySelector(".keychain-board-back");
   const status = document.querySelector("[data-workshop-play-status]");
   let boardTurn;
-  setupHornetSticker(document.querySelector(".portrait-hornet"), { reduced, signal });
   const stopChase = () => {
     window.clearTimeout(chaseTimer);
     keychain?.classList.remove("is-chasing");

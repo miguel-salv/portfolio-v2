@@ -131,7 +131,7 @@ function resolveTheme() {
   return darkThemeQuery.matches ? "dark" : "light";
 }
 
-const DEFAULT_THEME_COLORS = { light: "#E8E6E1", dark: "#1c1c1d" };
+const DEFAULT_THEME_COLORS = { light: "#F8F4ED", dark: "#1c1c1d" };
 const LIGHT_DIM_MS = 480;
 const LIGHT_RAISE_MS = 320;
 let lightingTimer = 0;

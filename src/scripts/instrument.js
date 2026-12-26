@@ -189,14 +189,14 @@ function init(root) {
     };
     const good = tok("--brand-light", "#4d789d");
     const stone = tok("--stone", "#aaa28f");
-    const bone = tok("--bone", "#E8E6E1");
+    const bone = tok("--bone", "#FFFCF7");
     return {
       good,
       bad: mix(stone, bone, 0.42),
       accent: tok("--brand", "#3d5a73"),
       ink: tok("--ink", "#292822"),
       bone,
-      paper: tok("--paper", "#E8E6E1"),
+      paper: tok("--paper", "#F8F4ED"),
     };
   }
 

@@ -1,7 +1,4 @@
 html[data-surface="home"]:not([data-theme="dark"]) {
-  --paper: #f8f4ed;
-  --paper-warm: #fffcf7;
-  --header-bg: var(--paper);
   --home-accent: #285b99;
 }
 html[data-surface="home"][data-theme="dark"] {
@@ -319,35 +316,6 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 .portrait-card picture, .portrait-card img { display: block; width: 100%; height: 100%; }
 .portrait-card picture { position: absolute; inset: 0; }
 .portrait-card img { object-fit: cover; object-position: center 40%; }
-.portrait-hornet {
-  position: absolute;
-  z-index: 2;
-  right: 14px;
-  bottom: 12px;
-  width: clamp(64px, 7vw, 74px);
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-}
-.portrait-hornet:enabled { cursor: pointer; }
-.home-story .hornet-art {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: auto;
-  transform: rotate(7deg);
-  transform-origin: 50% 88%;
-  filter: drop-shadow(0 3px 2px #28151b66);
-  pointer-events: none;
-  stroke: none;
-}
-.hornet-cloak { transform-origin: 44px 54px; }
-@media (prefers-reduced-motion: no-preference) {
-  .portrait-hornet:enabled { cursor: grab; touch-action: none; }
-  .portrait-hornet[data-pulling] { cursor: grabbing; }
-}
-.home-story .portrait-hornet:focus-visible { outline: 2px solid #fbf7ec; outline-offset: 1px; box-shadow: 0 0 0 4px #38262b; }
 .skill-groups { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(32px, 5vw, 80px); margin: 72px 0 0; padding-top: 28px; border-top: 1px solid var(--rule); }
 .skill-group dt { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 14px; }
 .skill-group dd { margin: 0; }
@@ -862,16 +830,3 @@ html[data-workshop-hidden] .project-card--keychain .fx-frame { animation-play-st
 }
 
 #project-companion, #project-keychain { scroll-margin-top: calc(var(--header-offset) + 24px); }
-
-/* The close is one yellow wall. The holds are a small aside in its corner, so
-   the words and buttons lead. On a phone they sit beside the heading. */
-@media screen and (min-width: 901px) {
-  .home-story #contact { display: flex; flex-direction: column; min-height: calc(100svh - var(--header-offset)); }
-  .home-story #contact .bay-close { flex: 1; display: grid; align-items: center; }
-  .home-story #contact .climbing-relief { top: 50%; translate: 0 -50%; width: clamp(240px, 23vw, 340px); }
-  .home-story #contact .climbing-spot { width: 27%; }
-}
-@media screen and (min-width: 621px) and (max-width: 900px) {
-  .home-story #contact .climbing-relief { top: 50%; translate: 0 -50%; width: 200px; }
-  .home-story #contact .climbing-spot { width: 29%; }
-}
