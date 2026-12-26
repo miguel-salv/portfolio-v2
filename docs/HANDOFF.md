@@ -1,6 +1,37 @@
 # Current handoff
 
-Updated 2026-12-24. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
+Updated 2026-12-26. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
+
+## Hero redesign: approved 2026-12-26, uncommitted
+
+Asked for on 2026-12-25: replace only the homepage hero. The matcher sits on a workbench with its cable feeding a glowing plasma chamber, and "My machine keeps this lit." is carved into the bench's front edge. Scrolling lifts the matcher, the cable pops out, the plasma dies and the matcher travels to its section. Scrolling back plugs it in and strikes the plasma again. [DESIGN.md](../DESIGN.md) (local, gitignored) describes it under "The opening" and lists it as an exception to two fixed rules: no visible render label, and the matcher crossing the headline. Next: the owner commits it and looks at it in Safari, Chrome and on a phone.
+
+**Where things live**
+
+- [hero.css](../src/styles/hero.css): two pictures, each larger than any window, chosen by the window's shape and not by device. `--u` is the size of one picture unit. Without scripts, WebGL or images, the page still shows a complete still or plain text.
+- [hero-path.js](../src/scripts/hero-path.js): the matcher's path, in picture units scrolled. The shadow renders follow the same numbers (`night/` below), so a change to `up` or `rest` needs new renders. `crossing` is the arc past the headline and is free to change.
+- [hero-lift.js](../src/scripts/hero-lift.js) runs everything, [hero-bench.js](../src/scripts/hero-bench.js) draws the bench in WebGL, and [hero-face.js](../src/scripts/hero-face.js) redraws the display's face from the render's own pixels.
+- `public/assets/hero/` is 4 MB. A desktop loads about 1.9 MB for one theme, a phone about 105 KB.
+- Render scripts, full-size renders, earlier versions and clips are only on the owner's Mac, in `.impeccable/prototypes/2026-12-25-hero/` (gitignored). `night/night.sh` renders on Colab, and `k-live/render/mixk.sh` turns the results into page images. `stills/final-scroll-light.mp4` and `final-scroll-dark.mp4` show the built version.
+
+**Easy to break**
+
+- The lift runs only in the pinned layout (from 1101 × 760 px, unless the window is tall enough for the tall picture). Phones and tablets stay lit and simply scroll.
+- The hero takes over from `project-journey.js` only at the top or past the hero. Its canvas sits inside the hero at rest, or the display button's focus ring is hidden, and on `<body>` once the page moves.
+- **Theme button:** the latest press decides. Each load has its own token, so a cancelled one can't finish and leave the wrong picture up. `tint()` sets `data-words` from how much of each fading picture still shows, so the words change with the picture and not with the page. After changing this, press the button quickly at rest, mid-lift and with slow pictures, and compare the picture itself, not only the text color, with the page theme.
+- The arc must stay gentle. A faster drop past the headline covered fewer words, but the owner found it jarring. It now peaks at 1.25 times the scroll speed and covers the words for about 300 px. [hero-path.test.mjs](../tests/hero-path.test.mjs) guards against jumps.
+- The light is one small main lamp at the front left. With light from above and behind, the owner saw air under the matcher. Judge that on full frames.
+- The real `h1` lies under the picture at the same size and place; it shows if the picture fails.
+
+**Don't add back:** a coated slide or a power cable on the bench, the machine coming apart on hover, or labels on the scene.
+
+**What is real:** the matcher is the project's CAD. The chamber is modeled from the Hacker Fab's public [parts list](https://docs.hackerfab.org/home/fab-toolkit/rf-sputtering/bom) and photos, not measured. The picture's text description calls it a render; nothing visible says so.
+
+**Checked in WebKit on the built site:** both themes at 1440 × 900 and 390 × 664, down and up, theme change at rest and mid-lift, the theme button pressed 2 to 20 times in quick and random rhythms (also with delayed pictures), Tune and Inside before scrolling up, resume and back, a deep link, scripts off, failed pictures, 60 fps (27 ms worst frame). Text contrast is 5.7 or better at 18 window sizes. The page was resized to 833 windows. Reduced motion, forced colors and print were imitated by rewriting the media queries, not set in the system. **In the built-in Chromium:** dark theme at 1440 × 900 and phone size, keyboard focus, the wink, and quick theme presses at 1440 × 900.
+
+**Not checked:** Safari, Chrome and Firefox themselves, real phones or touch, Save-Data, a screen reader, a slow connection.
+
+**Known limits:** nearly square windows under about 600 px wide push the headline partly below the screen, and there the intro can overlap the chamber. Windows under about 550 px tall and very wide put the matcher's top under the header.
 
 ## Homepage redesign: committed in c335a4c, later refinements and the car button uncommitted
 
@@ -9,8 +40,8 @@ The idea is agreement: the matcher's two inks come into register, the car's two 
 **Ink**
 
 - [ink-press.js](../src/scripts/ink-press.js) is the shader: blue and copper plates that multiply back to the exact render (dark mode adds them as light). Its alpha must cover the brightest channel, or adding the page overflows and shows green.
-- [ink-register.js](../src/scripts/ink-register.js) is the movement: a soft start, a quick middle and a tiny overshoot, both plates overlapping. Moving them one after the other looked jerky, and a plain spring lurched at the start. [hero-ink.js](../src/scripts/hero-ink.js), [tune-ink.js](../src/scripts/tune-ink.js) and [say-hi.js](../src/scripts/say-hi.js) use it or the press.
-- Hovering never parts the hero's plates; the owner disliked it. Dragging does, and a theme change slips them once. The opening starts the plates at `START` (.3 of full travel) and holds them for `HOLD` (120 ms). At .6 the light theme's first frame was a striped shape with no readable machine, and at full travel they looked like two machines. If WebGL2 is missing or loading takes 1.8 s, the plain render shows. If the page scrolls before the plates meet, they close fast and follow the carried machine: on desktop the canvas sits on `<body>`, because inside the hero its bottom was cut off, and it leaves without a fade, which used to show as a ghost.
+- [ink-register.js](../src/scripts/ink-register.js) is the movement: a soft start, a quick middle and a tiny overshoot, both plates overlapping. Moving them one after the other looked jerky, and a plain spring lurched at the start. [tune-ink.js](../src/scripts/tune-ink.js) and [say-hi.js](../src/scripts/say-hi.js) use it or the press.
+- The hero no longer uses the ink (2026-12-26).
 - In Tune, `platesAt()` maps each capacitor's distance from 72° / 108° to one plate. The matcher controller still drives everything.
 - The ball on Tune's plot is dragged by where it is drawn (`nearestDeg` in [field3d.js](../src/scripts/demos/impedance-matcher/field3d.js)). Casting a ray at the sheet froze it past the edge and made it impossible to pick up there. On a phone only the ball itself takes a touch; the rest of the plot scrolls the page.
 
@@ -67,7 +98,7 @@ Each page now leads with the outcome, explains the hard part with a working demo
 - Robot: whether 18 of 20 was detection only, and what the Arduino did after a bad checksum.
 - Keychain: the ordered finish (the page says HASL, the board file says ENIG).
 
-**Leftover:** the section-reveal code in `portfolio-core.js` no longer matches anything. It is tied into scroll restoration, so it was left alone. `src/assets/keychain-back.jpg` is unused.
+**Leftover:** the section-reveal code in `portfolio-core.js` no longer matches anything. It is tied into scroll restoration, so it was left alone. `src/assets/keychain-back.jpg` is unused, and so are `src/assets/matcher-highlight.png`, `matcher-shadow.svg` and `scripts/bake-matcher-highlight.mjs` since the hero changed.
 
 ## Open checks
 
@@ -83,7 +114,6 @@ Each page now leads with the outcome, explains the hard part with a working demo
 - The photo flight is the only page transition. `stageTraverseHandoff` must be registered before `installProjectMotion`. On browser back or forward it runs only when the saved `scrollY` is at most `RESTORE_MIN`, so a deeper saved position wins.
 - The journey pacer ([journey-transition.js](../src/scripts/journey-transition.js)) may hold an unfinished chapter for one beat (`maxHold`, 450 ms), forward only. Upward scrolling is never paced, and films aren't guaranteed to reach their last frame. Each chapter holds once per page load, and none hold after the page has been below the stage; re-holding froze the page at the robot/RTOS edge. A correction may never move the page backward, and never pulls it back over the stage's end, where the next section is already moving. Wheel events that can't be cancelled are left to the browser, or the gesture is applied twice. If the reader turns back down while the robot is partway out, it finishes sliding as the stage leaves; resetting the transition there snapped it across in view.
 - The journey's glide moves the page every frame, and each move ends a scroll. `scrollend` is stopped until it arrives, because Safari blocks history (and the next link) after 100 saves in ten seconds.
-- Run `node scripts/bake-matcher-highlight.mjs` after changing the matcher assembly or landscape camera.
 
 **Rendering**
 

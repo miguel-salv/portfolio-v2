@@ -19,6 +19,7 @@ import cmuLogo from "../assets/logo-cmu.png";
 import fordLogo from "../assets/logo-ford.png";
 import hackerFabLogo from "../assets/logo-hacker-fab.png";
 import "../styles/home.css";
+import "../styles/hero.css";
 import "../styles/workshop-stage.css";
 import "../styles/lamps.css";
 import "../styles/matcher-exhibit.css";
@@ -48,6 +49,12 @@ const structuredData = {
   headScript="home"
   bodyClass="home-story"
 >
+  <script is:inline slot="head">(() => { // ask for the right opening picture before the styles are read
+    const link = document.createElement("link"), tall = matchMedia("(max-aspect-ratio: 31/40), (max-width: 599px) and (max-aspect-ratio: 9/10)").matches;
+    link.rel = "preload"; link.as = "image"; link.fetchPriority = "high";
+    link.href = `/assets/hero/${document.documentElement.dataset.theme === "dark" ? "dark" : "light"}/${tall ? "tall" : "wide"}.webp`;
+    document.head.append(link);
+  })();</script>
   <SiteHeader variant="home" />
   <main id="main" tabindex="-1">
 <WorkshopHero />

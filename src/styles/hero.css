@@ -1,0 +1,148 @@
+/* The opening: a render larger than any window, with the headline cut into the bench. There are two, a wide one and a
+   tall one, chosen by the window's shape. --u is one unit of the picture in px. The wide picture keeps the headline
+   (1440 units across) and enough room above the matcher to see its cable pop; the tall one always fits its headline to the width. */
+.workshop-hero {
+  --bar: 57px; /* the header's real height */
+  --hero-gutter: max(4vw, (100vw - 1500px) / 2);
+  --wide: url("/assets/hero/light/wide.webp"); --tall: url("/assets/hero/light/tall.webp"); --machine: url("/assets/hero/light/turn-00.webp");
+  --wall: #beb4a9; --bench: #cbb193; --edge: #a07f5c; --cut: #22150b;
+  position: relative; z-index: 5; container-type: size; overflow: clip;
+  height: 100svh; margin-top: calc(-1 * var(--bar)); background: var(--wall);
+}
+html[data-theme="dark"] .workshop-hero, .hero-ghost[data-light="dark"] {
+  --wide: url("/assets/hero/dark/wide.webp"); --tall: url("/assets/hero/dark/tall.webp"); --machine: url("/assets/hero/dark/turn-00.webp");
+  --wall: #2e2628; --bench: #7a5a3c; --edge: #35271a; --cut: #e6dbff;
+}
+.hero-picture.hero-ghost { z-index: 3; } /* a fading picture lies over everything but the words */
+.hero-ghost[data-light="light"] { --wide: url("/assets/hero/light/wide.webp"); --tall: url("/assets/hero/light/tall.webp"); --machine: url("/assets/hero/light/turn-00.webp"); }
+.workshop-hero > *, .workshop-hero::before, .workshop-hero h1 {
+  --u: max(100cqw / 2720, min(100cqw / 1440, (100cqh - 65px) / 850));
+  --low: calc(-160 * var(--u) + clamp(0px, (100cqh - 900 * var(--u)) * .15, 150 * var(--u)));
+}
+/* The bench in flat color, until the picture arrives. */
+.workshop-hero::before { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--low) + 709 * var(--u)); background: linear-gradient(to top, var(--edge) calc(var(--low) + 352 * var(--u)), var(--bench) 0); }
+.workshop-hero-copy { display: contents; }
+.home-story .workshop-hero h1 {
+  position: absolute; left: calc(50cqw - 664 * var(--u)); bottom: calc(var(--low) + 185 * var(--u)); width: max-content; max-width: none; margin: 0;
+  font-family: var(--font-editorial); font-size: calc(126.8 * var(--u)); font-weight: 470; font-variation-settings: "opsz" 44; line-height: 1; letter-spacing: -.03em; color: var(--cut);
+}
+.hero-picture { position: absolute; z-index: 1; left: 50%; bottom: var(--low); width: calc(2720 * var(--u)); height: calc(2020 * var(--u)); transform: translateX(-50%); background: var(--wide) 0 0 / 100% 100%; }
+/* The matcher in the picture: its middle and width come from the render's own camera. */
+.hero-machine, .workshop-room {
+  position: absolute; left: calc((640 + 593.275) * var(--u)); top: calc((960 + 65.59) * var(--u)); width: calc(837.65 * var(--u)); aspect-ratio: 4 / 3;
+}
+.hero-machine { background: var(--machine) 0 0 / 100% 100%; }
+.workshop-room { visibility: hidden; pointer-events: none; left: calc(50cqw + (593.275 - 720) * var(--u)); top: auto; bottom: calc(var(--low) + (1060 - 693.83) * var(--u)); }
+.workshop-scene, .workshop-scene img { display: block; width: 100%; height: 100%; }
+.workshop-hero.is-carried .hero-picture:not(.hero-ghost) .hero-machine { visibility: hidden; }
+.hero-face { position: absolute; }
+.hero-bench { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
+.hero-carried { position: fixed; z-index: 6; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.workshop-hero > .hero-carried { position: absolute; z-index: 2; }
+
+.hero-intro { position: absolute; z-index: 4; left: min(var(--hero-gutter), 50cqw - 662 * var(--u)); top: calc(var(--header-offset) + clamp(12px, 4.2cqh, 38px)); width: 15.2em; font-size: clamp(15px, 1.2cqw, 17px); color: var(--ink); }
+.hero-intro p { margin: 0; font-size: 1em; line-height: 1.5; text-wrap: pretty; }
+.home-story .hero-intro .hero-contact { margin-top: 4px; }
+.home-story .hero-intro .hero-contact a { color: inherit; font-size: max(15px, .94em); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; }
+.home-story .hero-intro .hero-contact a::after { display: none; }
+.hero-intro .hero-available { margin-top: 6px; font-size: 14px; }
+/* A little shade behind the words by night. */
+.hero-intro::before { content: ""; position: absolute; z-index: -1; inset: -40% -45%; background: radial-gradient(closest-side, rgb(18 12 20 / .40), rgb(18 12 20 / .32) 55%, rgb(18 12 20 / 0)); opacity: 0; }
+html[data-theme="dark"] .hero-intro { color: #f3ece1; }
+html[data-theme="dark"] .hero-intro::before { opacity: 1; }
+/* While a new theme's picture loads, everything lying on the old one keeps the old colors: the words, the shade behind
+   them and the header until it turns solid. hero-lift.js sets data-words only then. */
+html:has(.workshop-hero[data-words="light"]) :is(.hero-intro, .site-header:not(.is-solid, :has(.nav-links:is(.open, .is-closing)))) { --ink: #202122; --ink-soft: #202122; --rule-light: #d5d2cc; --header-bg: #f8f4ed; --avatar-filter: invert(1) saturate(.9) contrast(1.04); color: #202122; }
+html:has(.workshop-hero[data-words="light"]) .hero-intro::before { opacity: 0; }
+html:has(.workshop-hero[data-words="light"]) .workshop-hero::after { content: none; }
+html:has(.workshop-hero[data-words="dark"]) :is(.hero-intro, .site-header:not(.is-solid, :has(.nav-links:is(.open, .is-closing)))) { --ink: #f0f1f0; --ink-soft: #d6d8d9; --rule-light: #44494d; --header-bg: #1c1c1d; --avatar-filter: none; color: #f3ece1; }
+html:has(.workshop-hero[data-words="dark"]) .site-header:not(.is-solid) :is(.nav-links a, button) { text-shadow: none; }
+html:has(.workshop-hero[data-words="dark"]) .site-header:not(.is-solid) button svg { filter: none; }
+html:has(.workshop-hero[data-words="dark"]) .hero-intro::before { opacity: 1; inset: -40% -45%; background: radial-gradient(closest-side, rgb(18 12 20 / .40), rgb(18 12 20 / .32) 55%, rgb(18 12 20 / 0)); }
+/* The script picks the frame for the change, so the words must not lag behind it. */
+html:has(.workshop-hero .hero-ghost) :is(.hero-intro *, .site-header:not(.is-solid), .site-header:not(.is-solid) :is(.brand, .nav-links a, button)) { transition: none; }
+@keyframes hero-shade { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) { .workshop-hero:has(.hero-ghost)::after { animation: hero-shade .5s; } .hero-intro::before { transition: opacity .3s; } }
+
+/* The matcher's display is a button. */
+.hero-screen { position: absolute; z-index: 4; left: calc(50cqw + 175 * var(--u)); bottom: calc(var(--low) + 684 * var(--u)); width: max(44px, 198 * var(--u)); height: max(44px, 96 * var(--u)); rotate: 4.7deg; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+.hero-screen:focus-visible { outline: 2px solid #b4f1df; outline-offset: 3px; }
+.hero-screen[hidden], .workshop-hero.is-carried:not([data-greeting-available]) .hero-screen { display: none; }
+
+/* The header lies on the picture and turns solid as soon as the page moves. By day its words are full ink with a soft halo
+   the color of the wall, which shows only where the cable or the chamber passes behind them. */
+.site-header[data-variant="home"]:not(.is-solid):not(:has(.nav-links:is(.open, .is-closing))) { background: transparent; }
+html.js .site-header[data-variant="home"]:not(.is-solid) .nav-links a { color: var(--ink); }
+html:not([data-theme="dark"]) .site-header[data-variant="home"]:not(.is-solid) :is(.nav-links a, button) { color: var(--ink); opacity: 1; text-shadow: 0 0 3px rgb(206 199 191 / .95), 0 0 6px rgb(206 199 191 / .9), 0 0 10px rgb(206 199 191 / .8); }
+html:not([data-theme="dark"]) .site-header[data-variant="home"]:not(.is-solid) button svg { filter: drop-shadow(0 0 4px rgb(206 199 191 / .9)); }
+@media (prefers-reduced-motion: no-preference) { .site-header[data-variant="home"] { transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out); } }
+
+/* The section's machine takes over from the picture's once both show the same frame. The section waits underneath: the
+   picture lifts off it, so its words never fade in over the wood, and its caption waits until the machine is above it. */
+body:has(.workshop-hero[data-lift]) > .hero-matcher-handoff { opacity: var(--hero-film, 0); }
+.home-story:has(.workshop-hero[data-lift]) [data-continuous-journey].is-copy-handoff :is(.matcher-panel, .matcher-evidence) { opacity: 1 !important; }
+/* Its arrival animation is over before the picture uncovers it. The name stays, or it would play again once the page settles. */
+.home-story:has(.workshop-hero[data-lift]) [data-continuous-journey].is-copy-handoff :is(.matcher-panel, .matcher-evidence) > * { animation-duration: 1ms !important; animation-delay: 0s !important; }
+.home-story:has(.workshop-hero[data-lift]) [data-continuous-journey].is-copy-handoff .matcher-visual-caption { opacity: var(--hero-seat, 1) !important; }
+
+@media (max-width: 900px) { .workshop-hero { --bar: 53px; } }
+/* Tune's own machine leaves with the hero's. */
+.home-story:has(.workshop-hero[data-holding]) .matcher-ink { visibility: hidden; }
+
+/* Narrow windows: the header already has the full name, and the chamber needs the room. */
+@media (max-width: 1099px) {
+  .hero-last-name { display: none; }
+  .hero-intro { width: 12.6em; }
+}
+@media (max-aspect-ratio: 31/40), (max-width: 599px) and (max-aspect-ratio: 9/10) {
+  .workshop-hero { min-height: max(133.4vw, 100.6vw + 250px); }
+  .workshop-hero > *, .workshop-hero::before, .workshop-hero h1 { --u: max(100cqw / 780, 100cqh / 1740); --low: 0px; }
+  .workshop-hero::before { height: calc(668 * var(--u)); background: linear-gradient(to top, var(--edge) calc(330 * var(--u)), var(--bench) 0); }
+  .home-story .workshop-hero h1 { left: calc(50cqw - 323 * var(--u)); bottom: calc(24 * var(--u)); width: min-content; min-width: 5.2em; font-size: calc(129.5 * var(--u)); line-height: .98; text-wrap: wrap; }
+  .hero-picture { width: calc(780 * var(--u)); height: calc(1740 * var(--u)); background-image: var(--tall); }
+  .hero-machine { display: none; }
+  .hero-intro { left: var(--hero-gutter); }
+  .hero-screen { left: calc(50cqw - 171 * var(--u)); bottom: calc(588 * var(--u)); width: max(44px, 170 * var(--u)); height: max(44px, 84 * var(--u)); }
+  :is(html[data-theme="dark"] .workshop-hero, html .workshop-hero[data-words="dark"])::after { content: ""; position: absolute; z-index: 3; inset: 0 0 auto; height: 100px; pointer-events: none; background: linear-gradient(rgb(26 20 26 / .62), rgb(26 20 26 / .5) 45%, rgb(26 20 26 / 0)); }
+}
+/* Short phones: the line about availability gives way, so the intro stays off the matcher. */
+@media (max-aspect-ratio: 3/4) and (min-aspect-ratio: 3/5) and (max-height: 620px) {
+  .workshop-hero { min-height: max(133.4vw, 100.6vw + 185px); }
+  .hero-available { display: none; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  html[data-theme="dark"] .hero-intro::before { background: radial-gradient(closest-side, rgb(18 12 20 / .66), rgb(18 12 20 / .56) 60%, rgb(18 12 20 / 0)); }
+}
+@media (max-width: 860px) and (min-aspect-ratio: 9/10) {
+  html:not([data-theme="dark"], :has(.workshop-hero[data-words="dark"])) .hero-intro::before, html:has(.workshop-hero[data-words="light"]) .hero-intro::before { opacity: 1; inset: -40% -55%; background: radial-gradient(closest-side, rgb(206 199 191 / .95), rgb(206 199 191 / .9) 65%, rgb(206 199 191 / 0)); }
+}
+/* Where the menu would cross the cable or the chamber, the header keeps the solid ground it has once you scroll. */
+@media (min-width: 861px) and (max-width: 1310px) and (min-aspect-ratio: 11/10), (min-width: 700px) and (max-aspect-ratio: 31/40), (max-width: 760px) and (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .site-header[data-variant="home"]:not(.is-solid):not(:has(.nav-links:is(.open, .is-closing))) { background: var(--header-bg); }
+}
+/* Without scripts the header can't turn solid on scroll, so it starts that way, and on phones it stands above the picture. */
+html:not(.js) .site-header[data-variant="home"] { background: var(--header-bg) !important; }
+@media (max-width: 900px) { html:not(.js) .workshop-hero { --bar: 0px; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .site-header[data-variant="home"]:not(.is-solid) { background: var(--header-bg) !important; }
+}
+
+/* Without the picture: the headline as text, the intro, and the matcher on its own. */
+@media (forced-colors: active) {
+  .workshop-hero, .workshop-hero::before { background: Canvas; }
+  .hero-picture, .hero-screen, .workshop-hero::after { display: none !important; }
+  .home-story .workshop-hero h1 { color: CanvasText; }
+  .workshop-hero:not(.is-handoff-source) .workshop-room { visibility: visible; }
+  .hero-intro::before { content: none !important; }
+  .site-header[data-variant="home"]:not(.is-solid) { background: Canvas !important; }
+  body:has(.workshop-hero[data-lift]) > .hero-matcher-handoff { opacity: 1; }
+}
+@media (forced-colors: active) and (max-aspect-ratio: 31/40), (forced-colors: active) and (max-width: 599px) and (max-aspect-ratio: 9/10) {
+  .workshop-room { left: 11cqw; bottom: calc(290 * var(--u)); width: 78cqw; }
+}
+@media print {
+  .workshop-hero { height: auto; min-height: 0; margin: 0; padding: 24px 0; container-type: inline-size; background: none; }
+  .hero-picture, .workshop-room, .hero-bench, .hero-carried, .hero-matcher-handoff, .hero-screen, .workshop-hero::before, .workshop-hero::after { display: none !important; }
+  .home-story .workshop-hero h1, .hero-intro { position: static; width: auto; min-width: 0; font-size: 40px; color: black; }
+  .hero-intro { margin-top: 16px; font-size: 16px; }
+}

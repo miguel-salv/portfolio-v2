@@ -1,40 +1,17 @@
----
-import MatcherScreen from "./MatcherScreen.astro";
----
 <section class="workshop-hero" id="top" aria-labelledby="workshop-title" data-workshop-hero>
-  <script is:inline data-astro-rerun>
-    (() => {
-      // Read before first paint: hold the machine back until its two ink plates
-      // are ready. Any problem, or a slow connection, shows the plain render.
-      const hero = document.querySelector("[data-workshop-hero]");
-      const seen = window.portfolioInkSeen;
-      window.portfolioInkSeen = true;
-      if (!hero || seen || location.hash || window.scrollY || document.hidden || !window.WebGL2RenderingContext ||
-          performance.getEntriesByType("navigation")[0]?.type === "back_forward" ||
-          document.documentElement.classList.contains("hash-pending") ||
-          !matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) return;
-      hero.dataset.ink = "wait";
-      setTimeout(() => { if (hero.dataset.ink === "wait") delete hero.dataset.ink; }, 1800);
-    })();
-  </script>
-  <div class="workshop-room" role="img" aria-label="Studio render of Miguel’s impedance matcher, with machined aluminum, brass shafts and a blue controller enclosure.">
-    <picture class="workshop-scene workshop-scene--still" aria-hidden="true">
-      <source media="(max-width: 760px)" srcset="/assets/matcher/film/portrait-machine.webp" />
-      <img src="/assets/matcher/film/landscape-machine.webp" width="1920" height="1440" alt="" loading="eager" fetchpriority="high" decoding="sync" />
-    </picture>
-    <MatcherScreen />
+  <!-- The headline is cut into the bench in the picture. This is the same line as text, in the same place underneath. -->
+  <div class="workshop-hero-copy"><h1 id="workshop-title">My machine keeps this lit.</h1></div>
+  <div class="hero-picture" role="img" aria-label="Render of Miguel’s impedance matcher on a workbench, its cable feeding a glowing plasma chamber.">
+    <div class="hero-machine"></div>
   </div>
-  <div class="workshop-hero-copy">
-    <h1 id="workshop-title"><span>Hardware</span> <span>&amp; firmware.</span></h1>
-    <div class="workshop-hero-intro">
-      <p>I'm Miguel, an electrical &amp; computer engineer at Carnegie Mellon.</p>
-      <nav class="hero-contact" aria-label="Resume and email"><a href="/resume/">Resume</a><a href="mailto:msalvacion@cmu.edu">Email</a></nav>
-    </div>
+  <!-- Where the matcher section's own machine starts from (project-journey.js). -->
+  <div class="workshop-room" aria-hidden="true">
+    <picture class="workshop-scene"><img src="/assets/matcher/film/landscape-machine.webp" width="1920" height="1440" alt="" decoding="async" fetchpriority="low" /></picture>
   </div>
-  <div class="workshop-hero-foot">
-    <p>Available for full-time roles after May 2027.</p>
+  <div class="hero-intro">
+    <p>I’m Miguel<span class="hero-last-name"> Salvacion</span>, an electrical &amp; computer engineer at Carnegie&nbsp;Mellon.</p>
+    <nav class="hero-contact" aria-label="Resume and email"><a href="/resume/">Resume</a><a href="mailto:msalvacion@cmu.edu">Email</a></nav>
+    <p class="hero-available">Available for full-time roles after May&nbsp;2027.</p>
   </div>
-  <div class="matcher-greeting-controls">
-    <button type="button" class="matcher-greeting-button" data-matcher-greeting aria-label="Show a smile on the matcher display" aria-pressed="false" hidden></button>
-  </div>
+  <button type="button" class="hero-screen" data-matcher-greeting aria-label="Make the matcher wink" hidden></button>
 </section>

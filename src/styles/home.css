@@ -32,36 +32,6 @@ html[data-theme="dark"] .home-story {
 .home-story h1, .home-story h2, .home-story h3 { font-weight: 500; text-wrap: balance; }
 .home-story em { font-style: normal; font-weight: inherit; }
 .home-story svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.workshop-hero {
-  --hero-title: min(8vw, 13svh, 140px);
-  --hero-top: clamp(28px, 5svh, 60px);
-  --hero-gutter: max(4vw, (100vw - 1500px) / 2);
-  position: relative;
-  isolation: isolate;
-  height: clamp(560px, 100svh - var(--header-offset), 1040px);
-  overflow: clip;
-  background: var(--paper);
-}
-@media (min-width: 761px) and (forced-colors: none) {
-  .workshop-hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(118deg, transparent 38%, rgb(255 245 213 / 24%) 61%, rgb(108 78 46 / 6%) 77%, transparent 91%);
-    mask-image: linear-gradient(transparent, black 20% 76%, transparent);
-  }
-  html[data-theme="dark"] .workshop-hero::before { display: none; }
-  .workshop-room::before, .hero-matcher-handoff::before {
-    content: "";
-    position: absolute;
-    inset: -10%;
-    z-index: -1;
-    pointer-events: none;
-    background: url("../assets/matcher-shadow.svg") center / contain no-repeat;
-    opacity: var(--shadow-opacity, 1);
-  }
-  .workshop-hero.is-handoff-source .workshop-room::before { visibility: hidden; }
-}
 @media (forced-colors: none) {
   .home-story ::selection { background: #f7cf54; color: #292013; }
 }
@@ -134,51 +104,6 @@ html[data-theme="dark"] .home-story {
   .header-robot-bottle { visibility: hidden; }
 }
 
-/* The still and the shared film have the same frame-zero camera. */
-@media (hover: hover) and (pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :where(html:not([data-theme="dark"])) :is(.workshop-scene, .hero-matcher-handoff)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    mask: url("../assets/matcher-highlight.png") center / contain no-repeat;
-    background: linear-gradient(110deg, transparent 39%, rgb(255 246 216 / 22%) 50%, transparent 61%) var(--reflection-x, 50%) 50% / 250% 100%;
-    opacity: 0;
-    transition: opacity var(--dur-quick) var(--ease-out);
-  }
-  .workshop-scene[data-reflection]::after, .hero-matcher-handoff[data-reflection]::after { opacity: 1; }
-}
-.workshop-room, .matcher-greeting-controls {
-  position: absolute;
-  left: min(68%, 50% + 310px);
-  top: calc(var(--hero-top) + var(--hero-title) + 12px);
-  bottom: 4%;
-  translate: -50% 0;
-  width: min(63%, 1080px);
-  pointer-events: none;
-}
-.matcher-greeting-controls { container-type: size; }
-.matcher-greeting-button {
-  display: none;
-  position: absolute;
-  /* Locate the OLED center in the contained 4:3 opening frame, including letterboxing. */
-  left: calc(50% - min(15.64cqw, 20.85cqh));
-  top: calc(50% + min(4.24cqw, 5.65cqh));
-  translate: -50% -50%;
-  width: max(44px, min(15cqw, 20cqh));
-  height: max(44px, min(9cqw, 12cqh));
-  border: 0;
-  border-radius: 4px;
-  padding: 0;
-  background: transparent;
-  pointer-events: auto;
-  cursor: pointer;
-  transform: rotate(18deg);
-}
-.matcher-greeting-button:hover { box-shadow: inset 0 0 0 1px #b4f1df8c; }
-.matcher-greeting-button:focus-visible { outline: 2px solid #b4f1df; outline-offset: 3px; }
-.workshop-scene { display: block; width: 100%; height: 100%; }
-.workshop-scene img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .workshop-screen-preview {
   display: none;
   position: absolute;
@@ -188,55 +113,16 @@ html[data-theme="dark"] .home-story {
   pointer-events: none;
 }
 .matcher-screen-return { display: none; font: 500 24px var(--font-mono); letter-spacing: .06em; }
-.matcher-screen-smile { display: none; }
 .home-story:has([data-workshop-hero][data-greeting="returning"]) .matcher-screen-first { display: none; }
 .home-story:has([data-workshop-hero][data-greeting="returning"]) .matcher-screen-return { display: inline; }
-@media (min-width: 761px) and (forced-colors: none) {
-  .workshop-hero[data-greeting-available] .matcher-greeting-button:not([hidden]) { display: block; }
-  .home-story:has([data-greeting-available] .matcher-greeting-button[aria-pressed="true"]) :is(.matcher-screen-first, .matcher-screen-return) { display: none; }
-  .home-story:has([data-greeting-available] .matcher-greeting-button[aria-pressed="true"]) .matcher-screen-smile { display: inline; }
-  .workshop-room .workshop-screen-preview,
-  .home-story:has(.workshop-hero-intro:not([inert])) .hero-matcher-handoff
-    .matcher-model:is(:not([data-surface="canvas"]), :has([data-film-frame="0"])) > .workshop-screen-preview:not(.workshop-screen-preview--phone) {
-    display: block;
-  }
-}
-.workshop-hero-copy { display: contents; }
-.workshop-hero h1 {
-  max-width: none;
-  position: absolute;
-  inset: var(--hero-top) var(--hero-gutter) auto;
-  font-family: var(--font-display);
-  font-size: var(--hero-title);
-  font-weight: 550;
-  line-height: .98;
-  letter-spacing: -.05em;
-  margin: 0;
-}
-.workshop-hero h1 span { display: inline-block; }
-.workshop-hero h1 span:last-child { color: var(--home-accent, var(--brand)); }
-.workshop-hero-intro {
-  position: absolute;
-  left: var(--hero-gutter);
-  bottom: 19%;
-  width: min(35vw, 470px);
-}
-.workshop-hero-intro p { font-size: clamp(17px, 1.55vw, 24px); line-height: 1.45; margin: 0; text-wrap: balance; }
-.workshop-hero-intro .hero-contact { margin-top: 14px; }
-.home-story .workshop-hero-intro .hero-contact a { font-size: 16px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; }
-.home-story .workshop-hero-intro .hero-contact a::after { display: none; }
 #engineering-projects { scroll-margin-top: var(--header-offset); }
 .hero-matcher-handoff { position: fixed; left: 0; top: 0; width: 1920px; height: 1440px; transform-origin: 0 0; pointer-events: none; z-index: 5; }
 .hero-matcher-handoff .matcher-model { width: 100%; height: 100%; aspect-ratio: auto; }
 .hero-matcher-handoff .matcher-model :is(.matcher-render, .matcher-film) { transform: none; }
 .hero-matcher-handoff[hidden] { display: none; }
-/* The original hero picture remains a fallback until the shared surface is ready. */
-.workshop-hero.is-handoff-source :is(.workshop-scene, .workshop-screen-preview) { visibility: hidden; }
 .workshop-link { display: inline-flex; gap: 28px; align-items: center; min-height: 48px; padding: 8px 0; font-family: var(--font-body); font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none; border-bottom: 1px solid currentColor; }
 .workshop-link svg { height: 21px; width: 21px; flex: none; }
 .workshop-link:hover { color: var(--brand); }
-.workshop-hero-foot { position: absolute; left: var(--hero-gutter); bottom: clamp(24px, 5svh, 52px); }
-.workshop-hero-foot p { font-size: 14px; line-height: 1.6; margin: 0; color: var(--ink-soft); }
 .workshop-section-intro { display: grid; grid-template-columns: 1.4fr 1fr; align-items: end; gap: 8vw; padding: var(--section-y) 0 44px; }
 .workshop-section-intro h2, .home-story .section-title { font-family: var(--font-display); font-size: clamp(44px, 4.5vw, 64px); line-height: 1.04; letter-spacing: -.035em; margin: 0; }
 .workshop-section-intro > p { font-size: 16px; line-height: 1.65; max-width: 43ch; margin: 0 0 3px; }
@@ -538,22 +424,6 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
   .project-card--keychain .fx-frame:nth-of-type(5) { animation-delay: .3s; }
   .project-card--keychain .fx-frame:nth-of-type(6) { animation-delay: .4s; }
 }
-/* Two ink plates stand in for the machine until they are in register. The render
-   underneath keeps its place and is shown again on the frame they agree. */
-.hero-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-body > .hero-ink { position: fixed; z-index: 6; }
-.hero-ink[hidden] { display: none; }
-[data-ink] :is(.workshop-scene, .workshop-screen-preview),
-.home-story:has([data-ink]) .hero-matcher-handoff { visibility: hidden !important; }
-@media (min-width: 761px) and (forced-colors: none) {
-  [data-ink]:not(.is-handoff-source) .workshop-room::before { opacity: var(--ink-shadow, 0); }
-  .home-story:has([data-ink]) .hero-matcher-handoff::before { visibility: visible; opacity: calc(var(--ink-shadow, 0) * var(--shadow-opacity, 1)); }
-  [data-ink-over] { cursor: grab; }
-  [data-ink-held] { cursor: grabbing; }
-}
-@media (max-width: 760px) {
-  .home-story:has([data-ink]) #project-matcher .matcher-model > :not(.hero-ink) { visibility: hidden; }
-}
 @keyframes mail-plane-lift {
   0%, 100% { transform: none; }
   44% { transform: translate(2px, -2px) rotate(-8deg); }
@@ -565,25 +435,8 @@ body > .hero-ink { position: fixed; z-index: 6; }
   .workshop-section-intro { gap: 40px; }
   .story-about { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 40px; }
 }
-@media (min-width: 761px) and (max-aspect-ratio: 4/5) {
-  .workshop-hero { height: min(100svh - var(--header-offset), 124vw); }
-  .workshop-hero-intro { top: calc(var(--hero-top) + var(--hero-title) + 24px); bottom: auto; width: 42ch; }
-  .workshop-hero-intro p { font-size: 20px; }
-  .workshop-room, .matcher-greeting-controls { left: 55%; top: 33%; bottom: 7%; width: 86%; }
-}
 @media (max-width: 760px) {
   .home-story .shell { width: calc(100% - 48px); }
-  .workshop-hero { height: auto; min-height: 0; max-height: none; padding: 36px 24px 4px; display: flex; flex-direction: column; }
-  .workshop-hero h1 { position: static; font-size: clamp(42px, 13.5vw, 80px); font-weight: 500; }
-  .workshop-hero h1 span { display: block; }
-  /* The first matcher aperture supplies the phone hero image and live model. */
-  .workshop-room, .matcher-greeting-controls { display: none; }
-  .workshop-scene { position: absolute; inset: 0; }
-  .workshop-hero-intro { position: static; width: 100%; max-width: 54ch; order: 1; padding-top: 18px; }
-  .workshop-hero-intro p { font-size: 16px; margin-bottom: 4px; text-wrap: pretty; }
-  .workshop-hero-foot p { font-size: 13px; }
-  .workshop-hero-intro .hero-contact { margin-top: 8px; }
-  .workshop-hero-foot { position: static; order: 2; margin-top: 4px; }
   .workshop-section-intro, .home-story .section-head { display: block; }
   .workshop-section-intro { padding-bottom: 32px; }
   .workshop-section-intro h2, .home-story .section-title { font-size: clamp(40px,8vw,56px); }
@@ -625,7 +478,6 @@ body > .hero-ink { position: fixed; z-index: 6; }
   .home-story .hiring-close .button, .home-story .hiring-close .button:is(:hover, :focus-visible), .home-story .hiring-close .button.secondary:is(:hover, :focus-visible) { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
 }
 @media print {
-  .workshop-hero { min-height: 620px; height: 620px; }
   .workshop-play-button { display: none; }
   .bay-about, .home-story .bay-close { background: white; color: black; --ink: black; --ink-soft: black; }
   .home-story .bay-close { --contact-paper: white; --contact-ink: black; }
@@ -975,7 +827,7 @@ html[data-workshop-hidden] .project-card--keychain .fx-frame { animation-play-st
     visibility: hidden !important;
     pointer-events: none;
   }
-  .workshop-hero.is-copy-handoff :is(h1, .workshop-hero-intro, .workshop-hero-foot) {
+  .workshop-hero.is-copy-handoff h1 {
     position: fixed; top: var(--hero-copy-top); left: var(--hero-copy-left);
     width: var(--hero-copy-width); right: auto; bottom: auto;
   }

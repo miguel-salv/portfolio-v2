@@ -1,5 +1,5 @@
-// The opening is on screen first, so its ink starts first.
-import "./hero-ink.js";
+// The opening is on screen first, so it starts first.
+import "./hero-lift.js";
 import "./portfolio-core.js";
 import "./portfolio-home.js";
 import "./workshop.js";
