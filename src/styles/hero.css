@@ -15,6 +15,11 @@ html[data-theme="dark"] .workshop-hero, .hero-ghost[data-light="dark"] {
 }
 .hero-picture.hero-ghost { z-index: 3; } /* a fading picture lies over everything but the words */
 .hero-ghost[data-light="light"] { --wide: url("/assets/hero/light/wide.webp"); --tall: url("/assets/hero/light/tall.webp"); --machine: url("/assets/hero/light/turn-00.webp"); }
+/* AVIF keeps the wood grain that WebP smears, at about the same size. */
+@supports (background-image: image-set(url("a.avif") type("image/avif"))) {
+  .workshop-hero, .hero-ghost[data-light="light"] { --wide: image-set(url("/assets/hero/light/wide.avif") type("image/avif"), url("/assets/hero/light/wide.webp") type("image/webp")); --tall: image-set(url("/assets/hero/light/tall.avif") type("image/avif"), url("/assets/hero/light/tall.webp") type("image/webp")); }
+  html[data-theme="dark"] .workshop-hero, .hero-ghost[data-light="dark"] { --wide: image-set(url("/assets/hero/dark/wide.avif") type("image/avif"), url("/assets/hero/dark/wide.webp") type("image/webp")); --tall: image-set(url("/assets/hero/dark/tall.avif") type("image/avif"), url("/assets/hero/dark/tall.webp") type("image/webp")); }
+}
 .workshop-hero > *, .workshop-hero::before, .workshop-hero h1 {
   --u: max(100cqw / 2720, min(100cqw / 1440, (100cqh - 65px) / 850));
   --low: calc(-160 * var(--u) + clamp(0px, (100cqh - 900 * var(--u)) * .15, 150 * var(--u)));
@@ -27,6 +32,22 @@ html[data-theme="dark"] .workshop-hero, .hero-ghost[data-light="dark"] {
   font-family: var(--font-editorial); font-size: calc(126.8 * var(--u)); font-weight: 470; font-variation-settings: "opsz" 44; line-height: 1; letter-spacing: -.03em; color: var(--cut);
 }
 .hero-picture { position: absolute; z-index: 1; left: 50%; bottom: var(--low); width: calc(2720 * var(--u)); height: calc(2020 * var(--u)); transform: translateX(-50%); background: var(--wide) 0 0 / 100% 100%; }
+/* The bench's lower edge, seen once the page moves: the front rounds away from the light above it, shaded as a quarter
+   circle, and the page below lies in its shadow. The spreads keep the shadow even out to the sides of the window. */
+.workshop-hero {
+  --under: 30 17 7; --under-light: .82;
+  box-shadow: 0 -5px 4px 6px rgb(var(--under) / .34), 0 -12px 16px 16px rgb(var(--under) / .17), 0 -34px 44px 44px rgb(var(--under) / .13);
+}
+html[data-theme="dark"] .workshop-hero {
+  --under: 8 5 3; --under-light: .94;
+  box-shadow: 0 -5px 4px 6px rgb(0 0 0 / .6), 0 -12px 16px 16px rgb(0 0 0 / .34), 0 -34px 44px 44px rgb(0 0 0 / .28);
+}
+.workshop-hero-copy::after {
+  content: ""; position: absolute; z-index: 4; inset: auto 0 0; height: clamp(9px, 17 * var(--u), 20px); pointer-events: none; opacity: var(--under-light);
+  background: linear-gradient(to top, rgb(var(--under) / .9), rgb(var(--under) / .68) 9%, rgb(var(--under) / .5) 20%, rgb(var(--under) / .3) 40%, rgb(var(--under) / .15) 60%, rgb(var(--under) / .05) 80%, rgb(var(--under) / 0));
+}
+.workshop-hero[data-greeting-available] .workshop-hero-copy::after { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .workshop-hero-copy::after { transition: opacity .3s; } }
 /* The matcher in the picture: its middle and width come from the render's own camera. */
 .hero-machine, .workshop-room {
   position: absolute; left: calc((640 + 593.275) * var(--u)); top: calc((960 + 65.59) * var(--u)); width: calc(837.65 * var(--u)); aspect-ratio: 4 / 3;
@@ -130,7 +151,7 @@ html:not(.js) .site-header[data-variant="home"] { background: var(--header-bg) !
 /* Without the picture: the headline as text, the intro, and the matcher on its own. */
 @media (forced-colors: active) {
   .workshop-hero, .workshop-hero::before { background: Canvas; }
-  .hero-picture, .hero-screen, .workshop-hero::after { display: none !important; }
+  .hero-picture, .hero-screen, .workshop-hero::after, .workshop-hero-copy::after { display: none !important; }
   .home-story .workshop-hero h1 { color: CanvasText; }
   .workshop-hero:not(.is-handoff-source) .workshop-room { visibility: visible; }
   .hero-intro::before { content: none !important; }
@@ -141,8 +162,8 @@ html:not(.js) .site-header[data-variant="home"] { background: var(--header-bg) !
   .workshop-room { left: 11cqw; bottom: calc(290 * var(--u)); width: 78cqw; }
 }
 @media print {
-  .workshop-hero { height: auto; min-height: 0; margin: 0; padding: 24px 0; container-type: inline-size; background: none; }
-  .hero-picture, .workshop-room, .hero-bench, .hero-carried, .hero-matcher-handoff, .hero-screen, .workshop-hero::before, .workshop-hero::after { display: none !important; }
+  .workshop-hero { height: auto; min-height: 0; margin: 0; padding: 24px 0; container-type: inline-size; background: none; box-shadow: none; }
+  .hero-picture, .workshop-room, .hero-bench, .hero-carried, .hero-matcher-handoff, .hero-screen, .workshop-hero::before, .workshop-hero::after, .workshop-hero-copy::after { display: none !important; }
   .home-story .workshop-hero h1, .hero-intro { position: static; width: auto; min-width: 0; font-size: 40px; color: black; }
   .hero-intro { margin-top: 16px; font-size: 16px; }
 }

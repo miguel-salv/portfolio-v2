@@ -25,6 +25,8 @@ async function decode(src, priority = 'low') {
   const image = new Image(); image.fetchPriority = priority; image.src = src;
   await image.decode(); return image;
 }
+// The big pictures are AVIF, which keeps the wood grain that WebP smears; WebP is there for browsers without it.
+const decodeBig = (src, priority) => decode(src + '.avif', priority).catch(() => decode(src + '.webp', priority));
 
 function mount(hero) {
   const controller = new AbortController(), { signal } = controller;
@@ -48,13 +50,13 @@ function mount(hero) {
     const mine = loading = { theme }; // a newer load, or none, cancels this one
     const at = ROOT + theme + '/', next = { theme, turn: [], cold: [], tex: {} }, jobs = [];
     const free = () => { [...next.turn, ...next.cold].forEach(b => b?.close()); bench?.free(next.tex); };
-    const texture = name => jobs.push(async () => { const image = await decode(at + name + '.webp'); next.tex[name] = bench.texture(image); });
+    const texture = (name, big) => jobs.push(async () => { const image = await (big ? decodeBig(at + name) : decode(at + name + '.webp')); next.tex[name] = bench.texture(image); });
     const bitmap = (list, i, src) => jobs.push(async () => { list[i] = await createImageBitmap(await decode(src)); });
     try {
-      await decode(at + 'wide.webp'); // the picture itself comes first
+      await decodeBig(at + 'wide'); // the picture itself comes first
       bench ??= createBench(() => { failed = true; stop(); });
       if (!bench) { failed = true; return; }
-      ['lit', 'out'].forEach(texture);
+      ['lit', 'out'].forEach(name => texture(name, true));
       for (let i = 0; i < CABLES; i++) { if (seenLit(i)) texture('cable-lit-' + two(i)); if (seenOut(i)) texture('cable-out-' + two(i)); }
       for (let i = 0; i < POSES.length; i++) { if (i < LIT) texture('shadow-lit-' + two(i)); texture('shadow-out-' + two(i)); }
       for (let i = 0; i < TURNS; i++) bitmap(next.turn, i, i < SHARED ? at + 'turn-' + two(i) + '.webp' : ROOT + 'turn/' + two(i) + '.webp');
@@ -109,7 +111,7 @@ function mount(hero) {
   function uncover() { if (!cover) return; const { node } = cover; cover = null; dissolve(node); tint(); }
   const kept = new Map(); // both themes' first pictures stay decoded once seen
   const first = theme => Promise.all((tall.matches ? ['tall'] : ['wide', 'turn-00']).map(async name => {
-    const src = ROOT + theme + '/' + name + '.webp'; if (!kept.has(src)) kept.set(src, await decode(src, 'high'));
+    const src = ROOT + theme + '/' + name; if (!kept.has(src)) kept.set(src, await (name === 'turn-00' ? decode(src + '.webp', 'high') : decodeBig(src, 'high')));
   }));
   function relight() {
     const now = themeName(); if (now === light) return;
@@ -257,8 +259,7 @@ function mount(hero) {
     const face = expression(), shape = tall.matches ? 'tall' : 'wide';
     if (!face.look || (!face.look.eyes && !face.look.mouth)) { if (small) small.style.visibility = 'hidden'; return; }
     const area = shape === 'tall' ? [430, 2100, 370, 200, 1560, 3480] : [400, 350, 350, 180, 1200, 900], map = shape === 'tall' ? TALL : MAPS[0];
-    const src = ROOT + light + (shape === 'tall' ? '/tall.webp' : '/turn-00.webp');
-    const image = await decode(src).catch(() => null);
+    const image = await (shape === 'tall' ? decodeBig(ROOT + light + '/tall') : decode(ROOT + light + '/turn-00.webp')).catch(() => null);
     if (!image || disposed || engaged || expression().id !== face.id) return;
     if (!small) { small = document.createElement('canvas'); small.className = 'hero-face'; small.setAttribute('aria-hidden', 'true'); }
     const host = shape === 'tall' ? picture : machine; if (small.parentNode !== host) host.append(small);
