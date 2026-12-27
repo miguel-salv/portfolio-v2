@@ -5,7 +5,7 @@ const NAMES = ['L', 'U', 'cL', 'cU', 'lA', 'lB', 'uA', 'uB'];
 const VERTEX = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const FRAGMENT = `precision highp float;varying vec2 v;
 uniform sampler2D L,U,cL,cU,lA,lB,uA,uB;uniform vec2 dA,dB,eA,eB;uniform float t,w,out_,dip,gone,lip;uniform vec4 V; // V: what the window shows, in picture units
-const vec4 C=vec4(680.,-150.,560.,580.),S=vec4(600.,340.,960.,560.); // where the cable's and the shadows' pictures sit
+const vec4 C=vec4(680.,-150.,560.,580.),S=vec4(600.,340.,1480.,560.); // where the cable's and the shadows' pictures sit; the shadows reach the picture's right edge, or they end in a line on the wood
 vec3 one(sampler2D a,vec2 p){vec2 e=smoothstep(vec2(0.),vec2(40.),min(p-S.xy+vec2(0.,40.),S.xy+S.zw-p));return mix(vec3(1.),texture2D(a,(p-S.xy)/S.zw).rgb*2.007843,e.x*e.y);}
 vec3 shade(sampler2D a,sampler2D b,vec2 p,vec2 x,vec2 y,float m){
   return mix(vec3(1.),mix(one(a,p-x),one(b,p-y),m),smoothstep(350.,356.,p.y)*(1.-lip*smoothstep(711.,717.,p.y))*(1.-gone));}

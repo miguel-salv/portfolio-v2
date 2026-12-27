@@ -30,13 +30,13 @@ const keychainFrames = [keychainLed1, keychainLed2, keychainLed3, keychainLed4, 
 const origin = Astro.site;
 if (!origin) throw new Error("Astro.site must be configured");
 const home = new URL("/", origin).href;
-const socialImage = new URL(site.socialImage, origin).href;
+const portraitUrl = new URL(site.portrait, origin).href;
 
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "WebSite", "@id": `${home}#website`, url: home, name: site.name, description: site.description, publisher: { "@id": `${home}#person` } },
-    { "@type": "Person", "@id": `${home}#person`, name: site.name, url: home, image: socialImage, email: site.email, jobTitle: "Electrical and Computer Engineer", memberOf: { "@type": "CollegeOrUniversity", name: "Carnegie Mellon University" }, sameAs: ["https://www.linkedin.com/in/msalvacion/", "https://github.com/miguel-salv"] }
+    { "@type": "Person", "@id": `${home}#person`, name: site.name, url: home, image: portraitUrl, email: site.email, jobTitle: "Electrical and Computer Engineer", memberOf: { "@type": "CollegeOrUniversity", name: "Carnegie Mellon University" }, sameAs: ["https://www.linkedin.com/in/msalvacion/", "https://github.com/miguel-salv"] }
   ]
 };
 ---
