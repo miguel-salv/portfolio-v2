@@ -65,7 +65,7 @@ export const projectList = [
       role: "PCB and embedded firmware developer",
       team: "CMU 18-449 team project",
       contribution: "PCB power and ground routing, CAN timestamp qualification, and Raft log recovery",
-      image: { jpg: driveByWireCover.src, alt: "CAD render of the four-layer controller PCB and Raspberry Pi mounted on the test vehicle chassis", width: driveByWireCover.width, height: driveByWireCover.height, caption: "CAD render of the controller board on the test vehicle chassis." }
+      image: { jpg: driveByWireCover.src, alt: "The finished car on a lab floor, powered on, with the controller board and Raspberry Pi between its black nose and tail and two yellow lamps lit at the front", width: driveByWireCover.width, height: driveByWireCover.height, caption: "The finished car with its front lamps on." }
     },
     card: {
       eyebrow: "Distributed embedded systems project for CMU 18-449",

@@ -1,15 +1,17 @@
 """Extend the drive-by-wire film with a swing to profile, then light it by lamp.
 
-blender -b --python reel/render_drive_by_wire_lamps.py -- <cad.glb> <outdir> --part swing|lamps [--sample] [--poses 12,84]
+blender -b --python reel/render_drive_by_wire_lamps.py -- <cad.glb> <outdir> --part film|swing|lamps [--sample] [--poses 12,84] [--frames 1-118]
 
-`swing` continues frame 84 of render_drive_by_wire.py with the same scene and
-studio. `lamps` renders poses from the film with the studio off, so the car
+`film` renders any of the 118 frames in the studio with the lamps in place but
+off: 1-84 go to <outdir>/film, the rest to <outdir>/swing. `swing`
+continues frame 84 of render_drive_by_wire.py with the same scene and studio. `lamps` renders poses from the film with the studio off, so the car
 can stay where it is when the light goes out. Each pose is three separate
 light passes that add together in the page: a faint ambient, the front lamp
 and the rear lamp. The lamps are simulated and their positions illustrative.
 """
 import argparse
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -93,17 +95,28 @@ def lens(name, x, z, facing):
     assert hit, f"{name}: no body surface at x={x}, z={z}"
     print(f"{name} at y={point.y:.4f}")
     location = (x, point.y + facing * .002, z)
-    bpy.ops.mesh.primitive_cylinder_add(radius=.0085, depth=.007, vertices=64, location=location,
+    bpy.ops.mesh.primitive_cylinder_add(radius=.0055, depth=.005, vertices=64, location=location,
                                         rotation=(math.radians(90), 0, 0))
     bezel = bpy.context.object
     bezel.data.materials.append(film.material(f"{name} bezel", (.02, .02, .02), .4, .35))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=.0068, segments=48, ring_count=24,
-                                         location=(location[0], location[1] + facing * .0035, location[2]))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.0044, segments=48, ring_count=24,
+                                         location=(location[0], location[1] + facing * .0025, location[2]))
     face = bpy.context.object
     face.scale.y = .45
     glow = film.material(f"{name} lens", (.35, .16, .03), 0, .3)
     face.data.materials.append(glow)
     return glow.node_tree.nodes["Principled BSDF"]
+
+
+# Lamp positions across the body, from its centre at x = 2.5 mm.
+near, far = lambda half: .0025 + half, lambda half: .0025 - half
+
+
+def add_lamps():
+    """The four small lamps, switched off."""
+    # A pair per end, like the board's four corner LEDs. The front pair sits on its margin, clear of the grille.
+    return {"front": [lens("Front near", near(.058), .046, -1), lens("Front far", far(.058), .046, -1)],
+             "rear": [lens("Rear near", near(.056), .031, 1), lens("Rear far", far(.056), .031, 1)]}
 
 
 def light_by_lamp(scene):
@@ -129,21 +142,24 @@ def light_by_lamp(scene):
     bench.data.materials.append(floor)
     # The helper lights must not appear as mirrored shapes in the bench.
     floor.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
-    faces = {"front": lens("Front lamp", .046, .044, -1),
-             "rear": lens("Rear lamp", .046, .052, 1)}
+    faces = add_lamps()
     lights = {
         "ambient": [
             area("Top edge", (-.35, .02, .60), (0, .02, .06), .9, .10, 1.5, (.66, .78, 1)),
             area("Side", (.8, .02, .55), (0, .02, .07), .7, .5, .2, (.74, .84, 1)),
         ],
         "front": [
-            beam("Front beam", (.046, -.170, .044), 1.0),
-            area("Front wash", (.20, -.31, .11), (.03, -.06, .06), .07, .07, 1.25, AMBER),
-            area("Front edge", (-.14, -.32, .26), (0, -.05, .08), .12, .05, 1.3, AMBER),
+            beam("Front near beam", (near(.058), -.170, .046), .5),
+            beam("Front far beam", (far(.058), -.170, .046), .5),
+            area("Front wash", (.20, -.31, .11), (.03, -.06, .06), .07, .07, .8, AMBER),
+            area("Front far wash", (-.195, -.31, .11), (-.025, -.06, .06), .07, .07, .6, AMBER),
+            area("Front edge", (-.14, -.32, .26), (0, -.05, .08), .12, .05, 1.0, AMBER),
         ],
         "rear": [
-            beam("Rear beam", (.046, .215, .052), 1.0),
-            area("Rear wash", (.20, .37, .12), (.03, .13, .07), .07, .07, 1.25, AMBER),
+            beam("Rear near beam", (near(.056), .222, .034), .7),
+            beam("Rear far beam", (far(.056), .222, .034), .7),
+            area("Rear wash", (.20, .37, .12), (.03, .13, .07), .07, .07, 1.0, AMBER),
+            area("Rear far wash", (-.195, .37, .12), (-.025, .13, .07), .07, .07, .8, AMBER),
             area("Rear edge", (-.14, .38, .28), (0, .11, .10), .12, .05, 1.3, AMBER),
         ],
     }
@@ -163,11 +179,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--part", choices=("swing", "lamps"), required=True)
+    parser.add_argument("--part", choices=("film", "swing", "lamps"), required=True)
     parser.add_argument("--samples", type=int, default=32)
     parser.add_argument("--scale", type=int, default=100)
     parser.add_argument("--sample", action="store_true", help="Swing: first, middle and last frames only")
     parser.add_argument("--poses", type=lambda text: [int(n) for n in text.split(",")], default=POSES)
+    parser.add_argument("--frames", default="1-118", help="Film: 1-40, or 1,84,118")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.output.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
@@ -186,7 +203,19 @@ def main():
             scene.render.filepath = str(args.output / f"frame-{film.FRAME_COUNT + step:04d}.png")
             bpy.ops.render.render(write_still=True)
         return
+    if os.environ.get("NEED_GPU") and scene.cycles.device != "GPU":
+        raise SystemExit("NO GPU")
     film_pose(camera, pivots, film.FRAME_COUNT + SWING)
+    if args.part == "film":
+        add_lamps()
+        scene.cycles.denoising_use_gpu = scene.cycles.device == "GPU"
+        first, _, last = args.frames.partition("-")
+        for frame in range(int(first), int(last) + 1) if last else map(int, args.frames.split(",")):
+            film_pose(camera, pivots, frame)
+            folder = "film" if frame <= film.FRAME_COUNT else "swing"
+            scene.render.filepath = str(args.output / folder / f"frame-{frame:04d}.png")
+            bpy.ops.render.render(write_still=True)
+        return
     faces, passes = light_by_lamp(scene)
     scene.cycles.denoising_use_gpu = True
     scene.render.resolution_x = round(film.WIDTH * LAMP_WIDTH)
@@ -198,16 +227,17 @@ def main():
         camera.data.ortho_scale *= LAMP_WIDTH
         camera.data.shift_x /= LAMP_WIDTH
         camera.data.shift_y /= LAMP_WIDTH
-        for name in passes:
+        for name in os.environ.get("PASSES", "ambient front rear").split():
             path = args.output / f"lamps-{frame:03d}-{name}.png"
             if path.exists():  # a stopped run picks up where it left off
                 continue
             for other, lights in passes.items():
                 for light in lights:
                     light.hide_render = other != name
-            for lamp, shader in faces.items():
-                shader.inputs["Emission Color"].default_value = (1, .60, .22, 1)
-                shader.inputs["Emission Strength"].default_value = 26 if lamp == name else 0
+            for lamp, shaders in faces.items():
+                for shader in shaders:
+                    shader.inputs["Emission Color"].default_value = (1, .60, .22, 1)
+                    shader.inputs["Emission Strength"].default_value = 26 if lamp == name else 0
             scene.render.filepath = str(path)
             bpy.ops.render.render(write_still=True)
 

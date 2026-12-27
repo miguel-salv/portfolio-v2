@@ -9,6 +9,7 @@ import PcbViewer from "../components/PcbViewer.astro";
 import DriveByWireScope from "../components/DriveByWireScope.astro";
 import DriveByWireStatic from "../components/DriveByWireStatic.astro";
 import raftBench from "../assets/drive-by-wire-raft-bench.jpg";
+import boardPhoto from "../assets/drive-by-wire-board.jpg";
 import schematicPreview from "../assets/drive-by-wire-schematic.jpg";
 import { projects } from "../data/projects";
 import { driveByWire } from "../data/chapters/drive-by-wire";
@@ -23,6 +24,7 @@ const childSheets = [
   { label: "Rear controller", source: `${kicad}/rear.kicad_sch` },
 ];
 const demoSizes = "(max-width: 700px) calc(100vw - 74px), 380px";
+const boardAlt = "The black controller board on the bare car chassis, with a Raspberry Pi raised above it on standoffs and yellow lamps at its front corners";
 const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wires, breadboards and CAN modules, with small LEDs for the lamps";
 ---
 <ProjectLayout project={project}>
@@ -111,7 +113,13 @@ const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wire
       previewWidths={[480, 760, 960, 1280]}
       previewSizes="(max-width: 900px) calc(100vw - 56px), 700px"
     />
-    <p>The board passed its layout checks and was checked for fit in CAD. It has not been powered or fitted to the car yet, so the results above are from the lab kit.</p>
+    <p>The finished car runs on this board, with everything working. The oscilloscope results above are from the lab kit, before the board was built.</p>
+    <figure class="visual">
+      <ImageInspection src={boardPhoto.src} alt={boardAlt}>
+        <Picture src={boardPhoto} formats={["avif", "webp"]} widths={[480, 760, 1200, 1500]} sizes="(max-width: 900px) calc(100vw - 40px), 800px" alt={boardAlt} loading="lazy" decoding="async" />
+      </ImageInspection>
+      <figcaption>Our board on the chassis, with the body off.</figcaption>
+    </figure>
   </ProjectSection>
   <KiCanvasScripts slot="scripts" />
 </ProjectLayout>

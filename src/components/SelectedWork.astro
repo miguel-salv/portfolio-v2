@@ -41,7 +41,7 @@ const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
               {index===0 ? <MatcherExhibit heroLinked /> : <>
               <figure class="project-journey-still">
                 {item.id === "drive-by-wire" ? (
-                  <picture><img src={carPoster} alt={item.project.hero.image.alt} width="1440" height="1080" loading="lazy" /></picture>
+                  <picture><img src={carPoster} alt="CAD render of the car with its controller board and Raspberry Pi" width="1440" height="1080" loading="lazy" /></picture>
                 ) : (
                   <picture><source media="(max-width: 620px)" srcset="/assets/stories/moments/catalogue/robot-portrait-poster.webp" width="900" height="600" /><img src="/assets/stories/moments/catalogue/robot-landscape-poster.webp" alt="Model of the trash collection robot." width="1080" height="810" loading="lazy" /></picture>
                 )}
@@ -72,8 +72,8 @@ const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
                       <Picture src={scope} formats={["avif", "webp"]} widths={[640, 1000, 1400, 1800]} sizes="(max-width: 1100px) 125vw, 74vw" alt="Bench oscilloscope showing the front lamp in yellow and the rear lamp in green, with a maximum timing difference of 15.50 microseconds" loading="lazy" decoding="async" />
                     </figure>
                     <div class="lamp-copy" aria-live="polite">
-                      <div data-beat="together"><h4>Two controllers. Two lamps.</h4><p>At normal speed they look like they flash together.</p></div>
-                      <div data-beat="front"><h4>The front lamp is on.</h4><p>With time slowed down, the rear one is still dark.</p></div>
+                      <div data-beat="together"><h4>Two controllers, front and rear.</h4><p>At normal speed their lamps look like they flash together.</p></div>
+                      <div data-beat="front"><h4>The front lamps are on.</h4><p>With time slowed down, the rear ones are still dark.</p></div>
                       <div data-beat="later"><h4>15.5 microseconds later.</h4><p>That’s the widest gap we measured over ten flashes, with two CAN links unplugged.</p></div>
                       <div data-beat="scope"><h4>Here’s the real one.</h4><p>Yellow is the front lamp, green is the rear. The widest of ten flashes was 15.50&nbsp;µs. The one on screen was 450&nbsp;ns apart.</p></div>
                     </div>

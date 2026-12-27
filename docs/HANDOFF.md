@@ -60,8 +60,7 @@ The idea is agreement: the matcher's two inks come into register, the car's two 
 - `data-spans` on the journey track sets each chapter's share of the scroll.
 - [render_drive_by_wire_lamps.py](../reel/render_drive_by_wire_lamps.py) `--part lamps` renders three light passes per pose, and [encode_drive_by_wire_lamps.py](../reel/encode_drive_by_wire_lamps.py) turns them into page images. Its `PAGE` color must match the dark background in `lamps.css`.
 - **Never run Blender on the owner's Mac.** A full-quality render overloaded it on 2026-12-23. Use [lamps_colab.sh](../reel/lamps_colab.sh) on Google Colab with a T4 GPU, driven from the terminal by Google's Colab CLI (`colab`, installed and signed in on the owner's Mac). Its first lines list the commands. Always finish with `colab stop`.
-- **Paired lamps: look approved 2026-12-26, not rendered in full or on the site yet.** Two small lamps per end, like the board's four corner LEDs, with the front pair on the black body clear of the grille. The approved picture is `paired-lamps.png` in `.impeccable/prototypes/2026-12-26-car-lamps/` (local); its script is `pack/render_drive_by_wire_lamps.py` there. Don't add light on the floor further behind the car: the owner saw glowing air. Still to do, once the owner says to render: the 118-frame film and poster with the lamps in place but off, then the 45 dark pictures, on Colab. The button was renamed "Turn off the lights" on 2026-12-26. Proposed but not approved: a note saying the timing was measured on the bench.
-- **Paired-lamp renders are done (2026-12-26), not on the site.** All 163 pictures are in `.impeccable/prototypes/2026-12-26-big-render/out/car/{film,swing,lamps}` (local), laid out for `encode_drive_by_wire_lamps.py out/car out/car/film`. Checked: 15 dark views with three lights each, and the lamps are off in the film. Its `car/render_drive_by_wire_lamps.py` replaces the `pack` copy: it adds `--part film`, all 118 frames with the lamps in place but off.
+- **Paired lamps (2026-12-26):** two small lamps per end, like the board's four corner LEDs, with the front pair on the black body clear of the grille. The film, poster and all 45 dark pictures on the site have them, off in the film. The full-size renders are in `.impeccable/prototypes/2026-12-26-big-render/out/car/` (local); `python reel/encode_drive_by_wire_lamps.py <that folder> <that folder>/film`, run with Blender's own Python for numpy, writes the site's files in about a minute and a half. The scene's text says "lamps" for the car and "lamp" for the measurement, which used one front and one rear. Don't add light on the floor further behind the car: the owner saw glowing air. The finished car ran on the custom PCB with everything working (owner, 2026-12-26), where links were cut by pulling shunts. The 15.5 µs is older: the scope photo is from 2026-11-17 on the lab kit, and the board's chips were still on the 2026-12-01 pickup list. Keep crediting that number to the bench. The project page's main picture, its homepage thumbnail and its link preview are now the owner's photo of the finished car (`src/assets/drive-by-wire-cover.jpg`); a photo of the board with the body off (`drive-by-wire-board.jpg`) closes the board section. The homepage film is still a CAD render and says so.
 - The scope picture is cropped to its screen in CSS. The flash on screen is 450 ns apart with the rear first, and 15.50 µs is its Max reading, so keep the words that say this.
 
 **Lower sections**
@@ -99,7 +98,7 @@ Each page now leads with the outcome, explains the hard part with a working demo
 **Owner to confirm**
 
 - Matcher: whether the logged session was the 95–100 W run, and the "60+ minute" line on the homepage and resume (the log shows 45 minutes lit).
-- Drive-by-Wire: whether the custom board is still unpowered. The bench photo's sticky note may show a teammate's name.
+- Drive-by-Wire: the bench photo's sticky note may show a teammate's name.
 - RTOS: the source of the "less than 10%" speed error.
 - Robot: whether 18 of 20 was detection only, and what the Arduino did after a bad checksum.
 - Keychain: the ordered finish (the page says HASL, the board file says ENIG).
@@ -111,7 +110,7 @@ Each page now leads with the outcome, explains the hard part with a working demo
 - **iPhone, homepage films.** The matcher and robot `.mov` files may come from the Windows `libx265` alpha encoder. They are transparent in WebKit on the Mac, but not checked on an iPhone. If the background is black, follow section 6 of [WINDOWS-RENDER.md](WINDOWS-RENDER.md).
 - **By eye at full frame rate:** photo flights, chapter-cut text and scroll pacing were only measured, mostly in a hidden browser pane.
 - **Deployed site:** no check of the live deployment is recorded for the December work.
-- **Drive-by-Wire page:** have a first-time visitor try `/project-drive-by-wire.html` without coaching. Can they identify the starting leader, finish both bench tests and find the bench photos? The custom PCB's powered test and physical fit are also unverified.
+- **Drive-by-Wire page:** have a first-time visitor try `/project-drive-by-wire.html` without coaching. Can they identify the starting leader, finish both bench tests and find the bench photos?
 
 ## Easy to break
 

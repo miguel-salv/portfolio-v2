@@ -236,6 +236,7 @@ test("the page keeps its anchors, its chapter index and its honest board note", 
   const chapters = await readFile(new URL("../src/data/chapters/drive-by-wire.ts", import.meta.url), "utf8");
   for (const [, id] of chapters.matchAll(/id: "([^"]+)"/g)) assert.ok(page.includes(`<ProjectSection id="${id}"`), id);
   assert.match(page, /id="scope-capture"/);
-  assert.match(page, /has not been powered or fitted/);
+  assert.match(page, /finished car runs on this board/);
+  assert.match(page, /oscilloscope results above are from the lab kit/);
   assert.doesNotMatch(page, /demo-vehicle/);
 });

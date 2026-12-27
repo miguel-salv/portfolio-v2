@@ -78,9 +78,10 @@ def main(renders, film):
         encode_tools.run(base + ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", "-deadline", "good",
                                  "-cpu-used", "3", "-row-mt", "1", "-crf", "31", "-b:v", "0", "-g", "1", str(OUT / "drive-by-wire.webm")])
         encode_tools.run(base + encode_tools.mov_options(".75", 45, 1) + [str(OUT / "drive-by-wire.mov")])
-        last = Path(scratch) / "studio.png"
-        encode_tools.run(["ffmpeg", "-v", "error", "-y", "-i", str(frames[-1]), "-vf", matte, "-frames:v", "1", str(last)])
-        encode_tools.webp(last, OUT / "drive-by-wire-lamps-studio.webp", 88)
+        for frame, name in ((frames[0], "poster"), (frames[-1], "lamps-studio")):
+            still = Path(scratch) / f"{name}.png"
+            encode_tools.run(["ffmpeg", "-v", "error", "-y", "-i", str(frame), "-vf", matte, "-frames:v", "1", str(still)])
+            encode_tools.webp(still, OUT / f"drive-by-wire-{name}.webp", 88)
     record = OUT / "drive-by-wire-render.json"
     data = json.loads(record.read_text())
     data["frameCount"] = len(frames)
