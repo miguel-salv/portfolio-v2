@@ -40,13 +40,13 @@ export function createBench(onLost) {
       ids.set(texture, ++count); return texture;
     },
     free(textures) { Object.values(textures).forEach(texture => gl.deleteTexture(texture)); last = ''; },
-    draw({ view, unit, out, dip, lit, unlit, ropeLit, ropeOut, shadeLit, shadeOut, gone, lip, force }) {
+    draw({ view, unit, out, dip, lit, unlit, ropeLit, ropeOut, shadeLit, shadeOut, gone, lip }) {
       // One pixel for each the picture has, never more than the screen shows.
       const k = Math.min(devicePixelRatio || 1, 1.5 / unit), width = Math.round(view[2] * unit * k), height = Math.round(view[3] * unit * k);
       if (element.width !== width || element.height !== height) { element.width = width; element.height = height; gl.viewport(0, 0, width, height); last = ''; }
       const textures = [lit, unlit, ropeLit, ropeOut, shadeLit.a, shadeLit.b, shadeOut.a, shadeOut.b];
       const key = [textures.map(texture => ids.get(texture)), out, dip, view, gone, lip, shadeLit.t, shadeOut.t, shadeLit.da, shadeOut.da].join();
-      if (key === last && !force) return;
+      if (key === last) return;
       last = key;
       textures.forEach((texture, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texture); });
       gl.uniform2fv(at.dA, shadeLit.da); gl.uniform2fv(at.dB, shadeLit.db); gl.uniform2fv(at.eA, shadeOut.da); gl.uniform2fv(at.eB, shadeOut.db);

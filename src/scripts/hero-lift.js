@@ -7,7 +7,8 @@ import { REST, END, POP, DIP_MS, clamp, ease, up, rest, crossing, detune, dipAt 
 import { MAPS, TALL, MOODS, drawFace, glance, tuning } from './hero-face.js';
 import { createBench } from './hero-bench.js';
 
-const ROOT = '/assets/hero/', TURNS = 20, SHARED = 13, COLD = 5;
+// The room is dark in both themes, so its light has something to do; only the page below follows the theme.
+const ROOT = '/assets/hero/', ART = ROOT + 'dark/', TURNS = 20, SHARED = 13, COLD = 5;
 // The scroll positions the shadows were rendered at; with the plasma lit only the first LIT are ever seen.
 const POSES = [0, .008, .016, .026, .038, .052, .07, .09, .115, .145, .18, .22, .27, .33], LIT = 11;
 // The cable: drawn tight while q moves through PULL, then FALL pictures of it dropping.
@@ -35,101 +36,37 @@ function mount(hero) {
   const canvas = Object.assign(document.createElement('canvas'), { className: 'hero-carried', width: 1200, height: 900 });
   canvas.setAttribute('aria-hidden', 'true'); canvas.style.visibility = 'hidden';
   const ctx = canvas.getContext('2d');
-  const themeName = () => root.dataset.theme === 'dark' ? 'dark' : 'light';
-  let bench = null, scene = null, loading = null, failed = false, engaged = false, disposed = false;
+  let bench = null, scene = null, loading = false, failed = false, engaged = false, disposed = false;
   let q = 0, along = 0, scrolled = 0, unit = 1, header = 57, view = [0, 0, 1, 1], total = 1, frame = 0, shown = '', tip = Infinity;
   const allowed = () => roomy.matches && !tall.matches && !calm.matches && !plain.matches && !failed && !navigator.connection?.saveData;
 
   hero.dataset.lift = '';
   document.body.append(canvas);
 
-  // ---- loading: everything for one theme, or nothing
-  async function load(theme) {
-    if (disposed || loading?.theme === theme || !allowed()) return;
-    if (scene?.theme === theme) { loading = null; return; }
-    const mine = loading = { theme }; // a newer load, or none, cancels this one
-    const at = ROOT + theme + '/', next = { theme, turn: [], cold: [], tex: {} }, jobs = [];
+  // ---- loading: everything, or nothing
+  async function load() {
+    if (disposed || loading || scene || !allowed()) return;
+    loading = true;
+    const next = { turn: [], cold: [], tex: {} }, jobs = [];
     const free = () => { [...next.turn, ...next.cold].forEach(b => b?.close()); bench?.free(next.tex); };
-    const texture = (name, big) => jobs.push(async () => { const image = await (big ? decodeBig(at + name) : decode(at + name + '.webp')); next.tex[name] = bench.texture(image); });
+    const texture = (name, big) => jobs.push(async () => { const image = await (big ? decodeBig(ART + name) : decode(ART + name + '.webp')); next.tex[name] = bench.texture(image); });
     const bitmap = (list, i, src) => jobs.push(async () => { list[i] = await createImageBitmap(await decode(src)); });
     try {
-      await decodeBig(at + 'wide'); // the picture itself comes first
+      await decodeBig(ART + 'wide'); // the picture itself comes first
       bench ??= createBench(() => { failed = true; stop(); });
       if (!bench) { failed = true; return; }
       ['lit', 'out'].forEach(name => texture(name, true));
       for (let i = 0; i < CABLES; i++) { if (seenLit(i)) texture('cable-lit-' + two(i)); if (seenOut(i)) texture('cable-out-' + two(i)); }
       for (let i = 0; i < POSES.length; i++) { if (i < LIT) texture('shadow-lit-' + two(i)); texture('shadow-out-' + two(i)); }
-      for (let i = 0; i < TURNS; i++) bitmap(next.turn, i, i < SHARED ? at + 'turn-' + two(i) + '.webp' : ROOT + 'turn/' + two(i) + '.webp');
-      for (let i = 0; i < COLD; i++) bitmap(next.cold, i, at + 'cold-' + two(i) + '.webp');
-      const work = async () => { for (let job; !disposed && loading === mine && (job = jobs.shift());) await job(); };
+      for (let i = 0; i < TURNS; i++) bitmap(next.turn, i, (i < SHARED ? ART + 'turn-' : ROOT + 'turn/') + two(i) + '.webp');
+      for (let i = 0; i < COLD; i++) bitmap(next.cold, i, ART + 'cold-' + two(i) + '.webp');
+      const work = async () => { for (let job; !disposed && !failed && (job = jobs.shift());) await job(); };
       await Promise.all(Array.from({ length: 6 }, work));
-      if (disposed || loading !== mine || !allowed()) return free();
-      loading = null;
-      show(next);
-    } catch {
-      free();
-      if (loading === mine && scene && scene.theme !== light) { engaged = false; queue(); } // better still than in the wrong light
-    } finally { if (loading === mine) loading = null; }
+      if (disposed || !allowed()) return free();
+      scene = next; paint();
+    } catch { free(); } finally { loading = false; }
   }
-  function show(next) {
-    // Halfway through the lift the old theme stays until the new one can take over in the same pose.
-    const last = scene, ghosts = engaged && along < 1 && last ? [bench.element, canvas].map(ghost) : [];
-    scene = next; shown = '';
-    if (last) { [...last.turn, ...last.cold].forEach(b => b.close()); bench.free(last.tex); }
-    paint();
-    ghosts.forEach(dissolve);
-  }
-  function stop() { engaged = false; loading = null; queue(); }
-
-  // ---- changing the light. The old picture covers the new one until that has arrived, then fades. The button can be
-  // pressed at any speed: the latest press decides, there is at most one cover, and a fade once started runs to its end
-  // with anything newer underneath it.
-  const dissolve = node => {
-    if (!node.animate || calm.matches) { node.remove(); return; }
-    node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }).finished.finally(() => node.remove());
-  };
-  const followers = new Set();
-  function ghost(source) {
-    if (source === bench.element) paint(true); // its pixels last only until the frame ends
-    const copy = source.cloneNode(); copy.getContext('2d').drawImage(source, 0, 0);
-    copy.classList.add('hero-ghost'); copy.dataset.light = scene.theme;
-    source.after(copy); if (source === canvas) followers.add(copy);
-    return copy;
-  }
-  let light = themeName(), cover = null, press = 0, loadTimer = 0;
-  // The words follow what can be seen, which can lag behind the page: every fading picture counts by how much of it still
-  // shows, and the words change on the frame where dark ink and light ink read equally well.
-  let watching = 0;
-  function tint() {
-    const fading = hero.querySelectorAll('.hero-ghost:is(.hero-picture, .hero-bench)');
-    let dark = +((engaged && along < 1 ? scene.theme : light) === 'dark');
-    for (const node of fading) dark += (+(node.dataset.light === 'dark') - dark) * getComputedStyle(node).opacity;
-    const seen = dark > .42 ? 'dark' : 'light';
-    if (seen === light) delete hero.dataset.words; else if (hero.dataset.words !== seen) hero.dataset.words = seen;
-    if (fading.length && !watching) watching = requestAnimationFrame(() => { watching = 0; if (!disposed) tint(); });
-  }
-  function uncover() { if (!cover) return; const { node } = cover; cover = null; dissolve(node); tint(); }
-  const kept = new Map(); // both themes' first pictures stay decoded once seen
-  const first = theme => Promise.all((tall.matches ? ['tall'] : ['wide', 'turn-00']).map(async name => {
-    const src = ROOT + theme + '/' + name; if (!kept.has(src)) kept.set(src, await (name === 'turn-00' ? decode(src + '.webp', 'high') : decodeBig(src, 'high')));
-  }));
-  function relight() {
-    const now = themeName(); if (now === light) return;
-    const was = light, mine = ++press; light = now; loading = null;
-    clearTimeout(loadTimer); loadTimer = setTimeout(() => load(light), 220); // wait for the last press of a run
-    if (engaged && (scene.theme === now || (scrolled > 3 && along < 1))) { uncover(); paint(); return; }
-    if (!cover) {
-      const theme = engaged && along < 1 ? scene.theme : was;
-      quiet();
-      const node = picture.cloneNode(true); node.classList.add('hero-ghost'); node.dataset.light = theme;
-      node.removeAttribute('role'); node.removeAttribute('aria-label'); node.setAttribute('aria-hidden', 'true');
-      cover = { node, theme }; picture.after(node);
-    }
-    engaged = false; paint();
-    if (cover.theme === now) { uncover(); return; }
-    const late = new Promise(done => setTimeout(done, 4000));
-    Promise.race([first(now), late]).catch(() => {}).then(() => { if (mine === press && !disposed) uncover(); });
-  }
+  function stop() { engaged = false; queue(); }
 
   // ---- where the page is
   const track = document.querySelector('[data-journey-track]');
@@ -154,16 +91,16 @@ function mount(hero) {
   }
 
   // ---- drawing
-  function paint(benchOnly = false) {
+  function paint() {
     const live = allowed() && scene, layer = document.querySelector('.hero-matcher-handoff');
     // Take over only while the matcher sits still or is out of sight, so nothing ever jumps.
     if (!live) engaged = false;
-    else if (!engaged && layer && scene.theme === light && (scrolled <= 3 || along >= 1)) { engaged = true; settle(); }
+    else if (!engaged && layer && (scrolled <= 3 || along >= 1)) { engaged = true; settle(); }
     hero.classList.toggle('is-carried', engaged);
     if (!engaged) {
       canvas.style.visibility = 'hidden'; bench?.element.remove(); shown = '';
       if (layer) layer.style.translate = '';
-      delete hero.dataset.holding; tint();
+      delete hero.dataset.holding;
       root.style.setProperty('--hero-seat', ease((along - .86) / .12)); root.style.setProperty('--hero-film', ease((along - .72) / .2));
       return;
     }
@@ -181,30 +118,21 @@ function mount(hero) {
     const path = crossing(scrolled, { pose: middle / unit, size: pose.size / unit, top: view[1], total: total / unit, header: header / unit });
     tip = path.tip;
     const lift = along >= 1 ? carry = 0 : (-up(q * END) + weigh(path.shift + up(q * END))) * unit;
-    if (!benchOnly) {
-      const f = ease((q - .01) / .58) * (TURNS - 1), i = Math.round(f), mood = i < MAPS.length ? expression() : null, key = [scene.theme, i, i < COLD ? dimmed().toFixed(2) : '', mood?.id].join();
-      if (key !== shown) {
-        ctx.globalAlpha = 1; ctx.clearRect(0, 0, 1200, 900); ctx.drawImage(scene.turn[i], 0, 0, 1200, 900);
-        if (i < COLD && dimmed() > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = dimmed(); ctx.drawImage(scene.cold[i], 0, 0, 1200, 900); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
-        drawFace(ctx, MAPS[i], mood?.look); shown = key;
-      }
-      const film = q >= .60 ? 1 : 0, opacity = visible ? 1 - clamp((q - .60) / .05) : ease((1 - along) / .04); // the last frame is the film's first
-      root.style.setProperty('--hero-film', film); root.style.setProperty('--hero-seat', ease((along - .86) / .12));
-      hero.toggleAttribute('data-holding', !visible && along > 0 && along < .96);
-      layer.style.translate = `0 ${lift}px`;
-      // Once it lifts, a picture still fading out keeps its bench but not its matcher, or there would be two.
-      if (scrolled > 3) hero.querySelectorAll('.hero-picture.hero-ghost .hero-machine').forEach(node => { node.style.visibility = 'hidden'; });
-      canvas.style.opacity = opacity; canvas.style.visibility = opacity > 0 ? '' : 'hidden';
-      // At rest it lies in the picture, under the display's button; once the page moves it has to travel over the sections.
-      const atRest = scrollY <= 3, host = atRest ? hero : document.body, origin = atRest ? hero.getBoundingClientRect() : { left: 0, top: 0 };
-      if (canvas.parentNode !== host) atRest ? picture.after(canvas) : host.append(canvas);
-      canvas.style.transform = `translate3d(${pose.left - origin.left}px,${pose.top + lift - origin.top}px,0) scale(${pose.size / 1200})`;
-      for (const copy of followers) {
-        if (!copy.isConnected) { followers.delete(copy); continue; }
-        if (copy.parentNode !== canvas.parentNode) canvas.after(copy);
-        copy.style.transform = canvas.style.transform;
-      }
+    const f = ease((q - .01) / .58) * (TURNS - 1), i = Math.round(f), mood = i < MAPS.length ? expression() : null, key = [i, i < COLD ? dimmed().toFixed(2) : '', mood?.id].join();
+    if (key !== shown) {
+      ctx.globalAlpha = 1; ctx.clearRect(0, 0, 1200, 900); ctx.drawImage(scene.turn[i], 0, 0, 1200, 900);
+      if (i < COLD && dimmed() > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = dimmed(); ctx.drawImage(scene.cold[i], 0, 0, 1200, 900); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+      drawFace(ctx, MAPS[i], mood?.look); shown = key;
     }
+    const film = q >= .60 ? 1 : 0, opacity = visible ? 1 - clamp((q - .60) / .05) : ease((1 - along) / .04); // the last frame is the film's first
+    root.style.setProperty('--hero-film', film); root.style.setProperty('--hero-seat', ease((along - .86) / .12));
+    hero.toggleAttribute('data-holding', !visible && along > 0 && along < .96);
+    layer.style.translate = `0 ${lift}px`;
+    canvas.style.opacity = opacity; canvas.style.visibility = opacity > 0 ? '' : 'hidden';
+    // At rest it lies in the picture, under the display's button; once the page moves it has to travel over the sections.
+    const atRest = scrollY <= 3, host = atRest ? hero : document.body, origin = atRest ? hero.getBoundingClientRect() : { left: 0, top: 0 };
+    if (canvas.parentNode !== host) atRest ? picture.after(canvas) : host.append(canvas);
+    canvas.style.transform = `translate3d(${pose.left - origin.left}px,${pose.top + lift - origin.top}px,0) scale(${pose.size / 1200})`;
     const here = q > 0 ? [(pose.left + pose.size / 2 - box.left) / unit - 640, (middle + lift - box.top) / unit - 960] : REST;
     const h = Math.min(q, .2); // once it is off the bench, its shadow keeps the shape it had when it left
     const near = (count, kind) => {
@@ -213,10 +141,9 @@ function mount(hero) {
       return { a: scene.tex[kind + two(i)], b: scene.tex[kind + two(i + 1)], da: slide(i), db: slide(i + 1), t: clamp((h - POSES[i]) / (POSES[i + 1] - POSES[i])) };
     };
     const rope = kind => { let i = Math.round(cable); while (!scene.tex[kind + two(i)]) i--; return scene.tex[kind + two(i)]; };
-    bench.draw({ view, unit, force: benchOnly, out, dip, lit: scene.tex.lit, unlit: scene.tex.out, ropeLit: rope('cable-lit-'), ropeOut: rope('cable-out-'),
+    bench.draw({ view, unit, out, dip, lit: scene.tex.lit, unlit: scene.tex.out, ropeLit: rope('cable-lit-'), ropeOut: rope('cable-out-'),
       shadeLit: near(LIT, 'shadow-lit-'), shadeOut: near(POSES.length, 'shadow-out-'), gone: ease((scrolled - tip + 80) / 90), lip: ease((scrolled - 170) / 40) });
     if (!bench.element.isConnected) picture.after(bench.element);
-    tint();
   }
 
   // ---- the cable and the plasma keep their own time, however fast the page moves
@@ -259,7 +186,7 @@ function mount(hero) {
     clearTimeout(dipTimer);
     if (disposed || calm.matches || plain.matches) return;
     dipTimer = setTimeout(() => {
-      const free = engaged && !dead && !raf && !dipSince && !brief && !cover && !document.hidden && scrollY <= 3;
+      const free = engaged && !dead && !raf && !dipSince && !brief && !document.hidden && scrollY <= 3;
       if (free) { dipSince = performance.now(); dipRaf = requestAnimationFrame(dipTick); say('tune', DIP_MS + 200); }
       dips(free ? 45000 + Math.random() * 30000 : 5000);
     }, wait);
@@ -281,7 +208,7 @@ function mount(hero) {
     const face = expression(), shape = tall.matches ? 'tall' : 'wide';
     if (!face.look || (!face.look.eyes && !face.look.mouth)) { if (small) small.style.visibility = 'hidden'; return; }
     const area = shape === 'tall' ? [430, 2100, 370, 200, 1560, 3480] : [400, 350, 350, 180, 1200, 900], map = shape === 'tall' ? TALL : MAPS[0];
-    const image = await (shape === 'tall' ? decodeBig(ROOT + light + '/tall') : decode(ROOT + light + '/turn-00.webp')).catch(() => null);
+    const image = await (shape === 'tall' ? decodeBig(ART + 'tall') : decode(ART + 'turn-00.webp')).catch(() => null);
     if (!image || disposed || engaged || expression().id !== face.id) return;
     if (!small) { small = document.createElement('canvas'); small.className = 'hero-face'; small.setAttribute('aria-hidden', 'true'); }
     const host = shape === 'tall' ? picture : machine; if (small.parentNode !== host) host.append(small);
@@ -309,28 +236,22 @@ function mount(hero) {
   hero.addEventListener('pointerleave', () => look(0, 0), { signal });
 
   // ---- wiring
-  const refresh = () => { load(light); queue(); };
+  const refresh = () => { load(); queue(); };
   addEventListener('scroll', () => { if (scrollY > 3) aside = [0, 0]; queue(); }, { signal, passive: true });
   addEventListener('resize', refresh, { signal, passive: true });
   for (const query of [calm, plain, tall, roomy]) query.addEventListener('change', () => { quiet(); refresh(); idle(); dips(5000); }, { signal });
   document.addEventListener('portfolio:hero-matcher-progress', queue, { signal });
-  const themes = new MutationObserver(relight); themes.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  // The other theme's picture starts loading when someone reaches for the switch.
-  const toggle = document.querySelector('[data-theme-toggle]');
-  const warm = () => first(light === 'dark' ? 'light' : 'dark').catch(() => {});
-  for (const type of ['pointerenter', 'focus']) toggle?.addEventListener(type, warm, { signal });
 
-  measure(); paint(); load(light); idle(); dips(5000);
+  measure(); paint(); load(); idle(); dips(5000);
   let again = false; try { again = Boolean(sessionStorage.getItem('portfolio-home-seen')); } catch {}
   if (again && !calm.matches && scrollY <= 3) setTimeout(() => { if (!disposed && awake() && !brief && !dead) say('wink', 800); }, 1400);
 
   return () => {
-    disposed = true; controller.abort(); themes.disconnect(); cancelAnimationFrame(frame); cancelAnimationFrame(raf); cancelAnimationFrame(dipRaf); cancelAnimationFrame(watching);
-    [briefTimer, dipTimer, idleTimer, glanceTimer, loadTimer].forEach(clearTimeout);
+    disposed = true; controller.abort(); cancelAnimationFrame(frame); cancelAnimationFrame(raf); cancelAnimationFrame(dipRaf);
+    [briefTimer, dipTimer, idleTimer, glanceTimer].forEach(clearTimeout);
     if (scene) { [...scene.turn, ...scene.cold].forEach(b => b.close()); bench.free(scene.tex); }
-    bench?.destroy(); canvas.remove(); small?.remove(); followers.forEach(node => node.remove());
-    hero.querySelectorAll('.hero-ghost').forEach(node => node.remove());
-    hero.classList.remove('is-carried'); ['lift', 'words', 'holding'].forEach(name => delete hero.dataset[name]);
+    bench?.destroy(); canvas.remove(); small?.remove();
+    hero.classList.remove('is-carried'); ['lift', 'holding'].forEach(name => delete hero.dataset[name]);
     for (const name of ['--hero-film', '--hero-seat']) root.style.removeProperty(name);
   };
 }

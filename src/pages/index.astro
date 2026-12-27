@@ -53,7 +53,7 @@ const structuredData = {
     const link = document.createElement("link"), tall = matchMedia("(max-aspect-ratio: 31/40), (max-width: 599px) and (max-aspect-ratio: 9/10)").matches;
     const type = CSS.supports("background-image", 'image-set(url("a.avif") type("image/avif"))') ? "avif" : "webp"; // as hero.css chooses
     link.rel = "preload"; link.type = `image/${type}`; link.as = "image"; link.fetchPriority = "high";
-    link.href = `/assets/hero/${document.documentElement.dataset.theme === "dark" ? "dark" : "light"}/${tall ? "tall" : "wide"}.${type}`;
+    link.href = `/assets/hero/dark/${tall ? "tall" : "wide"}.${type}`;
     document.head.append(link);
   })();</script>
   <SiteHeader variant="home" />
