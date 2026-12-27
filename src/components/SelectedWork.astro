@@ -52,7 +52,7 @@ const carPoster = "/assets/stories/moments/catalogue/drive-by-wire-poster.webp";
                 <p class="journey-summary">{item.summary}</p>
                 <dl class="workshop-results">{item.project.card.metrics.map(metric => <div><dt class="sr-only">Project result</dt><dd>{metric.text}</dd></div>)}</dl>
                 {item.id === "drive-by-wire" && (
-                  <button class="lamp-button" type="button" data-lamp-play hidden>See the 15.5&nbsp;µs <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg></button>
+                  <button class="lamp-button" type="button" data-lamp-play hidden>Turn off the lights <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg></button>
                 )}
                 {item.id === "drive-by-wire" && <p class="journey-artwork-caption">CAD render of the controller on the chassis</p>}
                 {item.id === "robot" && <p class="journey-artwork-caption">CAD render of the robot and bottle</p>}

@@ -3,8 +3,8 @@
 // the cable goes in first, then the plasma strikes. The journey (project-journey.js) still owns the way from the bench to
 // the matcher section. This draws the machine turning on that path, adds the arc past the headline, and hands over to
 // the section's own film once both show the same frame.
-import { REST, END, POP, clamp, ease, up, rest, crossing } from './hero-path.js';
-import { MAPS, TALL, MOODS, drawFace, glance } from './hero-face.js';
+import { REST, END, POP, DIP_MS, clamp, ease, up, rest, crossing, detune, dipAt } from './hero-path.js';
+import { MAPS, TALL, MOODS, drawFace, glance, tuning } from './hero-face.js';
 import { createBench } from './hero-bench.js';
 
 const ROOT = '/assets/hero/', TURNS = 20, SHARED = 13, COLD = 5;
@@ -182,10 +182,10 @@ function mount(hero) {
     tip = path.tip;
     const lift = along >= 1 ? carry = 0 : (-up(q * END) + weigh(path.shift + up(q * END))) * unit;
     if (!benchOnly) {
-      const f = ease((q - .01) / .58) * (TURNS - 1), i = Math.round(f), mood = i < MAPS.length ? expression() : null, key = [scene.theme, i, i < COLD ? out.toFixed(2) : '', mood?.id].join();
+      const f = ease((q - .01) / .58) * (TURNS - 1), i = Math.round(f), mood = i < MAPS.length ? expression() : null, key = [scene.theme, i, i < COLD ? dimmed().toFixed(2) : '', mood?.id].join();
       if (key !== shown) {
         ctx.globalAlpha = 1; ctx.clearRect(0, 0, 1200, 900); ctx.drawImage(scene.turn[i], 0, 0, 1200, 900);
-        if (i < COLD && out > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = out; ctx.drawImage(scene.cold[i], 0, 0, 1200, 900); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+        if (i < COLD && dimmed() > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = dimmed(); ctx.drawImage(scene.cold[i], 0, 0, 1200, 900); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
         drawFace(ctx, MAPS[i], mood?.look); shown = key;
       }
       const film = q >= .60 ? 1 : 0, opacity = visible ? 1 - clamp((q - .60) / .05) : ease((1 - along) / .04); // the last frame is the film's first
@@ -213,7 +213,7 @@ function mount(hero) {
       return { a: scene.tex[kind + two(i)], b: scene.tex[kind + two(i + 1)], da: slide(i), db: slide(i + 1), t: clamp((h - POSES[i]) / (POSES[i + 1] - POSES[i])) };
     };
     const rope = kind => { let i = Math.round(cable); while (!scene.tex[kind + two(i)]) i--; return scene.tex[kind + two(i)]; };
-    bench.draw({ view, unit, force: benchOnly, out, lit: scene.tex.lit, unlit: scene.tex.out, ropeLit: rope('cable-lit-'), ropeOut: rope('cable-out-'),
+    bench.draw({ view, unit, force: benchOnly, out, dip, lit: scene.tex.lit, unlit: scene.tex.out, ropeLit: rope('cable-lit-'), ropeOut: rope('cable-out-'),
       shadeLit: near(LIT, 'shadow-lit-'), shadeOut: near(POSES.length, 'shadow-out-'), gone: ease((scrolled - tip + 80) / 90), lip: ease((scrolled - 170) / 40) });
     if (!bench.element.isConnected) picture.after(bench.element);
     tint();
@@ -222,12 +222,12 @@ function mount(hero) {
   // ---- the cable and the plasma keep their own time, however fast the page moves
   let dead = false, out = 0, cable = 0, wasOut = 0, hung = 0, since = 0, raf = 0;
   const held = () => { let i = 0; while (i < PULL.length - 1 && q >= (PULL[i] + PULL[i + 1]) / 2) i++; return i; };
-  function settle() { cancelAnimationFrame(raf); raf = 0; dead = q > POP; out = dead ? 1 : 0; cable = dead ? CABLES - 1 : held(); }
+  function settle() { cancelAnimationFrame(raf); raf = 0; dip = 0; dead = q > POP; out = dead ? 1 : 0; cable = dead ? CABLES - 1 : held(); }
   function mind() {
     if (!engaged) return;
     const next = dead ? q > POP - .025 : q > POP;
     if (next !== dead) {
-      dead = next; wasOut = out; hung = cable; since = performance.now(); raf ||= requestAnimationFrame(tick);
+      dead = next; wasOut = dimmed(); dip = 0; hung = cable; since = performance.now(); raf ||= requestAnimationFrame(tick);
       say(dead ? 'oh' : null, 750);
     } else if (!dead && !raf) cable = held();
   }
@@ -244,10 +244,32 @@ function mount(hero) {
     paint(); if (!done && engaged) raf = requestAnimationFrame(tick);
   }
 
+  // ---- now and then the plasma dips: the matcher looks over and tunes the light back
+  let dip = 0, dipSince = 0, dipRaf = 0, dipTimer = 0;
+  const dimmed = () => 1 - (1 - out) * (1 - dip);
+  function dipTick(now) {
+    dipRaf = 0;
+    if (disposed || !engaged || dead || !dipSince) { dip = 0; dipSince = 0; return; }
+    const ms = Math.max(0, now - dipSince); dip = dipAt(ms);
+    if (ms < DIP_MS) dipRaf = requestAnimationFrame(dipTick); else dipSince = 0;
+    paint();
+    if (!dipSince) say('proud', 700);
+  }
+  function dips(wait) {
+    clearTimeout(dipTimer);
+    if (disposed || calm.matches || plain.matches) return;
+    dipTimer = setTimeout(() => {
+      const free = engaged && !dead && !raf && !dipSince && !brief && !cover && !document.hidden && scrollY <= 3;
+      if (free) { dipSince = performance.now(); dipRaf = requestAnimationFrame(dipTick); say('tune', DIP_MS + 200); }
+      dips(free ? 45000 + Math.random() * 30000 : 5000);
+    }, wait);
+  }
+
   // ---- the face
   let brief = null, briefTimer = 0, idleTimer = 0, aside = [0, 0], small = null, smallFor = '';
   const awake = () => !document.hidden && scrollY < innerHeight * .6;
   function expression() {
+    if (brief === 'tune') { const ms = performance.now() - dipSince, look = tuning(ms, detune(ms)); return { id: 'tune' + look.eyes[0] + look.mouth, look }; }
     const id = brief || (dead ? 'sad' : engaged && q > .055 ? 'up' : aside.some(Boolean) ? 'look' + aside : 'smile');
     return { id, look: MOODS[id] || glance(...aside) };
   }
@@ -290,7 +312,7 @@ function mount(hero) {
   const refresh = () => { load(light); queue(); };
   addEventListener('scroll', () => { if (scrollY > 3) aside = [0, 0]; queue(); }, { signal, passive: true });
   addEventListener('resize', refresh, { signal, passive: true });
-  for (const query of [calm, plain, tall, roomy]) query.addEventListener('change', () => { quiet(); refresh(); idle(); }, { signal });
+  for (const query of [calm, plain, tall, roomy]) query.addEventListener('change', () => { quiet(); refresh(); idle(); dips(5000); }, { signal });
   document.addEventListener('portfolio:hero-matcher-progress', queue, { signal });
   const themes = new MutationObserver(relight); themes.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   // The other theme's picture starts loading when someone reaches for the switch.
@@ -298,13 +320,13 @@ function mount(hero) {
   const warm = () => first(light === 'dark' ? 'light' : 'dark').catch(() => {});
   for (const type of ['pointerenter', 'focus']) toggle?.addEventListener(type, warm, { signal });
 
-  measure(); paint(); load(light); idle();
+  measure(); paint(); load(light); idle(); dips(5000);
   let again = false; try { again = Boolean(sessionStorage.getItem('portfolio-home-seen')); } catch {}
   if (again && !calm.matches && scrollY <= 3) setTimeout(() => { if (!disposed && awake() && !brief && !dead) say('wink', 800); }, 1400);
 
   return () => {
-    disposed = true; controller.abort(); themes.disconnect(); cancelAnimationFrame(frame); cancelAnimationFrame(raf); cancelAnimationFrame(watching);
-    [briefTimer, idleTimer, glanceTimer, loadTimer].forEach(clearTimeout);
+    disposed = true; controller.abort(); themes.disconnect(); cancelAnimationFrame(frame); cancelAnimationFrame(raf); cancelAnimationFrame(dipRaf); cancelAnimationFrame(watching);
+    [briefTimer, dipTimer, idleTimer, glanceTimer, loadTimer].forEach(clearTimeout);
     if (scene) { [...scene.turn, ...scene.cold].forEach(b => b.close()); bench.free(scene.tex); }
     bench?.destroy(); canvas.remove(); small?.remove(); followers.forEach(node => node.remove());
     hero.querySelectorAll('.hero-ghost').forEach(node => node.remove());

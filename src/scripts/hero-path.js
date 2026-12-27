@@ -38,3 +38,14 @@ export function crossing(s, { pose, size, top, total, header }) {
   if (s >= end) return { shift: to - pose, tip };
   return { shift: spline(s, [LEAVE, tip, Math.min(landed, end - 60), end], [start, high, bottom, to], free(LEAVE + 1) - start) - pose, tip };
 }
+
+// A plasma dip, ms by ms: the match is knocked off, the matcher notices, and tunes it back with one small overshoot.
+// `detune` runs from 1 (far off) through 0 (matched) to a little below. The light dims by how far off it is.
+export const DIP_MS = 1900;
+const TUNE = [[0, 0], [150, 1], [480, 1], [850, .4], [1000, .4], [1290, -.24], [1430, -.24], [1700, 0]];
+export function detune(ms) {
+  const i = TUNE.findIndex(([t]) => t > ms); if (i < 1) return 0;
+  const [[t0, a], [t1, b]] = [TUNE[i - 1], TUNE[i]];
+  return a + (b - a) * ease((ms - t0) / (t1 - t0));
+}
+export const dipAt = ms => .62 * Math.abs(detune(ms));

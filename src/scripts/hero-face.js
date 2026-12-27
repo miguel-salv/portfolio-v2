@@ -23,10 +23,22 @@ export const MOODS = {
   wink: { eyes: [EYES[0], [79, 28, 14, 3]], mouth: wide },
   up: { eyes: eyes(2, -7), mouth: smile },
   oh: { eyes: [[37, 19, 10, 18], [81, 19, 10, 18]], mouth: small },
+  proud: { eyes: [37, 81].flatMap(u => [[u - 2, 27, 5, 7], [u + 2, 22, 6, 6], [u + 7, 27, 5, 7]]), mouth: smile },
   sad: { eyes: eyes(0, 2), mouth: sad },
 };
 // The eyes can also glance a few pixels aside.
 export const glance = (dx, dy) => dx || dy ? { eyes: eyes(dx * 5, dy * 4), mouth: smile } : MOODS.smile;
+
+// Tuning, ms into it and `off` by -1 to 1: it looks at the chamber, then concentrates, and its smile ripples like the wave
+// it is matching until that lies still. Drawn in steps, like everything else on this display.
+const SMILE = [[47, 7, 52], [53, 7, 58], [59, 6, 58], [64, 6, 58], [69, 7, 58], [75, 6, 52]];
+export const tuning = (ms, off) => {
+  const beat = Math.floor(ms / 90), size = Math.min(1, Math.abs(off) * 1.25);
+  return {
+    eyes: ms < 430 ? eyes(-6, -5) : [[34, 24, 10, 8], [78, 24, 10, 8]],
+    mouth: SMILE.map(([u, w, v], i) => [u, Math.round(v + (55 + 6 * Math.sin((i - beat) * Math.PI / 2) - v) * size), w, 6]),
+  };
+};
 
 let spare = null;
 export function drawFace(ctx, map, mood) {
