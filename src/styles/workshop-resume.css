@@ -3,7 +3,7 @@
 .resume-page .button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .resume-page .resume-summary[hidden] { display: none; }
 .resume-page .resume-summary.is-visible { margin: 24px 0 36px; padding: 0; border: 0; background: none; box-shadow: none; }
-.resume-page .resume-summary h2 { font-family: var(--font-display); font-size: clamp(28px, 2.6vw, 38px); font-weight: 500; line-height: 1.15; letter-spacing: -.025em; margin: 0; }
+.resume-page .resume-summary h2 { font-family: var(--font-display); font-size: clamp(28px, 2.6vw, 38px); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; margin: 0; }
 .resume-summary-copy > p { font-size: 16px; line-height: 1.8; }
 .resume-summary-facts dd { font-size: 14px; line-height: 1.8; }
 .resume-page .resume-fallback { flex: none; min-height: 0; padding: 32px; gap: 24px; border: 0; background: var(--paper-warm); }

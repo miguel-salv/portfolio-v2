@@ -1,10 +1,12 @@
 /* The same visual aperture holds the object, interior or VSWR field. */
-.project-journey[data-matcher-exhibit-stage] { overflow-anchor: none; }
-.project-journey.is-static #project-matcher,
-.project-journey:not(.is-enhanced) #project-matcher { display: block; }
+#project-matcher { display: block; }
+/* The tuner arrives a moment after its button is pressed. Without this the browser
+   keeps what is below it in place, and moves the button away. */
+html:has(.matcher-exhibit[data-mode="tune"]), html:has(.matcher-exhibit[data-mode="tune"]) :is(body, main, .workshop-hero) { overflow-anchor: none; }
 .matcher-exhibit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); align-items: center; column-gap: 48px; row-gap: 0; width: 100%; }
 .matcher-aperture { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-width: 0; min-height: 0; overflow: clip; }
-.home-story .journey-evidence-link.matcher-evidence { grid-column: 1; grid-row: 2; align-self: start; margin-top: 0; }
+.matcher-evidence { grid-column: 1; grid-row: 2; align-self: start; }
+.matcher-evidence .journey-evidence-link { margin-top: 0; }
 .matcher-motion-plane { position: relative; display: grid; align-items: center; min-width: 0; }
 .matcher-visual { position: relative; grid-column: 1; grid-row: 1; width: 100%; margin: 0; min-width: 0; overflow: clip; }
 .matcher-panel { grid-column: 1; grid-row: 1; }
@@ -15,37 +17,35 @@
 .matcher-model[data-surface="canvas"] .matcher-render-picture { display: none; }
 .matcher-model[data-surface="canvas"] .matcher-canvas { display: block; }
 .matcher-model [hidden] { display: none !important; }
-@media (max-width: 760px) and (forced-colors: none) {
-  /* The lettering is aligned to the opening render and its matching film frame. */
-  .matcher-exhibit[data-mode="machine"]
-    .matcher-model:is(:not([data-surface="canvas"]), :has([data-film-frame="0"])) > .workshop-screen-preview--phone {
-    display: block;
-  }
+/* The display says hi, then fades just before the matcher opens. The lettering is
+   aligned to the closed render and its matching film frame. */
+.workshop-screen-preview { transition: opacity 300ms ease; }
+.matcher-exhibit[data-greeted] .workshop-screen-preview { opacity: 0; }
+@media (forced-colors: none) {
+  .matcher-exhibit[data-mode="machine"] .matcher-model:is(:not([data-surface="canvas"]), :has([data-film-frame="0"])) > .workshop-screen-preview { display: block; }
 }
+@media (min-width: 761px) {
+  .home-story .workshop-screen-preview--phone { display: none !important; }
+  /* The closed matcher at the size it has once open, as matcher-film.js draws it. */
+  .matcher-render[src*="landscape-machine"], .workshop-screen-preview { transform: scale(.8834); }
+}
+@media (max-width: 760px) { .home-story .workshop-screen-preview:not(.workshop-screen-preview--phone) { display: none !important; } }
 .matcher-film { display: block; width: 100%; height: 100%; object-fit: contain; overflow-anchor: none; }
 .matcher-canvas .matcher-film { position: absolute; inset: 0; }
-.matcher-visual-caption { text-align: center; font-size: 13px; line-height: 1.65; margin: 8px 0 0; color: var(--ink-soft); }
+.matcher-visual-caption { text-align: center; font-size: 15px; line-height: 1.65; margin: 8px 0 0; color: var(--ink-soft); }
+.matcher-visual-caption:empty { display: none; }
 .matcher-modes { display: flex; justify-content: flex-start; gap: 24px; border-bottom: 1px solid var(--journey-rule); margin: 24px 0; }
-.matcher-modes button { border: 0; position: relative; background: none; color: var(--ink-soft); font: inherit; font-size: 14px; min-width: 44px; min-height: 48px; padding: 4px 0 10px; cursor: pointer; }
+.matcher-modes button { border: 0; position: relative; background: none; color: var(--ink-soft); font: inherit; font-size: 14px; min-width: 44px; min-height: 48px; padding: 4px 0 10px; cursor: var(--cursor-point, pointer); }
 .matcher-modes button[aria-pressed="true"] { color: var(--brand); font-weight: 500; }
 .matcher-modes button[aria-pressed="true"]::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--brand); }
 .matcher-modes button:hover { color: var(--brand); }
-.matcher-panel .journey-summary { font-size: 16px; margin-bottom: 28px; }
-.matcher-measured { display: flex; flex-wrap: wrap; gap: 20px 24px; margin: 0 0 26px; }
-.matcher-measured div { display: flex; flex-direction: column; gap: 8px; }
-.matcher-measured dt { font-size: 13px; color: var(--ink-soft); }
-.matcher-measured dd { margin: 0; font-family: var(--font-mono); font-size: 23px; letter-spacing: -.015em; }
-.matcher-measured dd span { font-size: 13px; letter-spacing: 0; }
-.matcher-invitation { font-size: 15px; line-height: 1.65; max-width: 40ch; margin-bottom: 24px; }
 .matcher-inspection h4 { font-family: var(--font-display); font-weight: 500; font-size: 26px; line-height: 1.12; margin: 0 0 16px; letter-spacing: -.02em; }
 .matcher-inspection p { font-size: 16px; line-height: 1.65; max-width: 42ch; }
 .matcher-inspection .matcher-detail-spec { border-top: 1px solid var(--journey-rule); padding-top: 18px; margin-top: 24px; font-family: var(--font-mono); font-size: 12px; line-height: 1.9; }
-.matcher-inspection .matcher-inspect-hint { font-size: 14px; margin-block: 24px; color: var(--ink-soft); }
 .matcher-callouts { position: absolute; inset: 0; }
-[data-hero-returning] :is(.matcher-callouts,.matcher-inspection,.matcher-visual-caption) { opacity: var(--matcher-return-opacity,1); }
 .matcher-callouts .matcher-leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1; opacity: .4; pointer-events: none; }
 .matcher-leaders path { vector-effect: non-scaling-stroke; }
-.matcher-callouts button { position: absolute; display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 44px; background: var(--paper); color: var(--ink); border: 0; font: inherit; font-size: 12px; cursor: pointer; }
+.matcher-callouts button { position: absolute; display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 44px; background: var(--paper); color: var(--ink); border: 0; font: inherit; font-size: 12px; cursor: var(--cursor-point, pointer); }
 .matcher-callouts button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .matcher-callouts [aria-pressed="true"] { background: var(--brand); color: var(--paper); }
 .matcher-callouts [data-matcher-part="capacitors"] { left: 3%; top: 14%; }
@@ -55,47 +55,8 @@
 .matcher-angle-readings b { margin-left: 8px; font-weight: 500; }
 .matcher-tuning { grid-column: 1; grid-row: 1; min-width: 0; }
 .matcher-tuning .workshop-bench-lead { display: none; }
-.matcher-bench .instrument { padding-top: 0; }
-.matcher-bench .instrument-panel { display: grid; grid-template-columns: minmax(0,1.75fr) minmax(240px,1fr); grid-template-rows: auto auto 1fr; gap: 20px 40px; align-items: start; }
-/* The machine is the display: two ink plates that agree when it is matched. */
-.matcher-ink { grid-column: 1; grid-row: 2 / span 2; position: relative; align-self: center; min-width: 0; }
-.matcher-ink img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
-.matcher-ink canvas { position: absolute; inset: -9% -7%; width: 114%; height: 118%; pointer-events: none; }
-.matcher-ink[data-ink] img { opacity: 0; }
-.matcher-bench .instrument-rail { display: contents; }
-.matcher-bench .instrument-console { grid-column: 1 / -1; grid-row: 1; flex-direction: row; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--journey-rule); }
-.matcher-bench .instrument-vswr { column-gap: 16px; row-gap: 4px; }
-.matcher-bench .instrument-vswr-value { font-size: 54px; line-height: 1.1; }
-.matcher-bench .instrument-vswr-label { font-family: var(--font-body); font-size: 12px; letter-spacing: .02em; }
-.matcher-bench .instrument-status { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
-.matcher-bench .instrument-metrics { flex-wrap: nowrap; gap: 24px; padding-bottom: 6px; }
-.matcher-bench .instrument-metrics dt { font-size: 12px; letter-spacing: 0; text-transform: none; }
-.matcher-bench .instrument-metrics dd { font-size: 16px; color: var(--ink); }
-.matcher-bench .instrument-plot { grid-column: 2; grid-row: 2; min-width: 0; }
-.matcher-bench .instrument-field { width: 100%; height: auto; aspect-ratio: 1.5; min-width: 0; max-width: none; border: 0; border-radius: 0; background: transparent; }
-.matcher-bench .instrument-plot-caption { margin: 4px 0 0; font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
-.matcher-bench .instrument-controls { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: 1fr; gap: 12px; padding-top: 0; }
-.matcher-bench .instrument-slider { gap: 4px; }
-.matcher-bench .instrument-slider-head { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
-.matcher-bench .instrument-slider-val { font-family: var(--font-mono); font-size: 14px; }
-.matcher-bench .instrument-slider input { min-height: 44px; }
-.matcher-bench .instrument-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
-.matcher-bench .instrument-btn { font-size: 14px; min-height: 48px; padding: 10px 16px; }
-.matcher-bench .instrument-toggle[aria-expanded="true"] { display: none; }
 .matcher-exhibit[data-mode="tune"] .matcher-visual-caption { display: none; }
 .matcher-exhibit [hidden] { display: none !important; }
-@media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  .matcher-render[data-hero-linked-render] { transform: translateY(4%) scale(.84); }
-  [data-hero-handoff] .matcher-film { transform: translateY(4%) scale(.84); }
-  .project-journey:not([data-continuous-journey])[data-matcher-exhibit-stage][data-active-chapter="matcher"] .project-journey-media { visibility: hidden; }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-hud:has(#project-matcher.is-active) { left: var(--journey-gutter); right: var(--journey-gutter); width: auto; top: 32px; bottom: 116px; transform: none; }
-  .project-journey.is-enhanced:not(.is-static) #project-matcher.is-active, .project-journey.is-enhanced:not(.is-static) .matcher-exhibit { height: 100%; }
-  .project-journey.is-enhanced:not(.is-static) .matcher-exhibit { grid-template-rows: max-content minmax(0, 1fr); }
-  .project-journey.is-enhanced:not(.is-static) .matcher-evidence { position: relative; top: var(--journey-copy-top, 0px); pointer-events: auto; }
-  .matcher-visual { display: flex; flex-direction: column; justify-content: center; min-height: 0; height: 100%; gap: 8px; }
-  .matcher-model { flex: 1; min-height: 0; aspect-ratio: auto; }
-  .matcher-angle-readings, .matcher-visual-caption { flex: none; margin: 0; }
-}
 @media (max-width: 1100px) {
   .matcher-exhibit { grid-template-columns: 1fr; gap: 28px; }
   .matcher-panel { grid-column: 1; grid-row: 1; }
@@ -104,35 +65,18 @@
   .matcher-panel .journey-summary { max-width: 60ch; }
   .matcher-modes { max-width: 600px; }
   .matcher-aperture { grid-column: 1; grid-row: 2; }
-  .home-story .journey-evidence-link.matcher-evidence { grid-row: 3; }
+  .matcher-evidence { grid-row: 3; }
   .matcher-visual { width: min(100%,760px); justify-self: center; }
   .matcher-model { aspect-ratio: 1.5; }
-  .matcher-invitation { max-width: 60ch; }
 }
 @media (max-width: 620px) {
   .matcher-panel h3 { font-size: 36px; }
-  .matcher-measured { gap: 20px; }
-  .matcher-measured dd { font-size: 21px; }
   .matcher-model { aspect-ratio: 1.12; }
-  .matcher-bench .instrument-panel { grid-template-columns: 1fr; gap: 20px; }
-  .matcher-bench .instrument-console { flex-wrap: wrap; gap: 16px; padding-bottom: 16px; }
-  .matcher-bench .instrument-vswr-value { font-size: 44px; }
-  .matcher-bench .instrument-metrics { width: 100%; justify-content: space-between; gap: 12px; padding: 0; }
-  .matcher-bench .instrument-metrics dt { font-size: 12px; }
-  .matcher-bench .instrument-metrics dd { font-size: 14px; }
-  .matcher-ink { grid-column: 1; grid-row: 2; width: min(100%,340px); justify-self: center; }
-  .matcher-bench .instrument-plot { grid-column: 1; grid-row: 3; width: min(100%,240px); justify-self: center; text-align: center; }
-  .matcher-bench .instrument-field { aspect-ratio: 1.6; }
-  .matcher-bench .instrument-controls { grid-column: 1; grid-row: 4; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
-  .matcher-bench .instrument-slider-head { font-size: 12px; }
   .matcher-callouts button { font-size: 11px; padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .project-journey:not([data-continuous-journey]).is-enhanced:not(.is-static) #project-matcher.is-active .matcher-model { animation: matcher-arrive var(--dur-slow) var(--ease-out); }
   .matcher-callouts button { transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
 }
-.project-journey[data-scene-direction="reverse"] { --matcher-slide-from: -110%; }
-@keyframes matcher-arrive { from { transform: translateX(var(--matcher-slide-from,110%)); } to { transform: none; } }
 @media (forced-colors: active) {
   .matcher-callouts button { border: 1px solid ButtonText; }
   .matcher-modes button[aria-pressed="true"]::after { background: Highlight; }

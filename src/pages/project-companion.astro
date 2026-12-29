@@ -38,19 +38,16 @@ import "../styles/demo-companion.css";
             <CompanionPhoto share={4} src={cadRound} alt="CAD model of the round version, with the screen set back inside an open mouth" />
             <CompanionPhoto share={4} src={cadSquare} alt="CAD model of the square version, with a flat front for the screen and a round speaker opening in the side" />
           </div>
-          <figcaption>Round and square, on paper and then in Fusion.</figcaption>
         </figure>
         <p>The case is six pieces of pink PLA. I painted the feet red and made the eyes from paper.</p>
         <figure class="visual">
           <CompanionPhoto src={printed} alt="The printed body, lid, two arms and two feet on the printer’s build plate, before the supports were removed" />
-          <figcaption>Straight off the printer, with the supports still on.</figcaption>
         </figure>
         <figure class="visual">
           <div class="companion-set">
             <CompanionPhoto share={2} src={breadboard} alt="The screen board on a breadboard, wired to a small blue amplifier board and one speaker" />
             <CompanionPhoto share={2} src={inside} alt="Inside the open body: a speaker on each side, the screen board between them and the amplifier wired above" />
           </div>
-          <figcaption>The electronics on a breadboard, then in the case.</figcaption>
         </figure>
       </ProjectSection>
 
@@ -61,9 +58,5 @@ import "../styles/demo-companion.css";
         <p>There are no audio files. Each sound is a short list of notes, and the firmware works out the wave as it plays. The same loop also draws the screen, so it keeps about 35&nbsp;ms of sound queued ahead, and hardware feeds that to the amplifier while the loop is busy.</p>
         <h3>Sleep</h3>
         <p>After 90 seconds without a touch, the screen and Wi-Fi switch off and the processor slows down. The clock keeps running, so an alarm still wakes it.</p>
-      </ProjectSection>
-
-      <ProjectSection id="outcome" title="What I’d fix next">
-        <p>It works as a clock you can leave on a desk, with two weak spots. The weather loads once at power-up and never again, so it goes out of date. And if Wi-Fi isn’t there within 20 seconds of power-up, the clock starts from a fixed date and stays wrong until a restart.</p>
       </ProjectSection>
 </ProjectLayout>

@@ -11,11 +11,10 @@ import { createRetryableImport } from "../lazy-module.js";
 
 const DEMO_LOADERS = {
   "impedance-matcher": () => import("./impedance-matcher/index.js"),
-  "matcher-tune": () => import("./matcher-tune/index.js"),
+  "matcher-tuner": () => import("./matcher-tuner/index.js"),
   "companion": () => import("./companion/index.js"),
   "vehicle-rtos": () => import("./vehicle-rtos/index.js"),
   "drive-by-wire": () => import("./drive-by-wire.js"),
-  "robot-link": () => import("./robot-link/index.js"),
   "keychain-chase": () => import("./keychain-chase/index.js"),
 };
 for (const name of Object.keys(DEMO_LOADERS)) {

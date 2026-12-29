@@ -2,10 +2,7 @@
 import ProjectLayout from "../layouts/ProjectLayout.astro";
 import { projects } from "../data/projects";
 import ProjectSection from "../components/ProjectSection.astro";
-import HardwareDemo from "../components/HardwareDemo.astro";
 import RobotSystemDiagram from "../components/RobotSystemDiagram.astro";
-import { OPENING } from "../scripts/demos/robot-link/link.js";
-import { panelMarkup } from "../scripts/demos/robot-link/view.js";
 import "../styles/demo-robot.css";
 
 ---
@@ -19,11 +16,7 @@ import "../styles/demo-robot.css";
   <ProjectSection id="message-link" title="Catching a garbled message">
     <p>The Pi sends commands to the Arduino over a UART, a serial connection that carries one bit at a time. Motors nearby make electrical noise, and one wrong bit can turn “drive 12 inches” into “drive 140 inches”.</p>
     <p>So I gave every message four bytes: a fixed start byte, a command, an argument, and a checksum worked out from the other three. If the sum doesn’t match on arrival, the message changed on the way. The Arduino acknowledged commands and reported its status over the same link.</p>
-    <p>This message already has a wrong bit. Send it and see what the Arduino does.</p>
-    <HardwareDemo demo="robot-link" className="hardware-demo--robot-link" fallbackSrc="/assets/projects/robot/cover.webp" fallbackAlt="A drive message with one flipped bit, refused by the checksum" fallbackWidth={1820} fallbackHeight={1112} fallbackCaption="The message demo didn’t load. This is the robot it describes." frameLabel="Message from the Pi to the Arduino, with bits you can flip" basis="Simulated with the project’s real messages. The robot’s response is illustrative.">
-      <Fragment slot="static"><Fragment set:html={panelMarkup(OPENING, { interactive: false })} /></Fragment>
-    </HardwareDemo>
-    <p>The checksum makes every column of bits hold an even number of 1s. One flipped bit always leaves a column odd, so it is always caught. Two flips in the same column cancel out: of the 496 ways to flip two bits, 24 get through. An 8-bit CRC, a stronger check of the same size, would catch them all.</p>
+    <p>One wrong bit always changes the sum, so it always gets caught. A few double errors can still cancel out and slip through. An 8-bit CRC, a stronger check of the same size, would have caught those too.</p>
   </ProjectSection>
 
   <ProjectSection id="power" title="Keeping the computers on">

@@ -2,14 +2,14 @@
 import { Picture } from "astro:assets";
 import ImageInspection from "./ImageInspection.astro";
 import impedancePcb from "../assets/impedance-pcb.jpg";
-import impedanceDeployed from "../assets/impedance-deployed.jpg";
+import impedanceCover from "../assets/impedance-cover.jpg";
 import vehiclePcb from "../assets/vehicle-pcb.jpg";
 
 interface Props { asset: keyof typeof assets; alt: string; }
 const { asset, alt } = Astro.props;
 const assets = {
   "impedance-pcb": impedancePcb,
-  "impedance-deployed": impedanceDeployed,
+  "impedance-cover": impedanceCover,
   "vehicle-pcb": vehiclePcb,
 };
 ---

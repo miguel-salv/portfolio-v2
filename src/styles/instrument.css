@@ -1,0 +1,331 @@
+/* The matcher tuner, on the homepage and on the matcher page. */
+.instrument[hidden] {
+  display: none;
+}
+
+.instrument-panel {
+  display: flex;
+  gap: var(--space-10);
+  align-items: stretch;
+}
+
+.instrument-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.instrument-field {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--control-border-surface);
+  border-radius: var(--radius-sm);
+  background: var(--bone);
+}
+
+.instrument-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.instrument-console {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.instrument-vswr {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: last baseline;
+  column-gap: var(--space-5);
+  row-gap: var(--space-3);
+}
+
+.instrument-vswr-label {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: start;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.instrument-vswr-value {
+  grid-column: 1;
+  grid-row: 2;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument-vswr .instrument-status {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.instrument-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.instrument-status:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.instrument-status.is-matched {
+  color: var(--status-ok);
+}
+
+.instrument-status.is-near {
+  color: var(--ink-soft);
+}
+
+.instrument-status.is-off {
+  color: var(--ink-mute);
+}
+
+.instrument-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: 0;
+}
+
+.instrument-metrics div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.instrument-metrics dt {
+  font-size: 11px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.instrument-metrics dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-12);
+  align-items: end;
+  padding-top: var(--space-5);
+}
+
+.instrument-slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.instrument-slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.instrument-slider-val {
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument-slider input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: var(--cursor-point, pointer);
+}
+
+.instrument-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--rule);
+}
+
+.instrument-slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--rule);
+}
+
+.instrument-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--bone);
+  background: var(--brand);
+  box-shadow: var(--surface-control-shadow);
+}
+
+.instrument-slider input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--bone);
+  background: var(--brand);
+  box-shadow: var(--surface-control-shadow);
+}
+
+.instrument-slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 4px;
+}
+
+.instrument-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.instrument-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 var(--space-9);
+  border: 1px solid var(--control-border-surface);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  cursor: var(--cursor-point, pointer);
+  touch-action: manipulation;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.instrument-btn-primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--button-text);
+}
+
+.instrument-btn:active {
+  transform: translateY(1px);
+}
+
+.instrument-btn:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .instrument-btn:hover {
+    border-color: var(--control-border-surface);
+    background: var(--sand);
+  }
+
+  .instrument-btn-primary:hover {
+    border-color: var(--accent-soft);
+    background: var(--accent-soft);
+    color: var(--button-text);
+  }
+}
+
+@media (max-width: 620px) {
+  .instrument-panel {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .instrument-field {
+    align-self: auto;
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+  }
+
+  .instrument-rail {
+    width: 100%;
+  }
+
+  .instrument-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .instrument-actions .instrument-btn {
+    flex: 1 1 auto;
+  }
+}
+
+.matcher-bench .instrument-panel { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(240px,1fr); gap: 24px 32px; align-items: center; }
+.matcher-bench .instrument-rail { display: contents; }
+.matcher-bench .instrument-console { grid-column: 1 / -1; grid-row: 1; flex-direction: row; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--journey-rule, var(--rule)); }
+.matcher-bench .instrument-vswr { column-gap: 16px; row-gap: 4px; }
+.matcher-bench .instrument-vswr-value { font-size: 54px; line-height: 1.1; }
+.matcher-bench .instrument-vswr-label { font-family: var(--font-body); font-size: 12px; letter-spacing: .02em; }
+.matcher-bench .instrument-status { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.matcher-bench .instrument-metrics { flex-wrap: nowrap; gap: 24px; padding-bottom: 6px; }
+.matcher-bench .instrument-metrics dt { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.matcher-bench .instrument-metrics dd { font-size: 16px; color: var(--ink); }
+.matcher-bench .instrument-plot { grid-column: 1; grid-row: 2; min-width: 0; }
+.matcher-bench .instrument-field { width: 100%; height: auto; aspect-ratio: 1.1; min-width: 0; max-width: none; border: 0; border-radius: 0; background: transparent; }
+.matcher-bench .instrument-plot-caption { margin: 12px 0 0; font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
+.matcher-bench .instrument-controls { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: 1fr; gap: 20px; padding-top: 0; }
+.matcher-bench .instrument-slider { gap: 4px; }
+.matcher-bench .instrument-slider-head { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.matcher-bench .instrument-slider-val { font-family: var(--font-mono); font-size: 14px; }
+.matcher-bench .instrument-slider input { min-height: 44px; }
+.matcher-bench .instrument-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.matcher-bench .instrument-btn { font-size: 14px; min-height: 48px; padding: 10px 16px; }
+.matcher-bench .instrument-toggle[aria-expanded="true"] { display: none; }
+@media (max-width: 620px) {
+  .matcher-bench .instrument-panel { grid-template-columns: 1fr; gap: 20px; }
+  .matcher-bench .instrument-console { flex-wrap: wrap; gap: 16px; padding-bottom: 16px; }
+  .matcher-bench .instrument-vswr-value { font-size: 44px; }
+  .matcher-bench .instrument-metrics { width: 100%; justify-content: space-between; gap: 12px; padding: 0; }
+  .matcher-bench .instrument-metrics dt { font-size: 12px; }
+  .matcher-bench .instrument-metrics dd { font-size: 14px; }
+  .matcher-bench .instrument-plot { width: min(100%,300px); justify-self: center; }
+  .matcher-bench .instrument-field { aspect-ratio: 1.25; }
+  .matcher-bench .instrument-controls { grid-column: 1; grid-row: 3; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; }
+  .matcher-bench .instrument-slider-head { font-size: 12px; }
+}

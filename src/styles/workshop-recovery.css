@@ -1,8 +1,7 @@
 .not-found-page { min-height: 100svh; display: flex; flex-direction: column; }
 .not-found-main { flex: 1; width: min(680px, calc(100% - 40px)); display: grid; align-items: center; padding-block: clamp(56px, 9vw, 130px); }
-.not-found-copy h1 { font-family: var(--font-display); font-size: clamp(54px, 5.1vw, 74px); font-weight: 500; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; margin: 0 0 30px; }
+.not-found-copy h1 { font-family: var(--font-display); font-size: clamp(54px, 5.1vw, 74px); font-weight: 600; line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; margin: 0 0 30px; }
 .not-found-copy > p { max-width: 43ch; font-size: 15px; line-height: 1.8; color: var(--ink-soft); margin: 0; }
-.not-found-copy .not-found-status { font-family: var(--font-mono); font-size: 11px; color: var(--brand); margin-top: 24px; }
 .not-found-actions { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 32px; }
 .not-found-actions a { display: inline-flex; align-items: center; gap: 18px; min-height: 48px; border-bottom: 1px solid var(--ink); color: var(--ink); text-decoration: none; font-size: 12px; font-weight: 600; }
 .not-found-actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }

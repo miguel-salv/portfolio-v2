@@ -66,14 +66,10 @@ function wireDisclosure(root, toggle) {
     }
   };
 
-  const journey = root.closest("[data-journey]");
-  const syncTuning = () => journey?.classList.toggle("is-tuning", expanded);
-
   toggle.addEventListener("click", () => {
     expanded = !expanded;
     cancelDisclosureMotion();
     toggle.setAttribute("aria-expanded", String(expanded));
-    syncTuning();
 
     if (expanded) {
       root.hidden = false;
@@ -116,12 +112,11 @@ function wireDisclosure(root, toggle) {
     controller = init(root);
     controller?.enable3D?.();
     controller?.resume?.();
-    syncTuning();
   }
   return () => { abort.abort(); cancelDisclosureMotion(); controller?.dispose(); delete root.dataset.instrumentMounted; };
 }
 
-function init(root) {
+export function init(root) {
   const abort = new AbortController();
   const { signal } = abort;
   let disposed = false;
@@ -511,7 +506,7 @@ function init(root) {
   // there; pressing elsewhere on the sheet brings it over. Position lookups live
   // on the active renderer and rebind on 3D upgrade.
   const phoneInput = window.matchMedia('(max-width: 760px)');
-  const pageSwipe = () => Boolean(root.closest('[data-matcher-exhibit]')) && phoneInput.matches;
+  const pageSwipe = () => Boolean(root.closest('[data-matcher-exhibit], [data-demo]')) && phoneInput.matches;
   let dragging = false;
   let grip = [0, 0]; // Pointer minus ball, kept for the whole drag
   let pointerRaf = 0;
@@ -539,7 +534,7 @@ function init(root) {
     if (!touch) event.preventDefault(); // No text selection while dragging
     dragging = true;
     grip = held || [0, 0];
-    renderer.el.style.cursor = "grabbing";
+    renderer.el.style.cursor = "var(--cursor-grabbing, grabbing)";
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch (_) { /* Capture optional */ }
@@ -550,7 +545,7 @@ function init(root) {
   }
   function onPointerMove(event) {
     if (!dragging) {
-      if (event.pointerType !== "touch") renderer.el.style.cursor = gripOn(event.clientX, event.clientY) ? "grab" : "";
+      if (event.pointerType !== "touch") renderer.el.style.cursor = gripOn(event.clientX, event.clientY) ? "var(--cursor-grab, grab)" : "";
       return;
     }
     pendingPointer = [event.clientX, event.clientY];

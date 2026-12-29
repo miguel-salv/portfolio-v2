@@ -1,6 +1,9 @@
 let cleanup=()=>{};
 let activeRoot=null;
 const inspectionPosterDelay=600;
+// The display says hi, then goes dark, then the matcher opens. The display slides
+// out as it opens, so the words have to be gone first.
+const greetingHold=1000,greetingFade=300; // the fade is also in matcher-exhibit.css
 function initMatcherExhibit(){
   const root=document.querySelector('[data-matcher-exhibit]');
   // Initial DOMContentLoaded and Astro page-load refer to the same exhibit.
@@ -10,9 +13,6 @@ function initMatcherExhibit(){
   activeRoot=root;
   const abort=new AbortController(),{signal}=abort;
   const visual=root.querySelector('[data-matcher-visual]');
-  // Astro initializes again on page-load; restore the shared surface first.
-  const carried=document.querySelector('.hero-matcher-handoff [data-matcher-model]');
-  if(carried&&visual)visual.append(carried);
   const model=root.querySelector('[data-matcher-model]');
   const mount=root.querySelector('[data-matcher-canvas]');
   const render=root.querySelector('[data-matcher-render]');
@@ -24,23 +24,20 @@ function initMatcherExhibit(){
   const modes=[...root.querySelectorAll('[data-matcher-mode]')];
   const buttons=[...root.querySelectorAll('[data-matcher-part]')];
   const panels=[...root.querySelectorAll('[data-matcher-panel]')];
-  const journey=root.closest('[data-journey]');
-  const heroLinked=journey?.dataset.heroHandoff!==undefined;
   const toggle=root.querySelector('[data-instrument-toggle]');
   const live=root.querySelector('[data-matcher-live]');
+  const again=root.querySelector('[data-matcher-replay]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let viewer=null,loading=false,visible=false,progress=0;
+  let viewer=null,loading=false,visible=false,reached=false,opened=false,greeting=0;
   let mode=['machine','inside','tune'].includes(root.dataset.mode)?root.dataset.mode:'machine';
   let part=buttons.find(button=>button.getAttribute('aria-pressed')==='true')?.dataset.matcherPart||'capacitors';
-  let flowProgress=0,motionLoading=false,stillsPrepared=false;
+  let motionLoading=false,stillsPrepared=false;
   let inspectionPosterTimer=0,inspectionTimedOut=false;
-  let motionStatus='';
-  root.dataset.assemblyComplete='false';
-  let participating=true,apertureAnimation=null;
+  let apertureAnimation=null;
   let values={m1:72,m2:108};
-  const captionText={machine:'Three capacitor stacks. One control loop.',inside:'Follow the hardware. Select a component.',tune:'Capacitor positions follow the modeled tuning loop.'};
+  const modeText={machine:'Showing a render of the matcher.',inside:'Pick a part to see what it does.',tune:'A simplified model of the tuning.'};
   const inspectionStills=[];
-  const syncCaption=()=>{caption.textContent=captionText[mode]+(motionLoading&&mode!=='tune'?' Loading animation…':'');};
+  const syncCaption=()=>{caption.textContent=motionLoading&&mode==='inside'?'Loading animation…':'';};
   const setLoading=value=>{
     motionLoading=value;
     root.dataset.motionLoading=String(value);
@@ -67,7 +64,7 @@ function initMatcherExhibit(){
   const restoreTitle=()=>{if(titleParent)titleParent.insertBefore(title,titleNext?.parentNode===titleParent?titleNext:null);};
   const placeModes=()=>{
     const aperture=root.querySelector('.matcher-aperture');
-    if(phone.matches&&heroLinked&&aperture){
+    if(phone.matches&&aperture){
       aperture.insertBefore(modeGroup,aperture.firstChild);
       if(title)aperture.insertBefore(title,modeGroup);
     }else{
@@ -77,16 +74,6 @@ function initMatcherExhibit(){
   };
   placeModes();
   phone.addEventListener('change',placeModes,{signal});
-  const portraitLead=.12;
-  const hasFlowSeat=()=>heroLinked&&journey.dataset.heroFlow==='true'&&!reduced.matches;
-  const hasHeroSeat=()=>heroLinked&&(!journey.classList.contains('is-static')||hasFlowSeat())&&!reduced.matches;
-  const explorationProgress=()=>hasFlowSeat()?flowProgress:progress;
-  function notifyMotion(){
-    const next=`${root.dataset.renderer}:${root.dataset.assemblyComplete}:${mode}`;
-    if(next===motionStatus)return;
-    motionStatus=next;
-    document.dispatchEvent(new CustomEvent('portfolio:matcher-motion'));
-  }
   function syncLiveSurface(){
     const ready=Boolean(viewer)&&(!viewer.isReady||viewer.isReady());
     // One owner, with a hard switch after the first complete canvas paint.
@@ -95,7 +82,7 @@ function initMatcherExhibit(){
     render.hidden=ready;
   }
   function syncStill(){
-    const inside=mode==='inside'&&root.dataset.heroReturning!=='true';
+    const inside=mode==='inside';
     if(!inside)inspectionTimedOut=false;
     const waiting=inside&&motionLoading&&!reduced.matches&&!render.hidden&&!inspectionTimedOut;
     if(waiting&&!inspectionPosterTimer){
@@ -116,25 +103,30 @@ function initMatcherExhibit(){
     if(mobileRender)mobileRender.srcset=`/assets/matcher/film/portrait-${view}.webp`;
   }
   function update(options={}){
-    // Delay opening the assembly until the model has entered its aperture.
-    const travel=explorationProgress();
-    const poseProgress=hasHeroSeat()?Math.min(1,Math.max(0,(travel-portraitLead)/(1-portraitLead))):travel;
-    viewer?.update({mode:root.dataset.heroReturning==='true'?'machine':mode,part,...values,progress:poseProgress},
+    viewer?.update({mode,part,...values,progress:opened?1:0},
       {...options,immediate:Boolean(window.__portfolioSectionNavigation||window.__portfolioRestoringScroll||
         (inspectionTimedOut&&!render.hidden))});
     syncLiveSurface();
   }
-  function syncViewer(){
-    let onscreen=visible;
-    if(heroLinked&&(phone.matches||journey.dataset.sharedHeroSurface==='true')){
-      const rect=model.getBoundingClientRect();
-      // The shared desktop surface can be visible in the hero while the
-      // original exhibit aperture is offscreen. Finish its closing motion.
-      const carried=!phone.matches&&journey.dataset.sharedHeroSurface==='true';
-      onscreen=(visible||carried)&&rect.bottom>0&&rect.top<window.innerHeight;
-    }
-    const paused=!onscreen||!participating||document.hidden||mode==='tune'||(hasFlowSeat()&&mode==='machine'&&journey.dataset.motionPaused==='true');
-    viewer?.pause(paused);
+  const syncViewer=()=>viewer?.pause(!visible||document.hidden||mode==='tune');
+  const syncAgain=()=>{if(again)again.hidden=mode!=='machine'||!opened||reduced.matches||!viewer;};
+  function finishOpening(){
+    clearTimeout(greeting);greeting=0;opened=true;
+    if(!reduced.matches)root.dataset.greeted='';
+  }
+  // It opens once, on its own clock, when the reader gets to it and its film is ready.
+  function open(){
+    if(!reached||opened||greeting||!viewer||(viewer.isReady&&!viewer.isReady())||(viewer.isSeated&&!viewer.isSeated()))return;
+    if(reduced.matches){finishOpening();update();return;}
+    greeting=setTimeout(()=>{
+      root.dataset.greeted='';
+      greeting=setTimeout(()=>{finishOpening();update();},greetingFade);
+    },greetingHold);
+  }
+  // A click closes it, and closing brings the words back and opens it again.
+  function replay(){
+    if(!opened||mode!=='machine'||reduced.matches||!viewer)return;
+    opened=false;again.hidden=true;delete root.dataset.greeted;update();
   }
   function cancelAperture(){
     if(!apertureAnimation)return;
@@ -164,26 +156,20 @@ function initMatcherExhibit(){
     try{
       const {createMatcherModel}=await import('./matcher-film.js');
       if(signal.aborted)return;
-      const next=await createMatcherModel(mount,{signal,onAnchors:anchorPoints,heroLinked,onLoading:setLoading,onError:()=>{
+      const next=await createMatcherModel(mount,{signal,onAnchors:anchorPoints,onLoading:setLoading,onError:()=>{
         setLoading(false);
-        root.dataset.renderer='fallback';syncLiveSurface();
-        notifyMotion();
+        root.dataset.renderer='fallback';delete root.dataset.greeted;if(again)again.hidden=true;syncLiveSurface();
         live.textContent='The rendered inspection view is available. Tuner controls still work.';
       },onPose:pose=>{
         if(pose.ready)root.dataset.renderer=pose.still?'poster':'film';
-        root.dataset.assemblyComplete=String(Boolean(pose.assemblyComplete));
         model.dataset.assemblyProgress=pose.assembly.toFixed(4);
-        const cover=pose.cover!==undefined?pose.cover:pose.seated;
-        const changed=root.dataset.modelSeated!==String(cover);
-        root.dataset.modelSeated=String(cover);syncLiveSurface();
-        notifyMotion();
-        if(changed)document.dispatchEvent(new CustomEvent('portfolio:matcher-render-ready'));
+        if(pose.assemblyComplete)syncAgain();
+        syncLiveSurface();requestAnimationFrame(open);
       }});
       if(signal.aborted){next?.dispose();return;}
-      viewer=next;update(mode==='inside'?{duration:420}:{scroll:true});syncViewer();
-      document.dispatchEvent(new CustomEvent('portfolio:matcher-render-ready'));
+      viewer=next;update(mode==='inside'?{duration:420}:{});syncViewer();open();
     }catch(error){
-      if(!signal.aborted){setLoading(false);root.dataset.renderer='fallback';notifyMotion();live.textContent='The rendered inspection view is available. Tuner controls still work.';}
+      if(!signal.aborted){setLoading(false);root.dataset.renderer='fallback';live.textContent='The rendered inspection view is available. Tuner controls still work.';}
     }finally{loading=false;}
   }
   function selectPart(next){
@@ -196,14 +182,14 @@ function initMatcherExhibit(){
     if(mode==='inside')live.textContent=root.querySelector(`[data-matcher-detail="${part}"] h4`)?.textContent||'';
   }
   function showMode(next,{announce=true,duration=420}={}){
-    if(!captionText[next])return;
-    if(next===mode&&root.dataset.heroReturning!=='true')return;
-    delete root.dataset.heroReturning;
-    root.style.removeProperty('--matcher-return-opacity');
-    const previous=mode;
+    if(!modeText[next])return;
+    if(next===mode)return;
+    const previous=mode,modesTop=modeGroup.getBoundingClientRect().top;
     cancelAperture();
     if(mode==='tune'&&next!=='tune'&&toggle?.getAttribute('aria-expanded')==='true')toggle.click();
     mode=next;root.dataset.mode=mode;
+    if(mode==='inside'&&!opened)finishOpening();
+    syncAgain();
     visual.hidden=mode==='tune';
     tuning.hidden=mode!=='tune';
     modes.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.matcherMode===mode)));
@@ -212,81 +198,31 @@ function initMatcherExhibit(){
     model.setAttribute('aria-busy',String(motionLoading&&mode!=='tune'));
     syncCaption();
     if(mode==='tune'&&toggle?.getAttribute('aria-expanded')!=='true')toggle.click();
-    syncViewer();update({duration:previous!==mode?duration:0});
-    notifyMotion();
+    syncViewer();update({duration});
+    // On a phone the model sits above the views, and Tune puts it away. Keep the pressed button where it was.
+    if(phone.matches){const shift=modeGroup.getBoundingClientRect().top-modesTop;if(shift)window.scrollBy({top:shift,behavior:'instant'});}
     if(mode==='tune'||previous==='tune')revealAperture(mode==='tune'?tuning:model);
     if(mode==='inside'){prepareStills();loadViewer(true);}
     syncStill();
-    if(announce)live.textContent=captionText[mode];
+    if(announce)live.textContent=modeText[mode];
   }
   modes.forEach(button=>button.addEventListener('click',()=>showMode(button.dataset.matcherMode),{signal}));
   buttons.forEach(button=>button.addEventListener('click',()=>selectPart(button.dataset.matcherPart),{signal}));
-  document.addEventListener('portfolio:hero-matcher-progress',event=>{
-    if(!heroLinked||document.hidden)return;
-    const {distance,nativeFlow}=event.detail;
-    // A breakpoint or reduced-motion change ends desktop surface ownership.
-    if((event.detail.inactive||nativeFlow)&&root.dataset.heroReturning==='true'){
-      delete root.dataset.heroReturning;
-      root.style.removeProperty('--matcher-return-opacity');
-      callouts.hidden=mode!=='inside';syncStill();update({scroll:true});
-    }
-    if(event.detail.inactive){syncViewer();return;}
-    if(!nativeFlow){
-      // Returning to the opening is a camera/assembly move on the same canvas.
-      // Keep the selected inspection mode so reversing into the stage restores it.
-      const returning=mode==='inside'&&journey.dataset.sharedHeroSurface==='true'&&distance<0&&
-        (event.detail.scrollingUp||root.dataset.heroReturning==='true');
-      const changed=returning!==(root.dataset.heroReturning==='true');
-      if(returning){
-        root.dataset.heroReturning='true';
-        root.style.setProperty('--matcher-return-opacity',String(Math.min(1,Math.max(0,1+distance/160))));
-      }else{
-        delete root.dataset.heroReturning;
-        root.style.removeProperty('--matcher-return-opacity');
-      }
-      if(changed){
-        callouts.hidden=mode!=='inside'||returning;
-        syncStill();update({scroll:true});
-      }
-      syncViewer();return;
-    }
-    const next=Math.min(1,Math.max(0,distance/Math.max(160,window.innerHeight*.35)));
-    const changed=next!==flowProgress;
-    flowProgress=next;
-    // Inside owns its open assembly and selected camera until explicit mode input.
-    if(changed&&mode==='machine')update({scroll:true});
-    syncViewer();
-  },{signal});
+  again?.addEventListener('click',replay,{signal});
   document.addEventListener('portfolio:matcher-state',event=>{
     values={m1:event.detail.m1,m2:event.detail.m2};
     root.querySelector('[data-matcher-c1]').textContent=`${Math.round(values.m1)}°`;
     root.querySelector('[data-matcher-c2]').textContent=`${Math.round(values.m2)}°`;update();
   },{signal});
-  document.addEventListener('portfolio:journey-progress',event=>{
-    participating=event.detail.participants?event.detail.participants.includes('matcher'):event.detail.id==='matcher';
-    if(!participating){
-      cancelAperture();
-      if(mode==='tune')showMode('machine',{announce:false});
-      viewer?.pause(true);return;
-    }
-    const nextProgress=event.detail.locals?.matcher??event.detail.local;
-    const changed=nextProgress!==progress;
-    progress=nextProgress;
-    syncViewer();
-    // Rest notifications and film decoding use the same scroll coordinate.
-    // They must not interrupt an explicit camera selection or redraw a parked
-    // matcher during a hardware boundary. Only new scroll input owns the pose.
-    if(mode==='machine'&&changed&&!hasFlowSeat())update({scroll:true});
-  },{signal});
   document.addEventListener('portfolio:section-navigation-settle',event=>{
     cancelAperture();update();syncViewer();
-    event.detail?.ready?.(()=>!participating||!visible||mode==='tune'||root.dataset.renderer==='fallback'||root.dataset.renderer==='poster'||Boolean(viewer?.isSettled()));
+    event.detail?.ready?.(()=>!visible||mode==='tune'||root.dataset.renderer==='fallback'||root.dataset.renderer==='poster'||Boolean(viewer?.isSettled()));
   },{signal});
   // Preserve old tuner anchors from the command palette and saved links.
   const openTunerHash=()=>{if(location.hash==='#instrument-bench'){
-    document.dispatchEvent(new CustomEvent('portfolio:journey-hash',{detail:{id:'matcher'}}));
     if(mode!=='tune')showMode('tune');
     else if(toggle?.getAttribute('aria-expanded')==='false')toggle.click();
+    root.scrollIntoView();
   }};
   window.addEventListener('hashchange',openTunerHash,{signal});
   document.addEventListener('click',event=>{
@@ -298,16 +234,13 @@ function initMatcherExhibit(){
     syncViewer();
     if(visible&&mode!=='tune')loadViewer();
   },{rootMargin:'120px 0px'});observer.observe(root.querySelector('.matcher-aperture'));
-  // The phone's first aperture is already in the opening viewport. Prepare
-  // its film immediately rather than waiting for the observer's first delivery.
-  // Visibility still owns decoding; reduced motion and Save-Data skip this.
-  if(phone.matches&&heroLinked)loadViewer();
-  render.addEventListener('load',()=>{document.dispatchEvent(new CustomEvent('portfolio:matcher-render-ready'));},{signal});
+  const middle=new IntersectionObserver(entries=>{
+    if(!entries.at(-1).isIntersecting)return;
+    middle.disconnect();reached=true;open();
+  },{rootMargin:'0px 0px -40% 0px',threshold:.5});middle.observe(model); // its middle is well up the window
   syncLiveSurface();
-  root.dataset.surfaceReady='true';
-  document.dispatchEvent(new CustomEvent('portfolio:matcher-render-ready'));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAperture();syncViewer();},{signal});
-  reduced.addEventListener('change',()=>{cancelAperture();update({scrub:true});syncViewer();syncStill();},{signal});
+  reduced.addEventListener('change',()=>{cancelAperture();if(reduced.matches)delete root.dataset.greeted;update({scrub:true});syncViewer();syncStill();syncAgain();},{signal});
   window.addEventListener('resize',()=>{cancelAperture();syncLiveSurface();syncViewer();},{signal,passive:true});
   if(location.hash==='#instrument-bench')requestAnimationFrame(openTunerHash);
   document.addEventListener('astro:after-swap',()=>{
@@ -316,12 +249,10 @@ function initMatcherExhibit(){
   cleanup=()=>{
     cleanup=()=>{};
     activeRoot=null;
-    delete root.dataset.heroReturning;
-    root.style.removeProperty('--matcher-return-opacity');
     if(modeParent)modeParent.insertBefore(modeGroup,modeNext?.parentNode===modeParent?modeNext:null);
     restoreTitle();
-    clearTimeout(inspectionPosterTimer);
-    abort.abort();cancelAperture();observer.disconnect();viewer?.dispose();
+    clearTimeout(inspectionPosterTimer);clearTimeout(greeting);
+    abort.abort();cancelAperture();observer.disconnect();middle.disconnect();viewer?.dispose();
   };
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initMatcherExhibit,{once:true});else initMatcherExhibit();

@@ -1,4 +1,3 @@
-
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 const boardTurnFrames = Array.from({ length: 21 }, (_, frame) => ({
   transform: `scaleX(${Math.max(.22, Math.abs(Math.cos(Math.PI * frame / 20)))})`,
@@ -11,14 +10,13 @@ const boardFadeFrames = [
 ];
 let cleanup = () => {};
 
-function setupHomepageDetails(hero, signal) {
+function setupHeaderRobot(signal) {
   const robot = document.querySelector("[data-header-robot]");
   const desktop = matchMedia("(min-width: 1101px) and (forced-colors: none)");
   const scrolling = document.scrollingElement;
-  const journey = document.querySelector("[data-continuous-journey]");
-  const track = journey?.querySelector("[data-journey-track]");
-  const stage = track?.querySelector(".project-journey-stage");
-  const robotFigure = journey?.querySelector("#project-robot .project-journey-still");
+  const robotFigure = document.querySelector("#project-robot .project-journey-still");
+  // The model can stay put while its section scrolls, so the section sets the route.
+  const robotSection = robotFigure?.closest(".project-journey-chapter");
   const pickupProgress = .68;
   const trackClearance = 88;
   const wheelRadius = 8;
@@ -34,9 +32,7 @@ function setupHomepageDetails(hero, signal) {
 
   document.addEventListener("portfolio:robot-frame", ({ detail: { frame: displayedFrame } }) => {
     if (!desktop.matches || reduced.matches) return;
-    robotFrame = displayedFrame;
-    // render_story_world.py seats the robot at frame 48 and closes its gripper at 62.
-    holdingBottle = robotFrame >= 62;
+    robotFrame = Math.max(robotFrame, displayedFrame);
     queuePaint();
   }, { signal });
 
@@ -44,29 +40,19 @@ function setupHomepageDetails(hero, signal) {
     const distance = scrolling.scrollHeight - scrolling.clientHeight;
     const travelWidth = Math.max(0, robot.getBoundingClientRect().width - trackClearance);
     const viewport = window.innerHeight;
-    if (!stage || !robotFigure) return { distance, travelWidth, viewport, start: distance, end: distance };
-    let start, end;
-    if (journey.classList.contains("is-static")) {
-      const figure = robotFigure.getBoundingClientRect();
-      start = scrollY + figure.top - viewport * .75;
-      end = start + Math.min(figure.height, viewport * .7) + viewport * .15;
-    } else {
-      const pin = parseFloat(getComputedStyle(stage).top) || 0;
-      const travel = Math.max(1, track.offsetHeight - stage.offsetHeight);
-      end = scrollY + track.getBoundingClientRect().bottom - stage.offsetHeight - pin;
-      start = end - travel / 3;
-    }
+    if (!robotSection) return { distance, travelWidth, viewport, start: distance, end: distance };
+    const start = scrollY + robotSection.getBoundingClientRect().top - viewport * .75;
+    const end = start + Math.min(robotFigure.offsetHeight, viewport * .7) + viewport * .15;
     return { start, end, viewport, distance, travelWidth };
   }
 
   function routeTarget(scrollY) {
     const { start, end, viewport, distance } = route;
     if (reduced.matches || distance <= 0) return 0;
-    // An anchor jump can bypass the reverse frames entirely.
-    if (scrollY < start - viewport * .25) {
-      holdingBottle = false;
-      robotFrame = 0;
-    }
+    // The film plays once; the frame says how far it got. render_story_world.py
+    // seats the robot at frame 48 and closes its gripper at 62.
+    if (scrollY < start - viewport * .25) holdingBottle = false;
+    else if (robotFrame >= 62 && scrollY >= start) holdingBottle = true;
     const approach = Math.max(1, start + .65 * (end - start));
     if (!holdingBottle) {
       const arrived = robotFrame >= 48 && scrollY >= start;
@@ -78,7 +64,6 @@ function setupHomepageDetails(hero, signal) {
 
   function paint(now) {
     frame = 0;
-    hero.toggleAttribute("data-greeting-available", window.scrollY <= 3);
     if (!robot || !scrolling) return;
     robot.hidden = !desktop.matches;
     if (robot.hidden || document.hidden) {
@@ -97,7 +82,7 @@ function setupHomepageDetails(hero, signal) {
     if (reduced.matches || Math.abs(remaining) < .0005) {
       displayedProgress = target;
     } else {
-      // Chapter pacing and anchor jumps can move the scroll position in large steps.
+      // Anchor jumps can move the scroll position in large steps.
       const step = Math.min(Math.abs(remaining) * (1 - Math.exp(-elapsed / 68)), elapsed / 500, frameLimit);
       displayedProgress += Math.sign(remaining) * step;
       queuePaint();
@@ -138,7 +123,6 @@ function setupHomepageDetails(hero, signal) {
   reduced.addEventListener("change", invalidateRoute, { signal });
   const observer = new ResizeObserver(invalidateRoute);
   observer.observe(document.body);
-  if (track) observer.observe(track);
   if (robot) observer.observe(robot);
   signal.addEventListener("abort", () => {
     observer.disconnect();
@@ -155,7 +139,7 @@ function initWorkshop() {
   const controller = new AbortController();
   const { signal } = controller;
   let chaseTimer = 0;
-  setupHomepageDetails(hero, signal);
+  setupHeaderRobot(signal);
 
   // Astro can reinitialize the same page after an anchor jump or cancelled swap.
   if (!hero.dataset.greeting) {

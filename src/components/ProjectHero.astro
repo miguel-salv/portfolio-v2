@@ -11,13 +11,10 @@ const { hero } = project;
   <div class="project-hero-intro">
     <h1>{project.title}</h1>
     <p class="lead">{hero.lead}</p>
-    <p class="project-context">{hero.eyebrow}</p>
-    {hero.metrics.length > 0 && <div class="metric-row">{hero.metrics.map((metric) => <span data-count={metric.count || undefined}>{metric.text}</span>)}</div>}
   </div>
   <figure class="project-hero-media">
     <ImageInspection src={hero.image.jpg} alt={hero.image.alt}>
       <ProjectCover project={project} priority />
     </ImageInspection>
-    {hero.image.caption && <figcaption class="project-hero-caption">{hero.image.caption}</figcaption>}
   </figure>
 </section>

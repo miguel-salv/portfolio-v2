@@ -32,7 +32,7 @@ const years = Math.round(batteryDays() / 365.25);
 
       <ProjectSection id="how-it-stops" title="How it counts, then turns itself off">
         <p>A 555 timer puts out a steady pulse, about ten a second. A 4017 counter has ten outputs and moves to the next one at each pulse. There are two of them: U2 steps through the LEDs, and U3 counts the loops.</p>
-        <HardwareDemo demo="keychain-chase" className="hardware-demo--keychain" fallbackSrc="/assets/projects/keychain/keychain.webp" fallbackAlt="KiCad render of the front of the Kirby keychain board" fallbackWidth={1371} fallbackHeight={944} fallbackCaption="The interactive circuit did not load. This is a KiCad render of the front of the board." frameLabel="Keychain circuit you can press and step through" basis="Simulated from my KiCad files, at the calculated speed.">
+        <HardwareDemo demo="keychain-chase" className="hardware-demo--keychain" fallbackSrc="/assets/projects/keychain/keychain.webp" fallbackAlt="KiCad render of the front of the Kirby keychain board" fallbackWidth={1371} fallbackHeight={944} fallbackCaption="The interactive keychain did not load. This is a KiCad render of the front of the board." frameLabel="The back of the keychain, with a button you can press" basis="Simulated from my KiCad files, at the calculated speed.">
           <KeychainStage slot="static" />
         </HardwareDemo>
 
@@ -46,7 +46,6 @@ const years = Math.round(batteryDays() / 365.25);
           <ImageInspection src={keychainBack.src} alt={backAlt}>
           <Picture src={keychainBack} formats={["avif", "webp"]} widths={[480, 760, 960, 1200, 1440]} sizes="(max-width: 900px) calc(100vw - 40px), 800px" alt={backAlt} loading="lazy" decoding="async" />
           </ImageInspection>
-          <figcaption>The finished back, 86&nbsp;mm across.</figcaption>
         </figure>
       </ProjectSection>
 
@@ -54,7 +53,6 @@ const years = Math.round(batteryDays() / 365.25);
         <p>All the components are on the back, so the front could just be Kirby on his star, drawn with the layers a circuit board already has.</p>
         <figure class="visual">
           <KeychainLayers />
-          <figcaption>The front, layer by layer.</figcaption>
         </figure>
         <p>Each LED sits on the back beside a 4&nbsp;mm window with no copper and no solder mask, so its light comes through the bare fiberglass. Two of the windows are Kirby&rsquo;s cheeks. The other three are in the points of the star.</p>
       </ProjectSection>

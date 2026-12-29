@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createMatcherModel,matcherFilmFrame,transparentFilmExtension} from '../src/scripts/matcher-film.js';
+import {createMatcherModel,matcherFilmFrame,matcherFilmZoom} from '../src/scripts/matcher-film.js';
+import {transparentFilmExtension} from '../src/scripts/film-format.js';
 
 const metadata={fps:30,frameCount:61,assemblyEnd:30,views:{capacitors:40,motors:50,control:60},width:1080,height:810,
   frames:Array.from({length:61},(_,i)=>({assembly:Math.min(1,i/30),anchors:{capacitors:[50,25],motors:[75,60],control:[35,75]}}))};
@@ -20,6 +21,17 @@ test('transparent films choose Apple HEVC even when WebKit reports VP9 support',
   assert.equal(transparentFilmExtension(probe,'Google Inc.'),'.webm');
   assert.equal(transparentFilmExtension({canPlayType:type=>type.includes('hvc1')?'maybe':''},''),'.mov');
 });
+test('the box stays one size while the matcher opens',()=>{
+  const css=readFileSync(new URL('../src/styles/matcher-exhibit.css',import.meta.url),'utf8');
+  for(const name of ['landscape','portrait']){
+    const film=JSON.parse(readFileSync(new URL(`../public/assets/matcher/film/${name}.json`,import.meta.url),'utf8'));
+    const reach=film.frames.slice(0,film.assemblyEnd+1).map(({anchors},i)=>(anchors.capacitors[0]-50)*matcherFilmZoom(film,i));
+    assert.ok(Math.max(...reach)-Math.min(...reach)<.01,name);
+    assert.equal(matcherFilmZoom(film,film.assemblyEnd),1);assert.equal(matcherFilmZoom(film,film.assemblyEnd+20),1);
+    if(name==='landscape')assert.ok(css.includes(`scale(${matcherFilmZoom(film,0).toFixed(4).slice(1)})`),'the closed still is drawn at the same size');
+  }
+});
+
 test('the shipped portrait keeps its opening projection through the first moving frame and every reversal',()=>{
   const film=JSON.parse(readFileSync(new URL('../public/assets/matcher/film/portrait.json',import.meta.url),'utf8'));
   const projection=frame=>50-film.frames[frame].anchors.capacitors[0];

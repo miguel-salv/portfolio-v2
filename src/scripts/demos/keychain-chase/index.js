@@ -1,15 +1,15 @@
 import { createLoop } from "../platform.js";
-import { LOOPS, PULSES, advance, createChase, levels, press, release, step } from "./model.js";
-import { controlsMarkup, flags, labels, stageMarkup } from "./stage.js";
+import { advance, createChase, levels, press, release, step } from "./model.js";
+import { controlsMarkup, flags, stageMarkup } from "./stage.js";
 
 const TAP_MS = 120;
-const OFF_NOTE = "Off. U3 has reached 9, so Q1 keeps the 555 unpowered.";
+const OFF_NOTE = "Off. The orange wire from U3 is holding Q1 off, so the timer has no power.";
 
 export function mount(frame) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const abort = new AbortController();
   const { signal } = abort;
-  let s = createChase();
+  const s = createChase();
   // It runs in real time after a press, and waits once you step through it.
   let paused = calm.matches;
   let event = null;
@@ -19,7 +19,7 @@ export function mount(frame) {
 
   const root = document.createElement("div");
   root.className = "demo-panel kc";
-  root.innerHTML = stageMarkup(s, { note: OFF_NOTE }) + controlsMarkup();
+  root.innerHTML = stageMarkup(s) + controlsMarkup(OFF_NOTE);
   frame.append(root);
 
   const find = name => root.querySelector(`[data-${name}]`);
@@ -28,7 +28,6 @@ export function mount(frame) {
   const note = find("note");
   const live = find("live");
   const lit = [...root.querySelectorAll("[data-k]")].filter(node => node.dataset.k);
-  const texts = [...root.querySelectorAll("[data-t]")];
   const loop = createLoop(tick);
 
   function say(text, aloud = true) {
@@ -38,22 +37,18 @@ export function mount(frame) {
 
   function paint() {
     const on = flags(s, event);
-    const words = labels(s);
     for (const node of lit) node.classList.toggle("is-on", Boolean(on[node.dataset.k]));
-    for (const node of texts) if (node.textContent !== words[node.dataset.t]) node.textContent = words[node.dataset.t];
-    root.dataset.paused = paused;
-    stepButton.setAttribute("aria-disabled", String(!levels(s).power));
   }
 
   /* What the last pulse did, in words. */
   function explain() {
     const n = `Pulse ${s.pulses}.`;
-    if (event === "led") return `${n} The 555 moves U2 to Q${s.u2}, which lights D${s.u2}.`;
-    if (event === "done") return `${n} U3 reaches 9 and turns off Q1, so the 555 loses its power.`;
-    return `${n} U2 starts over, with no LED lit for one beat. U3 counts ${s.u3}.`;
+    if (event === "led") return `${n} The timer, U1, moves U2 on, and U2 lights D${s.u2}.`;
+    if (event === "done") return `${n} U3 has counted nine loops, so it turns off Q1 and the timer loses power.`;
+    return `${n} U2 starts over, and the wire to U3 lights up. That is loop ${s.u3} of 9.`;
   }
 
-  const RUNNING = `Running. Pulse ${PULSES} shuts it off.`;
+  const RUNNING = "On. Blue wires carry the pulse and power. Yellow goes to the light that’s on.";
 
   function react(events) {
     if (!events.length) return;
@@ -86,7 +81,7 @@ export function mount(frame) {
     window.clearTimeout(tapTimer);
     event = null;
     press(s);
-    say("Button down. Both counters are held at zero, so the LEDs wait until you let go.", false);
+    say("Button down. The lights start when you let go.", false);
     paint();
     sync();
   }
@@ -96,25 +91,20 @@ export function mount(frame) {
     window.clearTimeout(tapTimer);
     lastUp = performance.now();
     release(s);
-    say(paused ? "Both counters are at zero and the 555 has power. The next pulse lights D1." : RUNNING);
+    say(paused ? "On. The next pulse lights D1." : RUNNING);
     paint();
     sync();
   }
 
   function stepOnce() {
+    // From off, this presses the button first, then takes the first pulse.
+    if (!levels(s).power) {
+      press(s);
+      release(s);
+    }
     const result = step(s);
-    if (!result) return say("No more pulses: the 555 has no power until someone presses the button.");
-    react([result]);
+    if (result) react([result]);
     paint();
-  }
-
-  function lastLoop() {
-    press(s);
-    release(s);
-    while (s.u3 < LOOPS - 1) step(s);
-    event = "loop";
-    setPaused(true);
-    say("Pulse 48. U3 is on 8, one loop from the end. Step through the next six pulses.");
   }
 
   const on = (target, type, handler) => target.addEventListener(type, handler, { signal });
@@ -135,20 +125,9 @@ export function mount(frame) {
     tapTimer = window.setTimeout(up, TAP_MS);
   });
 
-  on(root, "click", e => {
-    const button = e.target.closest("button");
-    if (!button) return;
-    if (button === stepButton) {
-      setPaused(true);
-      stepOnce();
-    } else if ("last" in button.dataset) lastLoop();
-    else if ("reset" in button.dataset) {
-      window.clearTimeout(tapTimer);
-      s = createChase();
-      event = null;
-      setPaused(calm.matches);
-      say(OFF_NOTE);
-    }
+  on(stepButton, "click", () => {
+    setPaused(true);
+    stepOnce();
   });
   on(calm, "change", () => { if (calm.matches) setPaused(true); });
 

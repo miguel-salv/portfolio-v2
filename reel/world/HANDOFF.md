@@ -29,7 +29,7 @@ Do:
 - Keep one camera and one scale. A landmark from the previous shot survives every handoff.
 - Let an object carry each move.
 - Repeat one motif. Here that motif is a real Smith chart: loader trace, notebook trace, Tune plot, pinned print, centered trace at the close.
-- Use the existing website identity for HTML: Montserrat for body/navigation/opening, Newsreader for editorial project/closing headings, IBM Plex Mono for measurements, and shared paper/ink/blue UI tokens. The owner requested this after the first desktop preview; it supersedes the earlier Archivo/green UI proposal. Physical room colors and the orange trace material stay fixed.
+- Use the existing website identity for HTML: Bricolage Grotesque for everything (it replaced Montserrat and Newsreader on 2026-12-28), IBM Plex Mono for measurements, and shared paper/ink/blue UI tokens. The owner requested this after the first desktop preview; it supersedes the earlier Archivo/green UI proposal. Physical room colors and the orange trace material stay fixed.
 - Author the assets carefully: CAD, photographed materials, baked cameras, cloth or curve cables. Give the text, interactions and transitions the same attention; asset fidelity alone does not meet the reference.
 
 Do not:

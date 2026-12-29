@@ -144,29 +144,12 @@ function lightingMotionAllowed() {
   return !prefersReducedMotion() && !document.hidden;
 }
 
-function journeyOnscreen(node) {
-  if (!node) return false;
-  const rect = node.getBoundingClientRect();
-  const view = window.innerHeight || 0;
-  return rect.bottom > 0 && rect.top < view;
-}
-
-function lightingStage(journey) {
-  if (!journey) return null;
-  const media = journey.querySelector(".project-journey-media");
-  const still = journey.querySelector(".journey-intro-still");
-  if (media && media.offsetWidth > 0 && media.offsetHeight > 0) return media;
-  if (still && still.offsetWidth > 0 && still.offsetHeight > 0) return still;
-  return null;
-}
-
 function clearLightingCue() {
   window.clearTimeout(lightingTimer);
   lightingTimer = 0;
   const root = document.documentElement;
   root.classList.remove("is-lighting");
   root.style.removeProperty("--lighting-ms");
-  document.querySelector("[data-journey]")?.classList.remove("is-dimming", "is-raising");
 }
 
 function playLightingCue(nextTheme) {
@@ -181,15 +164,6 @@ function playLightingCue(nextTheme) {
   const root = document.documentElement;
   root.style.setProperty("--lighting-ms", `${duration}ms`);
   root.classList.add("is-lighting");
-  const journey = document.querySelector(".home-story [data-journey]");
-  const reversing = Boolean(journey?.classList.contains("is-dimming") || journey?.classList.contains("is-raising"));
-  journey?.classList.remove("is-dimming", "is-raising");
-  const stage = lightingStage(journey);
-  if (journey && stage && journeyOnscreen(stage) && !journey.classList.contains("is-tuning")) {
-    if (reversing) void journey.offsetWidth;
-    journey.classList.toggle("is-dimming", goingDark);
-    journey.classList.toggle("is-raising", !goingDark);
-  }
   lightingTimer = window.setTimeout(clearLightingCue, duration + 40);
 }
 
@@ -239,11 +213,6 @@ function hashScrollY(target) {
 function scrollToHash(hash, behavior) {
   const target = resolveHashTarget(hash);
   if (!target) return;
-  const chapter = target.dataset?.journeyChapter;
-  if (chapter && target.closest("[data-journey]")?.dataset.journeyLive === "1") {
-    document.dispatchEvent(new CustomEvent("portfolio:journey-hash", { detail: { id: chapter, smooth: behavior === "smooth" } }));
-    return;
-  }
   const y = hashScrollY(target);
   if (behavior === "auto") {
     window.scrollTo(0, y);
@@ -325,19 +294,13 @@ function revealRestoredScroll() {
   });
 }
 
-function finishRestoreTo(y, hash, chapter = false, projectsTop) {
-  // Enhanced chapters share a DOM aperture; their scroll destinations belong
-  // to the journey controller. Stored history positions still restore verbatim.
+function finishRestoreTo(y, hash, projectsTop) {
   const restorePosition = () => {
-    const target = chapter ? resolveHashTarget(hash) : null;
-    if (target?.dataset?.journeyChapter && target.closest('[data-journey]')?.dataset.journeyLive === '1') scrollToHash(hash, 'auto');
-    else {
-      const projects = Number.isFinite(projectsTop) && document.getElementById("projects");
-      // Resolve the new layout before reading scrollY, which may be clamped
-      // or adjusted by scroll anchoring when the journey changes height.
-      const top = projects ? projects.getBoundingClientRect().top + window.scrollY - projectsTop : y;
-      window.scrollTo({ top, behavior: "instant" });
-    }
+    const projects = Number.isFinite(projectsTop) && document.getElementById("projects");
+    // Resolve the new layout before reading scrollY, which may be clamped
+    // or adjusted by scroll anchoring.
+    const top = projects ? projects.getBoundingClientRect().top + window.scrollY - projectsTop : y;
+    window.scrollTo({ top, behavior: "instant" });
   };
   restorePosition();
   restoreHashOnUrl(hash);
@@ -387,8 +350,7 @@ function lockHashScrollOnLoad() {
   delete window.__portfolioHistoryScroll;
   if (historyScroll) {
     restoreInFlight = true;
-    // The journey boots on page-load and changes the height above the cards.
-    requestAnimationFrame(() => finishRestoreTo(historyScroll.y, "", false, historyScroll.projectsTop));
+    requestAnimationFrame(() => finishRestoreTo(historyScroll.y, "", historyScroll.projectsTop));
     return;
   }
 
@@ -435,7 +397,7 @@ function lockHashScrollOnLoad() {
 
     restoreInFlight = true;
     window.__portfolioRestoringScroll = true;
-    whenLayoutReady(hashScrollY(target)).then(() => finishRestoreTo(hashScrollY(target), pendingHash, Boolean(target.dataset?.journeyChapter)));
+    whenLayoutReady(hashScrollY(target)).then(() => finishRestoreTo(hashScrollY(target), pendingHash));
     return;
   }
 
@@ -1205,7 +1167,6 @@ function initCommandPalette() {
     { label: "Career", tag: "Section", group: "On this site", keywords: "experience work timeline jobs", run: () => go(sectionHref("#career")) },
     { label: "About", tag: "Section", group: "On this site", keywords: "bio background", run: () => go(sectionHref("#about")) },
     { label: "Home", tag: "Section", group: "On this site", keywords: "top start hero", run: () => go(onIndex ? "#top" : homeBase) },
-    { label: "About this site", tag: "Page", group: "On this site", keywords: "website evolution history design commits portfolio process", run: () => go(`${homeBase}about-site/`) },
     { label: "Toggle theme", tag: "Action", group: "Actions", keywords: "dark light mode appearance", run: toggleTheme },
     { label: "Copy email", tag: "Action", group: "Actions", keywords: "contact mail address", run: copyEmail },
     { label: "GitHub", tag: "External", group: "Elsewhere", keywords: "code source repos", run: () => go("https://github.com/miguel-salv", true) },
@@ -1605,7 +1566,7 @@ function revealDecodedImages() {
     if (img.closest("#project-flip-stage")) return;
     // These images already belong to an explicit hardware compositor. General
     // decode fades must not reveal an inactive surface or delay its handoff.
-    if (img.closest("[data-matcher-model], .hero-matcher-handoff")) {
+    if (img.closest("[data-matcher-model]")) {
       img.classList.remove("is-decoding", "is-decoded");
       return;
     }

@@ -4,7 +4,7 @@ export const site = {
   description: "Embedded systems portfolio: EV hardware, firmware, PCB design, and RF automation.",
   portrait: "/assets/portrait.jpg",
   socialImage: "/assets/social-card.jpg",
-  socialImageAlt: "Miguel’s impedance matcher on a workbench, its cable feeding a glowing plasma chamber. The bench reads: My machine keeps this lit.",
+  socialImageAlt: "Miguel Salvacion leaning on a giant Totoro plush, beside the words: I design circuit boards and write the firmware that runs on them.",
   navigation: [
     { label: "About", href: "/#about" },
     { label: "Projects", href: "/#project-matcher" },

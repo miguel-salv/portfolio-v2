@@ -1,9 +1,9 @@
 /* Shared identity for the workshop portfolio and its case studies. */
 :root {
-  --font-display: "Montserrat", "Avenir Next", Avenir, "Segoe UI", sans-serif;
-  --font-body: "Montserrat", "Avenir Next", Avenir, "Segoe UI", sans-serif;
-  --font-identity: "Montserrat", "Avenir Next", Avenir, sans-serif;
-  --font-editorial: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-display: "Bricolage Grotesque", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-body: "Bricolage Grotesque", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-identity: "Bricolage Grotesque", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-editorial: "Bricolage Grotesque", "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --paper: #f8f4ed;
   --paper-warm: #fffcf7;
   --paper-dark: #202122;
@@ -121,7 +121,7 @@ html.section-navigating { scroll-behavior: auto !important; }
 @media (forced-colors: active) {
   .cmdk .cmdk-field:focus-within { outline: 2px solid CanvasText; outline-offset: -2px; box-shadow: none; }
 }
-.cmdk-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.cmdk-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink-soft); cursor: var(--cursor-point, pointer); }
 .cmdk-close svg, .cmdk-clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .cmdk-close:is(:hover, :focus-visible), .cmdk-clear:is(:hover, :focus-visible) { color: var(--brand); }
 .cmdk-close:focus-visible, .cmdk-clear:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
@@ -129,7 +129,7 @@ html.section-navigating { scroll-behavior: auto !important; }
 .cmdk-empty[hidden] { display: none; }
 .cmdk-empty p { margin: 0; font-size: 15px; line-height: 1.7; }
 .cmdk-empty p:first-child { color: var(--ink); font-weight: 500; font-size: 18px; margin-bottom: 6px; }
-.cmdk-clear { display: inline-flex; align-items: center; gap: 24px; min-height: 44px; padding: 0; margin-top: 20px; background: transparent; border: 0; border-bottom: 1px solid currentColor; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.cmdk-clear { display: inline-flex; align-items: center; gap: 24px; min-height: 44px; padding: 0; margin-top: 20px; background: transparent; border: 0; border-bottom: 1px solid currentColor; color: var(--ink); font: inherit; font-size: 14px; cursor: var(--cursor-point, pointer); }
 .cmdk-option-tag { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 12px; }
 .cmdk-dialog { max-height: min(72dvh, 620px); }
 .cmdk-field, .cmdk-footer { flex: none; }
@@ -141,7 +141,7 @@ html.section-navigating { scroll-behavior: auto !important; }
 .cmdk-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 16px; border-top: 1px solid var(--rule-light); }
 .cmdk-footer[hidden] { display: none; }
 .cmdk-footer > span { font-size: 12px; color: var(--ink-soft); }
-.cmdk-browse { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; border: 0; padding: 0; background: transparent; color: var(--brand); font: inherit; font-size: 13px; cursor: pointer; }
+.cmdk-browse { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; border: 0; padding: 0; background: transparent; color: var(--brand); font: inherit; font-size: 13px; cursor: var(--cursor-point, pointer); }
 .cmdk-browse svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .cmdk-browse:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 620px) {
@@ -149,11 +149,26 @@ html.section-navigating { scroll-behavior: auto !important; }
   .cmdk-dialog { max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - 16px); }
   .cmdk-footer > span { display: none; }
 }
-html:not(.chrome-ready) [data-nav-search], html:not(.workshop-ready) .workshop-play-button, [data-journey]:not(.is-enhanced) .journey-chapters button { display: none; }
+html:not(.chrome-ready) [data-nav-search], html:not(.workshop-ready) .workshop-play-button { display: none; }
 
 @media (forced-colors: active) {
   :is(a, button, input, summary):focus-visible { outline: 2px solid Highlight; }
   :is([data-matcher-mode], .pcb-toggle-btn)[aria-pressed="true"] { border-bottom: 2px solid Highlight; }
   .cmdk-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .cmdk-dialog, .pcb-viewer-frame { border: 1px solid CanvasText; }
+}
+
+/* An arrow that lights up like an LED over anything clickable, and brighter on a
+   press. Tweezers for things that drag. Text boxes keep the text cursor.
+   All are 32px, the most a browser will always draw. The numbers are the tip. */
+:where(a[href], button, summary, select, label, [role="button"], input:is([type="button"], [type="submit"], [type="checkbox"], [type="radio"], [type="range"])) { cursor: var(--cursor-point, pointer); }
+:where(button, input, select):where(:disabled) { cursor: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  html {
+    cursor: url("/assets/cursors/arrow.svg") 7 7, auto;
+    --cursor-point: url("/assets/cursors/arrow-lit.svg") 7 7, pointer;
+    --cursor-grab: url("/assets/cursors/tweezers-open.svg") 6 6, grab;
+    --cursor-grabbing: url("/assets/cursors/tweezers-closed.svg") 6 6, grabbing;
+  }
+  html:active { --cursor-point: url("/assets/cursors/arrow-bright.svg") 7 7, pointer; }
 }

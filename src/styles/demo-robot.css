@@ -1,4 +1,4 @@
-/* Trash collection robot: system diagram, message demo and trial marks. */
+/* Trash collection robot: system diagram and trial marks. */
 
 /* System diagram */
 .robot-system svg { display: block; width: 100%; height: auto; }
@@ -19,81 +19,7 @@
   .robot-system .robot-system-tall .rs-note { font-size: 12px; }
 }
 
-/* Message demo */
-.project-page .hardware-demo--robot-link { overflow: visible; }
-.project-page .hardware-demo--robot-link:focus-within { outline: 0; }
-.project-page .hardware-demo--robot-link > figcaption { display: block; margin-top: 14px; padding: 0; border: 0; background: none; }
-.project-page .hardware-demo--robot-link > figcaption .demo-basis { white-space: normal; }
-.hardware-demo--robot-link .hardware-demo-frame { line-height: 1.55; }
-
-.robot-link { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-content: start; gap: 20px 24px; padding: 20px; }
-.robot-link > * { min-width: 0; }
-.robot-pick, .robot-actions, .robot-bits { grid-column: 1 / -1; }
-.robot-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.robot-pick .demo-button { padding-inline: 4px; border-color: var(--rule); }
-.robot-pick .demo-button + .demo-button { margin-left: -1px; }
-.robot-pick .demo-button[aria-pressed="true"] { position: relative; border-color: var(--brand); }
-.robot-pick--static { display: flex; align-items: center; min-height: 44px; max-width: none; font-size: 15px; line-height: 1.5; color: var(--ink); }
-
-/* What the robot does */
-.robot-stage { position: relative; }
-.robot-gone { position: absolute; right: 6px; bottom: 4px; padding-inline: 4px; background: var(--paper); font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
-.robot-gone[hidden] { display: none; }
-.robot-scene { display: block; width: 100%; height: auto; border: 1px solid var(--rule-light); background: var(--paper); overflow: hidden; }
-.robot-scene :is(path, rect, circle) { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.robot-scene .robot-wheel { fill: var(--ink); }
-.robot-scene .robot-deck { fill: var(--paper-warm); }
-.robot-scene .robot-board { stroke: var(--ink-mute); }
-.robot-scene .robot-camera { fill: var(--ink); }
-.robot-scene .robot-arm path { stroke-width: 5; }
-.robot-scene .robot-bottle circle { fill: color-mix(in srgb, var(--brand) 30%, var(--paper)); stroke: var(--brand); }
-.robot-scene .robot-ghost :is(path, rect) { stroke: var(--ink-mute); stroke-width: 1.25; stroke-dasharray: 4 4; }
-.robot-side { display: flex; flex-direction: column; }
-.robot-outcome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--rule-light); }
-.robot-outcome dt { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-.robot-outcome dd { font-size: 17px; font-weight: 500; line-height: 1.4; }
-.project-page .writeup-section .robot-link .robot-verdict { margin: 0; padding-top: 12px; font-size: 15px; line-height: 1.55; color: var(--ink); }
-.robot-verdict strong { font-weight: 600; }
-.robot-verdict[data-tone="ok"] strong { color: var(--status-ok); }
-.robot-verdict[data-tone="warning"] strong { color: var(--status-warning); }
-.robot-verdict[data-tone="error"] strong { color: var(--status-error); }
-.robot-actions { gap: 10px 12px; }
-
-/* The message behind it */
-.robot-bits { padding-top: 16px; border-top: 1px solid var(--rule-light); }
-.project-page .writeup-section .robot-link .robot-bits-title { margin: 0 0 10px; font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--ink); }
-.robot-row { display: grid; grid-template-columns: 172px repeat(8, minmax(0, 1fr)); align-items: stretch; }
-.robot-row-name { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 8px; font-size: 13px; line-height: 1.3; color: var(--ink-soft); }
-.robot-row-name b { font-weight: 500; color: var(--ink); }
-.robot-row.is-sending .robot-row-name, .robot-row.is-sending b { color: var(--brand); }
-.robot-row.is-sending .robot-bit:not(.is-flipped) { background: color-mix(in srgb, var(--brand) 16%, transparent); }
-.robot-row > [role$="cell"] { display: block; }
-.robot-bit { appearance: none; display: grid; place-items: center; width: 100%; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: inset 1px 0 var(--rule-light), inset 0 1px var(--rule-light); background: transparent; color: var(--ink); font: 500 14px/1 var(--font-mono); touch-action: manipulation; }
-button.robot-bit { cursor: pointer; }
-.robot-bit[data-value="0"] { color: var(--ink-mute); font-weight: 400; }
-.robot-bit.is-flipped { background: var(--status-error); color: var(--paper); font-weight: 500; }
-@media (hover: hover) {
-  button.robot-bit:not(.is-flipped):hover { background: color-mix(in srgb, var(--brand) 16%, transparent); }
-}
-.project-page .robot-link .robot-bit:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--brand); outline-offset: 2px; }
-.robot-row--parity { border-top: 1px solid var(--ink); font-size: 12px; line-height: 28px; text-align: center; color: var(--ink-soft); }
-.robot-parity.is-odd { background: var(--status-error); color: var(--paper); font-weight: 600; }
-
-.hardware-demo--robot-link .hardware-demo-frame, .hardware-demo--robot-link .hardware-demo-skeleton { min-height: 580px; }
-@media (max-width: 620px) {
-  .hardware-demo--robot-link .hardware-demo-frame, .hardware-demo--robot-link .hardware-demo-skeleton { min-height: 741px; }
-  .robot-link { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; }
-  .robot-pick .demo-button { font-size: 13px; }
-  .project-page .writeup-section .robot-link .robot-verdict { min-height: 82px; padding-top: 10px; font-size: 14px; }
-  .robot-actions .demo-button { padding-inline: 12px; }
-  .robot-actions .demo-button--quiet { padding-inline: 4px; }
-  .robot-row { grid-template-columns: 92px repeat(8, minmax(0, 1fr)); }
-  .robot-row-name { font-size: 12px; }
-  .robot-bit { height: 36px; }
-  .robot-row--parity { font-size: 10px; }
-}
 @media (forced-colors: active) {
-  .robot-bit.is-flipped, .robot-parity.is-odd { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .robot-system .rs-box--mine rect, .robot-system .rs-swatch { stroke-width: 4; }
 }
 

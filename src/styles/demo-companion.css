@@ -50,7 +50,7 @@
 
 .kirby-actor--live {
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
 }
 
 .kirby-hidden {
@@ -77,7 +77,7 @@
   padding: 0;
   border: 1px solid #ffe566;
   border-radius: 0;
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   box-shadow: none;
   display: flex;
   align-items: center;
@@ -118,7 +118,7 @@
   border: 0;
   background: transparent;
   border-radius: 0;
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   box-shadow: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -141,7 +141,7 @@
   border: 1px solid #ffe566;
   border-radius: 0;
   background: #09071e;
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   box-shadow: none;
 }
 
@@ -215,7 +215,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   touch-action: manipulation;
   -webkit-tap-highlight-color: var(--tap-highlight);
 }
@@ -273,7 +273,6 @@
 
 /* Build photographs that belong together share one caption. */
 .companion-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.companion-set .photo-inspect > span > span { display: none; }
 /* The whole photo is the target, so the corner mark can be small. */
 .companion-set .photo-inspect > span { min-height: 0; margin: 6px; padding: 7px; }
 .companion-set--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }

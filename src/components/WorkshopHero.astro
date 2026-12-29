@@ -1,17 +1,19 @@
-<section class="workshop-hero" id="top" aria-labelledby="workshop-title" data-workshop-hero>
-  <!-- The headline is cut into the bench in the picture. This is the same line as text, in the same place underneath. -->
-  <div class="workshop-hero-copy"><h1 id="workshop-title">My machine keeps this lit.</h1></div>
-  <div class="hero-picture" role="img" aria-label="Render of Miguel’s impedance matcher on a workbench, its cable feeding a glowing plasma chamber.">
-    <div class="hero-machine"></div>
+---
+import { Picture } from "astro:assets";
+import Hornet from "./Hornet.astro";
+import totoro from "../assets/totoro.jpg";
+import poster from "../assets/poster.jpg";
+const sizes = "(max-width: 760px) calc(100vw - 48px), 420px";
+---
+<section class="workshop-hero shell" id="top" aria-labelledby="workshop-title" data-workshop-hero>
+  <div class="hero-words">
+    <h1 id="workshop-title">Miguel <span class="hero-surname">Salvacion<Hornet /></span></h1>
+    <p>I’m an electrical &amp; computer engineer at Carnegie&nbsp;Mellon. I design circuit boards and write the firmware that runs on them. I graduate in May&nbsp;2027.</p>
+    <nav class="hero-contact" aria-label="Resume and contact links"><a href="/resume/">Resume</a><a href="mailto:msalvacion@cmu.edu">Email</a><a href="https://www.linkedin.com/in/msalvacion/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/miguel-salv" target="_blank" rel="noopener">GitHub</a></nav>
   </div>
-  <!-- Where the matcher section's own machine starts from (project-journey.js). -->
-  <div class="workshop-room" aria-hidden="true">
-    <picture class="workshop-scene"><img src="/assets/matcher/film/landscape-machine.webp" width="1920" height="1440" alt="" decoding="async" fetchpriority="low" /></picture>
+  <div class="hero-photos" data-hero-photos>
+    <Picture src={totoro} pictureAttributes={{ class: "hero-photo is-shown" }} formats={["avif", "webp"]} widths={[360, 480, 720, 960, 1200]} sizes={sizes} alt="Miguel leaning on a giant Totoro plush in a Studio Ghibli shop" loading="eager" fetchpriority="high" decoding="async" />
+    <Picture src={poster} pictureAttributes={{ class: "hero-photo", hidden: true }} formats={["avif", "webp"]} widths={[360, 480, 720, 960, 1200]} sizes={sizes} alt="Miguel smiling beside a poster about the impedance matcher, holding its circuit board" loading="lazy" decoding="async" />
+    <button class="hero-photo-next" type="button" aria-label="Show another photo" hidden></button>
   </div>
-  <div class="hero-intro">
-    <p>I’m Miguel<span class="hero-last-name"> Salvacion</span>, an electrical &amp; computer engineer at Carnegie&nbsp;Mellon.</p>
-    <nav class="hero-contact" aria-label="Resume and email"><a href="/resume/">Resume</a><a href="mailto:msalvacion@cmu.edu">Email</a></nav>
-    <p class="hero-available">Available for full-time roles after May&nbsp;2027.</p>
-  </div>
-  <button type="button" class="hero-screen" data-matcher-greeting aria-label="Make the matcher wink" hidden></button>
 </section>

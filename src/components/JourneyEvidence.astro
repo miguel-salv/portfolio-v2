@@ -1,15 +1,12 @@
 ---
 import type { ProjectMeta } from '../data/projects';
 import ProjectCover from './ProjectCover.astro';
-// The thumbnail is always the project's cover, so the photo can fly straight
-// into the same image at the top of the project page.
-interface Props { project: ProjectMeta; action: string; matcher?: boolean; }
-const { project, action, matcher = false } = Astro.props;
+// The thumbnail is the project's cover, so the photo can fly straight into the
+// same image at the top of the project page.
+interface Props { project: ProjectMeta; action: string; }
+const { project, action } = Astro.props;
 ---
-<a class:list={['project-card', 'journey-evidence-link', matcher && 'matcher-evidence']} href={project.route} data-cinematic-card aria-label={`${action} · ${project.mapTitle}`}>
-  <ProjectCover project={project} sizes="(max-width: 480px) 100px, 156px" />
-  <span class="journey-evidence-copy">
-    <span class="journey-evidence-action">{action} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg></span>
-    <span class="journey-evidence-context">{project.card.eyebrow}</span>
-  </span>
+<a class:list={['project-card', 'journey-evidence-link']} href={project.route} data-cinematic-card aria-label={`${action} · ${project.mapTitle}`}>
+  <ProjectCover project={project} sizes="(max-width: 408px) calc(100vw - 48px), 360px" />
+  <span class="journey-evidence-action">{action} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg></span>
 </a>

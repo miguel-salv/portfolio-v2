@@ -1,8 +1,8 @@
 ---
-const { embedded = false } = Astro.props;
+import MatcherTuner from "./MatcherTuner.astro";
 ---
-<div class:list={["workshop-bench", embedded && "matcher-bench"]} id="instrument-bench" aria-labelledby="instrument-heading">
-                  <h3 class:list={["workshop-bench-heading",embedded && "sr-only"]} id="instrument-heading">Try the tuner.</h3>
+<div class="workshop-bench matcher-bench" id="instrument-bench" aria-labelledby="instrument-heading">
+                  <h3 class="workshop-bench-heading sr-only" id="instrument-heading">Try the tuner.</h3>
                   <p class="workshop-bench-lead">Detune the capacitors, then let coordinate descent find the match.</p>
                   <button type="button" class="instrument-toggle" data-instrument-toggle aria-expanded="false" aria-controls="instrument-panel" hidden>
                     <span class="instrument-toggle-text">Open the matched bench</span>
@@ -10,41 +10,6 @@ const { embedded = false } = Astro.props;
                     <svg class="instrument-toggle-chevron" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /><path class="instrument-toggle-bar-v" d="M12 5v14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
                   </button>
                   <aside id="instrument-panel" class="instrument" data-instrument aria-labelledby="instrument-heading" hidden>
-                    <div class="instrument-panel">
-                      {embedded && <div class="matcher-ink" data-matcher-ink><img src="/assets/matcher/film/landscape-machine.webp" alt="Impedance matcher, printed as two ink layers that line up when it is matched" width="1080" height="810" loading="lazy" decoding="async" /></div>}
-                      <div class="instrument-plot">
-                        <div class="instrument-field" data-field role="img" aria-label="Modeled VSWR field over both capacitor positions, with the coordinate-descent search path."></div>
-                        {embedded && <p class="instrument-plot-caption">The crosshair marks the lowest modeled VSWR.</p>}
-                      </div>
-                      <div class="instrument-rail">
-                        <div class="instrument-console">
-                          <div class="instrument-vswr">
-                            <span class="instrument-vswr-label mono">VSWR · modeled demo</span>
-                            <span class="instrument-vswr-value" data-vswr>1.00</span>
-                            <p class="instrument-status is-matched" data-status>Matched</p>
-                          </div>
-                          <dl class="instrument-metrics">
-                            <div><dt class:list={[!embedded && 'sr-only']}>Forward power</dt><dd data-fwd>95&nbsp;W</dd></div>
-                            <div><dt class:list={[!embedded && 'sr-only']}>Reflected power</dt><dd data-ref>0.0&nbsp;W</dd></div>
-                            <div><dt class:list={[!embedded && 'sr-only']}>Return loss</dt><dd data-return-loss>&gt; 40 dB</dd></div>
-                          </dl>
-                        </div>
-                        <div class="instrument-controls">
-                          <label class="instrument-slider">
-                            <span class="instrument-slider-head mono">Capacitor 1 <span class="instrument-slider-val" data-c1-read>72&deg;</span></span>
-                            <input type="range" data-c1 min="0" max="180" step="1" value="72" aria-label="Capacitor 1 position, degrees" />
-                          </label>
-                          <label class="instrument-slider">
-                            <span class="instrument-slider-head mono">Capacitor 2 <span class="instrument-slider-val" data-c2-read>108&deg;</span></span>
-                            <input type="range" data-c2 min="0" max="180" step="1" value="108" aria-label="Capacitor 2 position, degrees" />
-                          </label>
-                          <div class="instrument-actions">
-                            <button type="button" class="instrument-btn instrument-btn-primary" data-autotune aria-pressed="false">Auto-tune</button>
-                            <button type="button" class="instrument-btn instrument-btn-text" data-detune>Detune</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <p class="sr-only" data-live role="status" aria-live="polite"></p>
+                    <MatcherTuner />
                   </aside>
                 </div>

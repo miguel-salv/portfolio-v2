@@ -1,4 +1,5 @@
 import {createMechanismScrubber} from './mechanism-motion.js';
+import {transparentFilmExtension} from './film-format.js';
 
 const clamp=value=>Math.min(1,Math.max(0,Number.isFinite(value)?value:0));
 const stallTimeout=12000;
@@ -6,10 +7,14 @@ export function matcherFilmFrame(state,metadata,reduced=false){
   if(state.mode==='inside')return metadata.views[state.part]??metadata.views.capacitors;
   return reduced?0:Math.round(clamp(state.progress)*metadata.assemblyEnd);
 }
-export function transparentFilmExtension(probe,vendor=''){
-  const hevc=probe.canPlayType('video/mp4; codecs="hvc1"');
-  const vp9=probe.canPlayType('video/webm; codecs="vp9"');
-  return hevc&&(/Apple/.test(vendor)||!vp9)?'.mov':'.webm';
+// The landscape film's camera backs away in steps as the matcher opens. The capacitors
+// only ever rise, so how far they sit from the middle gives the camera's size on each
+// frame. Drawing every frame at the final size leaves only the parts moving.
+export function matcherFilmZoom(metadata,frame){
+  if(frame>=metadata.assemblyEnd)return 1;
+  const from=metadata.frames[frame]?.anchors?.capacitors?.[0],to=metadata.frames[metadata.assemblyEnd]?.anchors?.capacitors?.[0];
+  const zoom=(to-50)/(from-50);
+  return zoom>.5&&zoom<1.5?zoom:1;
 }
 // One attached canvas is the only live artwork. Decoders and staging canvases
 // stay detached, so neither CSS nor an asynchronous seek can composite poses.
@@ -24,7 +29,7 @@ export function createMatcherSurface(mount){
   mount.append(canvas);
   return {
     get ready(){return ready&&!disposed;},
-    commit(source,width,height){
+    commit(source,width,height,zoom=1){
       if(disposed||!width||!height)return false;
       try{
         if(buffer.width!==width)buffer.width=width;
@@ -33,7 +38,7 @@ export function createMatcherSurface(mount){
         // and leave earlier silhouettes beneath the new transparent frame.
         staging.globalCompositeOperation='source-over';
         staging.clearRect(0,0,width,height);
-        staging.drawImage(source,0,0,width,height);
+        staging.drawImage(source,width*(1-zoom)/2,height*(1-zoom)/2,width*zoom,height*zoom);
         // Validate the staged snapshot, so an empty decoder frame never clears
         // the displayed artwork and the video is sampled only once per commit.
         sample.clearRect(0,0,32,32);sample.drawImage(buffer,0,0,32,32);
@@ -54,10 +59,9 @@ export function createMatcherSurface(mount){
 }
 // A finite film with a bounded seek span owns the hardware's surface. The tuner
 // remains independent; prerecorded shaft motion is a mechanism demonstration.
-export async function createMatcherModel(mount,{signal,onAnchors,onPose,onError,onLoading,heroLinked=false}){
+export async function createMatcherModel(mount,{signal,onAnchors,onPose,onError,onLoading}){
   const phone=matchMedia('(max-width: 760px)');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const spacious=matchMedia('(min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)');
   const extension=transparentFilmExtension(document.createElement('video'),navigator.vendor);
   const metadataCache=new Map();
   const resources=new Set();
@@ -114,7 +118,8 @@ export async function createMatcherModel(mount,{signal,onAnchors,onPose,onError,
     // A new decoder can deliver frame zero before its first requested seek.
     // Keep the opening pose on screen until the replacement reaches it.
     if(!record.ready&&!record.snap&&state.mode==='inside'&&nextFrame<record.initialFrame)return;
-    if(!surface.commit(record.node,record.metadata.width,record.metadata.height))return;
+    const zoom=matcherFilmZoom(record.metadata,nextFrame);
+    if(!surface.commit(record.node,record.metadata.width,record.metadata.height,zoom))return;
     if(!record.ready||record.frame!==nextFrame)clearDeadline(record);
     record.frame=nextFrame;record.ready=true;
     if (record.snap && record.frame === target(record)) record.snap = false;
@@ -137,11 +142,10 @@ export async function createMatcherModel(mount,{signal,onAnchors,onPose,onError,
     if(!box.width||!box.height)box=mount.getBoundingClientRect();
     const scale=Math.min(box.width/record.metadata.width,box.height/record.metadata.height);
     const width=record.metadata.width*scale,height=record.metadata.height*scale;
-    const shrink=heroLinked&&spacious.matches?.84:1;
     const points={};
     for(const [name,[x,y]] of Object.entries(sample.anchors)){
-      points[name]=[50+(x-50)*width/Math.max(1,box.width)*shrink,
-        50+(y-50)*height/Math.max(1,box.height)*shrink+(shrink<1?4:0)];
+      points[name]=[50+(x-50)*zoom*width/Math.max(1,box.width),
+        50+(y-50)*zoom*height/Math.max(1,box.height)];
     }
     if(state.mode==='inside')onAnchors?.(points);
     mount.dataset.filmFrame=String(record.frame);
@@ -205,8 +209,8 @@ export async function createMatcherModel(mount,{signal,onAnchors,onPose,onError,
       return;
     }
     const span=record.metadata.frameCount-1;
-    // Part changes play the orbit in about a second. Scroll assembly keeps
-    // the scrubber's own speed so it can follow the page.
+    // Part changes play the orbit in about a second. Opening the
+    // matcher keeps the scrubber's own speed.
     const pace=record.route?((record.route.from==='machine'||record.route.to==='machine') ? .5 : .85):
       record.opening?0:state.mode==='inside'?.85:0;
     record.scrubber.setTarget(frame/span,!paused&&!document.hidden,Boolean(record.snap),record.snap?0:pace,start);
@@ -312,7 +316,6 @@ export async function createMatcherModel(mount,{signal,onAnchors,onPose,onError,
     if(current?.ready)present(current,current.frame);
   });observer.observe(mount);
   phone.addEventListener('change',resize,{signal});
-  spacious.addEventListener('change',resize,{signal});
   reduced.addEventListener('change',resize,{signal});
   const dispose=()=>{if(disposed)return;disposed=true;generation++;observer.disconnect();resources.forEach(release);surface.dispose();delete mount.dataset.filmFrame;};
   signal.addEventListener('abort',dispose,{once:true});

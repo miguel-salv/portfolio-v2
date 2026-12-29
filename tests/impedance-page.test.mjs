@@ -1,19 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import * as model from '../src/scripts/demos/matcher-tune/model.js';
+import * as model from '../src/scripts/demos/matcher-log/rule.js';
 import { overviewChart } from '../src/scripts/demos/matcher-log/chart.js';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const data = JSON.parse(await read('src/scripts/demos/matcher-log/data.json'));
 const page = await read('src/pages/project-impedance.astro');
-
-const settle = tuner => {
-  let moves = 0;
-  tuner.handOver();
-  while (tuner.move()) assert.ok(++moves < 200, 'the controller never stopped');
-  return moves;
-};
 
 test('the rule predicts the motor moves in the chamber log', () => {
   const step = 1 / (63.66197 * 32); // that build counted 32 microsteps
@@ -69,51 +62,6 @@ test('thresholds hold the last answer between 1.2 and 1.4, and the guard rejects
   assert.equal((model.reflectedShare(1.4) * 100).toFixed(1), '2.8');
 });
 
-test('the opening run stops at good enough, not at the perfect match', () => {
-  const tuner = model.createTuner();
-  assert.ok(tuner.vswr > 2.5 && !tuner.matched);
-  assert.ok(settle(tuner) > 10);
-  assert.ok(tuner.vswr < model.ENTER && tuner.vswr > 1.1);
-  assert.equal(tuner.move(), null);
-});
-
-test('a small drift under 1.4 moves nothing; past 1.4 the controller recovers', () => {
-  const tuner = model.createTuner();
-  settle(tuner);
-  const parked = [...tuner.angles];
-  const drift = () => { tuner.best = tuner.best.map((best, axis) => best + Math.sign(best - parked[axis]) * 0.01); tuner.measure(); };
-  while (tuner.vswr <= model.ENTER) drift();
-  assert.ok(tuner.vswr > model.ENTER && tuner.vswr < model.EXIT);
-  assert.equal(settle(tuner), 0);
-  assert.deepEqual(tuner.angles, parked);
-  while (tuner.vswr <= model.EXIT) drift();
-  assert.ok(settle(tuner) > 0 && tuner.vswr < model.ENTER);
-});
-
-test('the controller matches from anywhere and never leaves its travel', () => {
-  for (let spot = 0; spot < 5; spot++) for (let a = 0; a <= 180; a += 15) for (let b = 0; b <= 180; b += 15) {
-    const tuner = model.createTuner();
-    for (let i = 0; i < spot; i++) tuner.best = tuner.bigChange();
-    tuner.turnTo(0, model.toRad(a));
-    tuner.turnTo(1, model.toRad(b));
-    tuner.matched = false;
-    settle(tuner);
-    assert.ok(tuner.matched && tuner.vswr < model.EXIT);
-    assert.ok(tuner.angles.every(angle => angle >= 0 && angle <= Math.PI));
-  }
-});
-
-test('contours lie on the surface they describe', () => {
-  const best = [1, 1.5];
-  for (const level of [1.2, 1.4, 3]) {
-    const { long, short, turn } = model.contour(level), t = model.toRad(turn);
-    for (const [along, across] of [[long, 0], [0, short]]) {
-      const angles = [best[0] + along * Math.cos(t) - across * Math.sin(t), best[1] + along * Math.sin(t) + across * Math.cos(t)];
-      assert.ok(Math.abs(model.plasmaVswr(angles, best) - level) < 1e-9);
-    }
-  }
-});
-
 test('the log chart is complete', () => {
   assert.doesNotMatch(overviewChart(data, { width: 350, height: 280 }), /NaN|undefined/);
 });
@@ -124,9 +72,8 @@ test('the index matches the page sections', async () => {
   assert.deepEqual(chapters, sections);
 });
 
-test('a point on the tuning map turns back into the angles drawn there', async () => {
-  const { anglesAt, place } = await import('../src/scripts/demos/matcher-tune/map.js');
-  const [x, y] = place([model.toRad(80), model.toRad(125)], 360);
-  assert.deepEqual(anglesAt(x, y, 360).map(angle => Math.round(model.toDeg(angle))), [80, 125]);
-  assert.deepEqual(anglesAt(-50, -50, 360).map(angle => Math.round(model.toDeg(angle))), [30, 150]);
+test('the matcher page shares the homepage tuner', async () => {
+  const bench = await read('src/components/MatcherBench.astro');
+  assert.match(page, /<template id="matcher-tuner-panel">.*<MatcherTuner \/>/);
+  assert.match(bench, /<MatcherTuner \/>/);
 });

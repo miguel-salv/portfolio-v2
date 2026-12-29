@@ -1,20 +1,4 @@
 @font-face {
-  font-family: "Newsreader";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: fallback;
-  src: url("/assets/fonts/newsreader-latin-roman.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Newsreader";
-  font-style: italic;
-  font-weight: 400 500;
-  font-display: fallback;
-  src: url("/assets/fonts/newsreader-latin-italic.woff2") format("woff2");
-}
-
-@font-face {
   font-family: "IBM Plex Mono";
   font-style: normal;
   font-weight: 400;
@@ -31,11 +15,11 @@
 }
 
 @font-face {
-  font-family: "Montserrat";
+  font-family: "Bricolage Grotesque";
   font-style: normal;
-  font-weight: 400 600;
+  font-weight: 400 700;
   font-display: fallback;
-  src: url("/assets/fonts/montserrat-latin.woff2") format("woff2");
+  src: url("/assets/fonts/bricolage-grotesque-latin.woff2") format("woff2");
 }
 
 :root {
@@ -88,8 +72,8 @@
   --button-bg: #292822;
   --button-bg-hover: #315f86;
   --button-text: #f4ebdc;
-  --font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Charter", Georgia, serif;
-  --font-body: "Montserrat", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-body: "Bricolage Grotesque", "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --max: clamp(1360px, calc(100vw - 240px), 1760px);
   --page-gutter: 144px;
@@ -544,7 +528,7 @@ html:not(.js) .site-header > .glass-frost {
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   font-size: 14px;
   letter-spacing: .02em;
   text-decoration: none;
@@ -563,7 +547,7 @@ html:not(.js) .site-header > .glass-frost {
   border-radius: 0;
   background: transparent;
   color: var(--ink-soft);
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   transition: color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
@@ -630,7 +614,7 @@ html:not(.js) .site-header > .glass-frost {
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   font: inherit;
   font-size: 14px;
   letter-spacing: .02em;
@@ -1241,7 +1225,7 @@ h1 {
   padding: var(--space-5) var(--space-6);
   border-radius: 0;
   color: var(--ink);
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
 }
 
 .cmdk-option:before {

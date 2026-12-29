@@ -17,7 +17,6 @@ const card = (node) => `
     <p class="dbw-name"><strong>${node === PI ? "Cockpit Pi" : NAMES[node]}</strong><span>${PART[node]}</span></p>
     ${node === PI ? "" : `<span class="dbw-lamp" data-lamp="${node}" aria-hidden="true"></span>`}
     <p class="dbw-role" data-role>Follower</p>
-    <p class="dbw-state" data-state>Normal</p>
     <div class="dbw-line"><span class="dbw-wait" aria-hidden="true"><i></i></span><span data-line></span></div>
     ${node === PI ? `<button type="button" class="demo-button dbw-pi" data-pi>Stop Pi</button>` : ""}
   </div>`;

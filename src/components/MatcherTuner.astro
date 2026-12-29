@@ -1,0 +1,38 @@
+---
+// The tuner's surface, readings and controls, shared by the homepage and the matcher page.
+---
+<div class="instrument-panel">
+  <div class="instrument-plot">
+    <div class="instrument-field" data-field role="img" aria-label="Modeled VSWR field over both capacitor positions, with the coordinate-descent search path."></div>
+    <p class="instrument-plot-caption">The crosshair marks the lowest modeled VSWR.</p>
+  </div>
+  <div class="instrument-rail">
+    <div class="instrument-console">
+      <div class="instrument-vswr">
+        <span class="instrument-vswr-label mono">VSWR · modeled demo</span>
+        <span class="instrument-vswr-value" data-vswr>1.00</span>
+        <p class="instrument-status is-matched" data-status>Matched</p>
+      </div>
+      <dl class="instrument-metrics">
+        <div><dt>Forward power</dt><dd data-fwd>95&nbsp;W</dd></div>
+        <div><dt>Reflected power</dt><dd data-ref>0.0&nbsp;W</dd></div>
+        <div><dt>Return loss</dt><dd data-return-loss>&gt; 40 dB</dd></div>
+      </dl>
+    </div>
+    <div class="instrument-controls">
+      <label class="instrument-slider">
+        <span class="instrument-slider-head mono">Capacitor 1 <span class="instrument-slider-val" data-c1-read>72&deg;</span></span>
+        <input type="range" data-c1 min="0" max="180" step="1" value="72" aria-label="Capacitor 1 position, degrees" />
+      </label>
+      <label class="instrument-slider">
+        <span class="instrument-slider-head mono">Capacitor 2 <span class="instrument-slider-val" data-c2-read>108&deg;</span></span>
+        <input type="range" data-c2 min="0" max="180" step="1" value="108" aria-label="Capacitor 2 position, degrees" />
+      </label>
+      <div class="instrument-actions">
+        <button type="button" class="instrument-btn instrument-btn-primary" data-autotune aria-pressed="false">Auto-tune</button>
+        <button type="button" class="instrument-btn instrument-btn-text" data-detune>Detune</button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="sr-only" data-live role="status" aria-live="polite"></p>

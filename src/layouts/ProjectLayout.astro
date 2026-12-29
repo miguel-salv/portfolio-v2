@@ -12,8 +12,8 @@ import "../styles/workshop-reading.css";
 import { projectChapters } from "../data/project-chapters";
 import type { ProjectKey } from "../data/projects";
 
-interface Props { project: ProjectMeta; relatedProject?: ProjectMeta; }
-const { project, relatedProject } = Astro.props;
+interface Props { project: ProjectMeta; }
+const { project } = Astro.props;
 const origin = Astro.site;
 if (!origin) throw new Error("Astro.site must be configured");
 const home = new URL("/", origin).href;
@@ -55,11 +55,11 @@ const structuredData = {
         </nav>
       </details>
       <section class="project-writeup" aria-label="Project writeup">
-        {project.contributionNote && <p class="project-contribution"><strong>My contribution.</strong> {project.contributionNote}</p>}
+        {project.contributionNote && <p class="project-contribution">{project.contributionNote}</p>}
         <slot />
       </section>
     </div>
-    <ProjectActions project={project} relatedProject={relatedProject} />
+    <ProjectActions project={project} />
   </main>
   <SiteFooter />
   <script src="../scripts/project-entry.js"></script>

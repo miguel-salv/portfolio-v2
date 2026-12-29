@@ -1,7 +1,6 @@
 /* The lab borrows the portfolio identity, not a second visual system. */
 @import url('../../src/styles/workshop-identity.css');
-@font-face { font-family: Montserrat; src: url('../../public/assets/fonts/montserrat-latin.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
-@font-face { font-family: Newsreader; src: url('../../public/assets/fonts/newsreader-latin-roman.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url('../../public/assets/fonts/bricolage-grotesque-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: 'IBM Plex Mono'; src: url('../../public/assets/fonts/ibm-plex-mono-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 :root { --pad: 52px; --copy-top: clamp(88px, 10vh, 112px); --avatar-filter: invert(1) saturate(.9) contrast(1.04); color-scheme: light; }
 :root[data-theme=dark] { --avatar-filter: none; color-scheme: dark; }

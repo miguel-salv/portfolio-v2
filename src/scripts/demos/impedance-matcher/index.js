@@ -2,7 +2,7 @@ import { createState, S_HOME, S_MENU, S_METRICS, MODE_AUTO, DISPLAY_THROTTLE_AUT
 import { createDisplay, hitTestTouch } from "./display.js";
 import { matchingTick } from "./matcher.js";
 import { handleInput, bindInput, applyTouchHit } from "./input.js";
-import { ENTER } from "../matcher-tune/model.js";
+import { ENTER } from "../matcher-log/rule.js";
 
 const TICK_MS = 100;
 

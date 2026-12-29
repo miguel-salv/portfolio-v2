@@ -9,12 +9,6 @@ const FAULT = 1 / 30;    // while the controllers work out what happened
 const WAITING = 1 / 8;   // for the slower steps after that
 const FAULT_MS = 120;
 
-const ACTS = {
-  [FRONT]: { normal: "Steering live", error: "Steering held", isolated: "Steering held" },
-  [REAR]: { normal: "Motor live", error: "Motor braked", isolated: "Motor braked" },
-  [PI]: { normal: "Sending commands", error: "Warning light on", isolated: "Warning light on" },
-};
-const STATES = { normal: "Normal", error: "System error", isolated: "Cut off", stopped: "Stopped" };
 export function mount(frame) {
   const doc = frame.ownerDocument;
   const root = doc.createElement("div");
@@ -35,7 +29,7 @@ export function mount(frame) {
   const bench = $("[data-bench]");
   const cards = Object.fromEntries(NODES.map((node) => {
     const card = $(`[data-card="${node}"]`);
-    return [node, { card, role: card.querySelector("[data-role]"), state: card.querySelector("[data-state]"), line: card.querySelector("[data-line]"), wait: card.querySelector(".dbw-wait"), lamp: card.querySelector(".dbw-lamp") }];
+    return [node, { card, role: card.querySelector("[data-role]"), line: card.querySelector("[data-line]"), wait: card.querySelector(".dbw-wait"), lamp: card.querySelector(".dbw-lamp") }];
   }));
   const photos = Object.fromEntries([...(doc.getElementById("drive-by-wire-photos")?.content.querySelectorAll("[data-case]") ?? [])]
     .map((figure) => [figure.dataset.case, doc.importNode(figure, true)]));
@@ -174,7 +168,6 @@ export function mount(frame) {
       data(view.card, "state", state);
       data(view.card, "role", role === "Leader" ? "leader" : forwards ? "relay" : "follower");
       text(view.role, role);
-      text(view.state, alive ? `${STATES[state]}. ${ACTS[node][state]}.` : "Stopped.");
       const silence = sim.time - model.contact;
       const counting = alive && model.role !== "leader" && silence > 21 && silence <= TIMEOUT_MIN + TIMEOUT_JITTER;
       data(view.card, "waiting", counting);

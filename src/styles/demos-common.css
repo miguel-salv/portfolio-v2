@@ -8,7 +8,7 @@
    - Modules return { pause, resume } for offscreen/visibility lifecycle
    - Prefer aria-live for meaningful state changes (VSWR, UART, schedulability)
    - Prefer reduced-motion static/stepped paths over continuous animation
-   - Site chrome tokens for shared controls; Montserrat/Kirby colors stay device-scoped
+   - Site chrome tokens for shared controls; Font/Kirby colors stay device-scoped
 */
 
 .hardware-demo {
@@ -71,7 +71,7 @@
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   transition: color var(--dur-fast) var(--ease);
 }
 
@@ -193,7 +193,7 @@
   background: transparent;
   color: var(--ink);
   font: 500 14px/1.4 var(--font-body);
-  cursor: pointer;
+  cursor: var(--cursor-point, pointer);
   touch-action: manipulation;
   transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
 }
@@ -201,7 +201,7 @@
 .demo-button--primary { background: var(--ink); color: var(--paper); }
 .demo-button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); box-shadow: inset 0 -2px currentColor; }
 .demo-button--quiet { border-color: transparent; padding-inline: 4px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.demo-button:disabled { opacity: .45; cursor: default; }
+.demo-button:disabled { opacity: .45; cursor: inherit; }
 @media (hover: hover) {
   .demo-button:not(:disabled):hover { border-color: var(--brand); color: var(--brand); }
   .demo-button--primary:not(:disabled):hover { background: var(--brand); color: var(--paper); }
@@ -212,7 +212,7 @@
 /* <label class="demo-range"><span>Name</span><output>Value</output><input type="range"></label> */
 .demo-range { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 16px; font-weight: 500; font-size: 14px; }
 .demo-range output { font: 400 13px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.demo-range input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--brand); cursor: pointer; touch-action: pan-y; }
+.demo-range input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--brand); cursor: var(--cursor-point, pointer); touch-action: pan-y; }
 
 .demo-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .demo-status { font-size: 15px; line-height: 1.55; color: var(--ink); }

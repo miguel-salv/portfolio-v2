@@ -1,0 +1,37 @@
+---
+// The owner's Hornet sticker, from before 1c41666, without its cream edge and with softer shading.
+---
+<svg class="hornet" viewBox="8 4 82 98" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="hornet-cloak" d="M33 44c6-3 14-3 20 0 1 16 14 33 32 46 2 2 1 4-2 4-10-1-18 0-26 5-5-2-12-1-17 3-7-6-15-6-24-4-2 0-3-2-1-4 11-16 17-34 18-50Z" />
+    <path id="hornet-mask" d="M13 8c8 14 18 21 28 21S62 20 72 7c2 19-3 37-15 47-5 5-11 7-18 6C20 58 9 38 13 8Z" />
+    <clipPath id="hornet-cloak-clip"><use href="#hornet-cloak" /></clipPath>
+    <linearGradient id="hornet-red" x1="25" y1="57" x2="65" y2="103" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c1364c" />
+      <stop offset="1" stop-color="#8d203b" />
+    </linearGradient>
+    <linearGradient id="hornet-fold-light" x1="26" y1="78" x2="43" y2="83" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e06772" stop-opacity=".5" />
+      <stop offset="1" stop-color="#e06772" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="hornet-fold-shadow" x1="54" y1="80" x2="72" y2="74" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#54132b" stop-opacity=".4" />
+      <stop offset="1" stop-color="#54132b" stop-opacity=".1" />
+    </linearGradient>
+    <linearGradient id="hornet-neck-shadow" x1="44" y1="53" x2="44" y2="69" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#54132b" stop-opacity=".25" />
+      <stop offset="1" stop-color="#54132b" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <g class="hornet-cloak">
+    <g clip-path="url(#hornet-cloak-clip)">
+      <use href="#hornet-cloak" fill="url(#hornet-red)" />
+      <path fill="url(#hornet-fold-light)" d="M35 48c5 17 1 34-12 50l12 1c11-15 12-33 6-51Z" />
+      <path fill="url(#hornet-fold-shadow)" d="M48 47c1 15 7 28 13 37 4 5 6 11 5 16l14-4c-4-7-10-12-16-19-6-10-9-20-10-30Z" />
+      <use href="#hornet-cloak" fill="url(#hornet-neck-shadow)" />
+    </g>
+    <use href="#hornet-cloak" fill="none" stroke="#38262b" stroke-width="2" stroke-linejoin="round" />
+  </g>
+  <use href="#hornet-mask" fill="#fbf0df" stroke="#38262b" stroke-width="2" stroke-linejoin="round" />
+  <path fill="#30232a" d="M22 34c7 1 12 7 13 15-7 1-13-5-13-15Zm38-3c1 8-4 16-11 17 0-8 4-14 11-17Z" />
+</svg>

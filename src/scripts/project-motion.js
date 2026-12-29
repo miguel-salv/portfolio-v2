@@ -33,7 +33,7 @@ export function installProjectMotion(motion) {
 
     if (expanding) {
       // The persistent clone stays outside these fading layers.
-      for (const node of document.querySelectorAll('main, .hero-matcher-handoff')) {
+      for (const node of document.querySelectorAll('main')) {
         const fade = node.animate([{ opacity: 1 }, { opacity: .25 }], { duration: 120, fill: 'forwards' });
         signal.addEventListener('abort', () => fade.cancel());
       }

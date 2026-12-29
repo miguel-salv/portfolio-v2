@@ -48,16 +48,17 @@ function init() {
   const abort = new AbortController(), { signal } = abort;
   const html = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const pinned = matchMedia('(min-width: 1101px) and (min-height: 760px)');
+  const beside = matchMedia('(min-width: 1101px)');
+  const figure = document.querySelector('#project-drive-by-wire .project-journey-still');
   const front = run.querySelector('[data-lamp="front"]'), rear = run.querySelector('[data-lamp="rear"]');
   const clock = run.querySelector('[data-lamp-clock]');
   const close = run.querySelector('[data-lamp-close]'), toggle = run.querySelector('[data-lamp-toggle]');
   const toggleText = toggle.querySelector('span'), parts = [...run.querySelectorAll('.lamp-progress i')];
   const car = [...run.querySelectorAll('.lamp-plane img')], reading = run.querySelector('.lamp-scope img');
   let open = false, waiting = false, paused = false, asked = 0, elapsed = 0, last = 0, raf = 0, startY = 0, loading = null, shown = 0, settle = 0;
-  const films = [...document.querySelectorAll('[data-film-id="drive-by-wire"], #project-drive-by-wire [data-journey-loop]')];
+  const video = figure?.querySelector('[data-project-film]');
 
-  const film = () => films.find(video => video.dataset.ready && !video.dataset.failed && video.getClientRects().length);
+  const film = () => video?.dataset.ready && !video.dataset.failed ? video : null;
   // The car's own film says which picture matches; its poster is the first frame.
   // The reading has the whole scene to arrive in, so only the car is waited for.
   function load() {
@@ -93,6 +94,13 @@ function init() {
     label('Pause', 'pause');
     paint(performance.now());
   }
+  // With the whole car on screen, its light goes out and it stays where it is.
+  function keepPlace() {
+    const box = figure?.getBoundingClientRect(), top = run.querySelector('.lamp-stage').offsetTop || 57;
+    const whole = Boolean(box) && beside.matches && box.top >= top - 24 && box.bottom <= innerHeight + 24;
+    run.toggleAttribute('data-in-place', whole);
+    if (whole) for (const side of ['left', 'top', 'width', 'height']) run.style.setProperty(`--car-${side}`, `${box[side]}px`);
+  }
   async function lightsOut() {
     if (waiting || open) return;
     waiting = true;
@@ -105,6 +113,7 @@ function init() {
     play.removeAttribute('aria-busy');
     waiting = false;
     open = true;
+    keepPlace();
     run.dataset.open = '';
     html.dataset.lights = 'out';
     start();
@@ -141,7 +150,6 @@ function init() {
   // that pose, so the press has nothing to wait for.
   function ahead(before) {
     if (open || waiting || reduced.matches) return;
-    if (pinned.matches && play.closest('[data-journey]')?.dataset.activeChapter !== 'drive-by-wire') return;
     const { top, bottom, height } = play.getBoundingClientRect();
     if (!height || bottom <= 0 || top >= innerHeight) return;
     const now = film()?.currentTime;
@@ -151,7 +159,7 @@ function init() {
   window.addEventListener('scroll', () => { if ((open || waiting) && Math.abs(window.scrollY - startY) > AWAY) lightsOn(); }, { passive: true, signal });
   run.addEventListener('focusout', event => { if (event.relatedTarget && !run.contains(event.relatedTarget)) lightsOn(); }, { signal });
   reduced.addEventListener('change', mode, { signal });
-  pinned.addEventListener('change', () => lightsOn(), { signal });
+  beside.addEventListener('change', () => lightsOn(), { signal });
   const observer = new IntersectionObserver(entries => {
     if (!entries.at(-1).isIntersecting || reduced.matches) return;
     observer.disconnect(); load();

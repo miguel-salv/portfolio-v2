@@ -11,7 +11,7 @@ Use Previous / Next to move through nine reading steps over the seven current gr
 
 ## Existing site identity
 
-The owner found the first preview too different from the existing website. The current revision imports `src/styles/workshop-identity.css` directly instead of defining a green UI palette. It uses Montserrat for body, navigation and the opening, Newsreader for editorial project/About/closing headings, and IBM Plex Mono for measurements. This owner revision supersedes the storyboard's earlier Archivo proposal. The existing monogram, five navigation labels/order, search and theme icon markup come from the source assets, `src/data/site.ts` and `SiteHeader.astro`.
+The owner found the first preview too different from the existing website. The current revision imports `src/styles/workshop-identity.css` directly instead of defining a green UI palette. It uses Bricolage Grotesque, which replaced Montserrat and Newsreader on 2026-12-28, and IBM Plex Mono for measurements. This owner revision supersedes the storyboard's earlier Archivo proposal. The existing monogram, five navigation labels/order, search and theme icon markup come from the source assets, `src/data/site.ts` and `SiteHeader.astro`.
 
 Links use the same blue accent, fine underline and horizontal arrow as the site. Matcher modes use its unfilled tabs and blue active underline, with the existing labeled measurement hierarchy. Native role summaries use its blue plus/close treatment. The numbered section counters and filled action buttons are removed. Search is operable within the local review: it filters reading steps, supports keyboard navigation, and closes with Escape. The production site's CSS and components remain unchanged.
 

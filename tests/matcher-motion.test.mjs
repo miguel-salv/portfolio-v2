@@ -30,7 +30,7 @@ class Node extends EventTarget {
     this.animations.push(animation); return animation;
   }
 }
-function setupExhibit({ reduce = false, unavailable = false, flow = false, shared = false, observe = true, delayed = false, saveData = false } = {}) {
+function setupExhibit({ reduce = false, unavailable = false, flow = false, observe = true, delayed = false, saveData = false } = {}) {
   const root = new Node(), window = new EventTarget(), document = new EventTarget();
   window.innerHeight = 844;
   document.readyState = 'complete'; document.hidden = false; document.querySelector = selector => selector === '[data-matcher-exhibit]' ? root : null;
@@ -42,7 +42,7 @@ function setupExhibit({ reduce = false, unavailable = false, flow = false, share
   const parts = ['capacitors','motors','control'].map(id => { const n = new Node(); n.dataset.matcherPart = id; return n; });
   const panels = modes.map(mode => { const n = new Node(); n.dataset.matcherPanel = mode.dataset.matcherMode; return n; });
   const details = parts.map(part => { const n = new Node(); n.dataset.matcherDetail = part.dataset.matcherPart; return n; });
-  const names = ['visual','model','canvas','render','tuning','callouts','angles','caption','modes','live','c1','c2','inspection','title'];
+  const names = ['visual','model','canvas','render','tuning','callouts','angles','caption','modes','live','c1','c2','inspection','title','replay'];
   const nodes = Object.fromEntries(names.map(name => [name,new Node()]));
   nodes.inspection.insertBefore(nodes.title,null);
   nodes.inspection.insertBefore(nodes.modes,null);
@@ -59,20 +59,16 @@ function setupExhibit({ reduce = false, unavailable = false, flow = false, share
     return nodes[name] ?? null;
   };
   root.querySelectorAll = selector => ({ '[data-matcher-mode]': modes, '[data-matcher-part]': parts, '[data-matcher-panel]': panels, '[data-matcher-detail]': details })[selector] ?? [];
-  const journey = new Node();
-  if (flow) { journey.dataset = { heroHandoff: '', heroFlow: 'true' }; journey.tokens.add('is-static'); }
-  if (shared) journey.dataset = {heroHandoff:'',sharedHeroSurface:'true'};
-  root.closest = () => journey;
-  const updates = [], pauses = [], returns = [], timers=new Map(); let disposed = 0, observer, nextTimer=0;
+  const updates = [], pauses = [], returns = [], timers=new Map(); let disposed = 0, observer, reader, nextTimer=0;
   const viewer = { update(state, options) { updates.push({ ...state, ...options }); }, returnToMachine(value) { returns.push(value); }, pause(value) { pauses.push(value); }, dispose() { disposed++; } };
-  let loads=0,release;
+  let loads=0,release,onPose;
   const pending=delayed?new Promise(resolve=>{release=()=>resolve(viewer);}):null;
-  const module = { createMatcherModel: async (mount,{onLoading}) => { loads++;if (unavailable) throw new Error('Unavailable');const next=await(pending||viewer);onLoading?.(false);return next; } };
+  const module = { createMatcherModel: async (mount,{onLoading,onPose:report}) => { loads++;onPose=report;if (unavailable) throw new Error('Unavailable');const next=await(pending||viewer);onLoading?.(false);return next; } };
   const code = exhibitCode.replace("await import('./matcher-film.js')", 'await getModelModule()');
-  runInNewContext(code, { document, window, matchMedia: media => media.includes('reduce') ? query : phone, setTimeout:(callback,delay)=>{const id=++nextTimer;timers.set(id,{callback,delay});return id;},clearTimeout:id=>timers.delete(id),navigator: {connection:{saveData}}, location: { hash: '' }, AbortController, CustomEvent, Element: Node, URL, requestAnimationFrame: fn => fn(), getModelModule: async () => module, IntersectionObserver: class { constructor(cb) { observer = cb; } observe() {} disconnect() {} } });
+  runInNewContext(code, { document, window, matchMedia: media => media.includes('reduce') ? query : phone, setTimeout:(callback,delay)=>{const id=++nextTimer;timers.set(id,{callback,delay});return id;},clearTimeout:id=>timers.delete(id),navigator: {connection:{saveData}}, location: { hash: '' }, AbortController, CustomEvent, Element: Node, URL, requestAnimationFrame: fn => fn(), getModelModule: async () => module, IntersectionObserver: class { constructor(cb, options) { if (options.threshold) reader = cb; else observer = cb; } observe() {} disconnect() {} } });
   if(observe)observer([{isIntersecting:true}]);
   root.isConnected=true;
-  return { root, modes, parts, panels, nodes, toggle, updates, pauses, returns, query, phone, window, document, journey, viewer, timers, preparedStills,loads:()=>loads,release, observe: onscreen=>observer([{isIntersecting:onscreen}]), tick:()=>{const pending=[...timers.entries()];timers.clear();pending.forEach(([,timer])=>timer.callback());}, disposed: () => disposed, dispose: () => {
+  return { root, modes, parts, panels, nodes, toggle, updates, pauses, returns, query, phone, window, document, viewer, timers, preparedStills,loads:()=>loads,release, pose: pose=>onPose({ready:true,...pose}), reach: () => reader([{isIntersecting:true}]), observe: onscreen=>observer([{isIntersecting:onscreen}]), tick:()=>{const pending=[...timers.entries()];timers.clear();pending.forEach(([,timer])=>timer.callback());}, disposed: () => disposed, dispose: () => {
     root.isConnected=false;
     document.dispatchEvent(new Event('astro:after-swap'));
     root.isConnected=true;
@@ -95,7 +91,7 @@ test('initial Astro page-load keeps the same viewer and its pending download',as
   assert.equal(h.nodes.model.getAttribute('aria-busy'),'false');
   assert.doesNotMatch(h.nodes.caption.textContent,/Loading animation/);
   assert.equal(h.timers.size,0,'the film takes over before the inspection poster deadline');
-  h.dispose();h.document.dispatchEvent(new Event('astro:page-load'));await settle();
+  h.dispose();h.document.dispatchEvent(new Event('astro:page-load'));h.observe(true);await settle();
   assert.equal(h.loads(),2,'a real navigation cleanup allows a fresh viewer');h.dispose();
 });
 
@@ -117,6 +113,57 @@ test('slow inspection shows the latest component and joins its pose when the fil
   h.dispose();
 });
 
+test('the matcher opens once when the reader reaches it, whatever the page does next',async()=>{
+  for(const flow of [false,true]){
+    const h=setupExhibit({flow});await settle();
+    assert.ok(h.updates.every(update=>update.progress===0),'closed until the reader arrives');
+    h.reach();
+    assert.equal(h.updates.at(-1).progress,0,'it says hi first');assert.equal('greeted' in h.root.dataset,false);
+    h.tick();assert.equal('greeted' in h.root.dataset,true,'the words fade');assert.equal(h.updates.at(-1).progress,0,'and are gone before it opens');
+    h.tick();assert.equal(h.updates.at(-1).progress,1);
+    const count=h.updates.length;
+    h.window.dispatchEvent(new Event('scroll'));
+    h.observe(false);h.observe(true);
+    assert.equal(h.updates.length,count,'scrolling neither moves nor closes it');
+    h.dispose();
+  }
+});
+
+test('a reader who arrives before the film is ready still sees it open',async()=>{
+  const h=setupExhibit({delayed:true});await settle();
+  h.reach();assert.equal(h.updates.length,0);
+  h.release();await settle();h.tick();h.tick();
+  assert.equal(h.updates.at(-1).progress,1);h.dispose();
+});
+
+test('a click closes an open matcher, which says hi and opens again',async()=>{
+  const h=setupExhibit();await settle();h.reach();h.tick();h.tick();
+  h.nodes.replay.click();
+  assert.equal(h.updates.at(-1).progress,0);assert.equal('greeted' in h.root.dataset,false);assert.equal(h.nodes.replay.hidden,true);
+  h.pose({assembly:0});h.tick();h.tick();
+  assert.equal(h.updates.at(-1).progress,1);
+  h.pose({assembly:1,assemblyComplete:true});assert.equal(h.nodes.replay.hidden,false);
+  h.modes[1].click();assert.equal(h.nodes.replay.hidden,true,'only the closed-up view replays');
+  h.dispose();
+});
+
+test('choosing Inside during the greeting opens it straight away, and leaving stops the clock',async()=>{
+  const h=setupExhibit();await settle();h.reach();h.modes[1].click();
+  assert.equal(h.updates.at(-1).progress,1);h.dispose();
+  const left=setupExhibit();await settle();left.reach();assert.equal(left.timers.size,1);left.dispose();assert.equal(left.timers.size,0);
+});
+
+test('the matcher rests while offscreen, hidden or tuning',async()=>{
+  const h=setupExhibit();await settle();
+  assert.equal(h.pauses.at(-1),false);
+  h.observe(false);assert.equal(h.pauses.at(-1),true);
+  h.observe(true);assert.equal(h.pauses.at(-1),false);
+  h.document.hidden=true;h.document.dispatchEvent(new Event('visibilitychange'));assert.equal(h.pauses.at(-1),true);
+  h.document.hidden=false;h.document.dispatchEvent(new Event('visibilitychange'));assert.equal(h.pauses.at(-1),false);
+  h.modes[2].click();assert.equal(h.pauses.at(-1),true);
+  h.dispose();
+});
+
 test('leaving inspection cancels its pending poster',async()=>{
   const h=setupExhibit({delayed:true});await settle();
   h.modes[1].click();
@@ -131,42 +178,6 @@ test('leaving inspection cancels its pending poster',async()=>{
   h.release();await settle();
 });
 
-test('the shared hero retains its decoded film when the return reaches frame zero', async () => {
-  const h=setupExhibit({shared:true});await settle();
-  h.journey.dataset.sharedHeroSurface='true';
-  let covered=false,ready=true;
-  h.viewer.isCovering=()=>covered;h.viewer.isReady=()=>ready;
-  const scroll=local=>h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'matcher',local,participants:['matcher']}}));
-  scroll(.6);assert.equal(h.nodes.model.dataset.surface,'canvas');
-  covered=true;scroll(0);assert.equal(h.nodes.model.dataset.surface,'canvas');
-  assert.equal(h.nodes.model.dataset.surface,'canvas');
-  assert.equal(h.nodes.render.hidden,true);
-  ready=false;scroll(.1);assert.equal(h.nodes.model.dataset.surface,'poster');
-  assert.equal(h.nodes.render.hidden,false);
-  h.dispose();
-});
-
-test('a matcher carried into the hero finishes decoding after its original aperture leaves the viewport',async()=>{
-  const h=setupExhibit({shared:true});await settle();
-  h.observe(false);
-  h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{distance:-800,scroll:0}}));
-  assert.equal(h.pauses.at(-1),false);
-  h.nodes.model.getBoundingClientRect=()=>({top:-500,bottom:-100});
-  h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{distance:-800,scroll:0}}));
-  assert.equal(h.pauses.at(-1),true);
-  h.dispose();
-});
-
-test('first-load phone CAD prepares before observer delivery and adopts scroll received during loading',async()=>{
-  const h=setupExhibit({flow:true,observe:false,delayed:true});await settle();
-  assert.equal(h.loads(),1);assert.equal(h.updates.length,0);
-  h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{nativeFlow:true,distance:180}}));
-  h.observe(true);h.release();await settle();
-  assert.equal(h.loads(),1);assert.ok(h.updates.at(-1).progress>.5);
-  assert.equal(h.updates.at(-1).scroll,true);assert.equal(h.pauses.at(-1),false);
-  h.dispose();
-});
-
 test('first-load preparation respects reduced motion and Save-Data until explicit inspection',async()=>{
   for(const option of [{reduce:true},{saveData:true}]){
     const h=setupExhibit({flow:true,observe:false,...option});await settle();assert.equal(h.loads(),0);
@@ -174,82 +185,16 @@ test('first-load preparation respects reduced motion and Save-Data until explici
   }
 });
 
-test('matcher motion follows the scroll destination without a completion hold',async()=>{
-  for(const flow of [false,true]){
-    const h=setupExhibit({flow});await settle();
-    h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'matcher',local:.2,participants:['matcher']}}));
-    if(flow)h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{nativeFlow:true,distance:100}}));
-    assert.ok(h.updates.at(-1).progress<.3,'the model retains the partial scroll destination');
-    h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'matcher',local:0,participants:['matcher']}}));
-    if(flow)h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{nativeFlow:true,distance:0}}));
-    assert.equal(h.updates.at(-1).progress,0,'reverse input closes the model');
-    h.dispose();
-  }
-});
-
-test('phone canvas retains ownership through frame zero and reverses its assembly target', async () => {
-  const h=setupExhibit({flow:true});await settle();
-  const scroll=distance=>h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{nativeFlow:true,distance}}));
-  scroll(-10);assert.equal(h.nodes.model.dataset.surface,'canvas');
-  scroll(20);assert.equal(h.nodes.model.dataset.surface,'canvas');assert.equal(h.updates.at(-1).progress,0);
-  scroll(180);assert.equal(h.nodes.model.dataset.surface,'canvas');
-  assert.ok(h.updates.at(-1).progress>.5);assert.equal(h.updates.at(-1).scroll,true);
-  scroll(80);assert.ok(h.updates.at(-1).progress<.3);
-  scroll(-1);assert.equal(h.updates.at(-1).progress,0);assert.equal(h.timers.size,0);
-  h.dispose();
-});
-
 test('the single poster remains visible when the film is unavailable or motion is reduced', async () => {
   for (const option of [{ unavailable: true }, { reduce: true }]) {
     const h = setupExhibit({ flow: true, ...option }); await settle();
-    h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress', { detail: { id: 'matcher', local: .6, participants: ['matcher'] } }));
-    h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress', { detail: { nativeFlow: true, distance: 400, scroll: 1100 } }));
+    h.reach();
     assert.equal(h.nodes.model.dataset.surface, 'poster');
     assert.equal(h.nodes.render.hidden, false);
     h.dispose();
   }
 });
 
-test('phone inspection keeps the selected component through reverse scrolling and return to the top', async () => {
-  const h = setupExhibit({ flow: true }); await settle();
-  h.modes[1].click(); h.parts[1].click();
-  for(const scroll of [400,100,0]) h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress', { detail: {
-    nativeFlow: true, distance: scroll - 90, scroll, scrollingUp: true,
-  } }));
-  assert.equal(h.root.dataset.mode,'inside');
-  assert.equal(h.root.dataset.heroReturning,undefined);
-  assert.equal(h.updates.at(-1).part,'motors');
-  assert.equal(h.returns.length,0);
-  h.modes[0].click(); assert.equal(h.root.dataset.mode,'machine');
-  assert.equal(h.nodes.render.hidden,true);
-  h.dispose();
-});
-
-test('desktop hero return closes the same live model and restores inspection when the scroll reverses',async()=>{
-  const h=setupExhibit({shared:true});await settle();
-  h.modes[1].click();h.parts[2].click();
-  const scroll=(distance,scrollingUp)=>h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{distance,scrollingUp}}));
-  scroll(-20,true);
-  assert.equal(h.root.dataset.mode,'inside');assert.equal(h.root.dataset.heroReturning,'true');
-  assert.equal(h.updates.at(-1).mode,'machine');assert.equal(h.updates.at(-1).progress,0);
-  assert.equal(h.nodes.model.dataset.surface,'canvas');assert.equal(h.nodes.render.hidden,true);
-  assert.equal(h.nodes.callouts.hidden,true,'inspection labels leave before the camera moves into the hero');
-  const count=h.updates.length;
-  scroll(-400,true);scroll(-200,false);
-  assert.equal(h.updates.length,count,'continued return does not restart the camera route');
-  assert.equal(h.root.dataset.heroReturning,'true');
-  scroll(0,false);
-  assert.equal(h.root.dataset.heroReturning,undefined);
-  assert.equal(h.updates.at(-1).mode,'inside');assert.equal(h.updates.at(-1).part,'control');
-  assert.equal(h.nodes.callouts.hidden,false);
-  scroll(-20,true);h.modes[1].click();
-  assert.equal(h.root.dataset.heroReturning,undefined);assert.equal(h.updates.at(-1).mode,'inside');
-  scroll(-20,true);
-  h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{inactive:true}}));
-  assert.equal(h.root.dataset.heroReturning,undefined,'leaving the desktop stage releases its temporary camera ownership');
-  assert.equal(h.updates.at(-1).mode,'inside');assert.equal(h.nodes.callouts.hidden,false);
-  h.dispose();assert.equal(h.root.dataset.heroReturning,undefined);
-});
 test('matcher modes interrupt the aperture and select the latest mode immediately', async () => {
   const h = setupExhibit(); await settle();
   h.modes[1].click(); h.parts[1].click(); h.parts[2].click();
@@ -271,16 +216,7 @@ test('matcher modes interrupt the aperture and select the latest mode immediatel
   assert.equal(h.pauses.at(-1),false);
   h.dispose(); assert.equal(h.disposed(),1);
 });
-test('outgoing matcher stays available through the boundary and pauses only after exit', async () => {
-  const h = setupExhibit(); await settle();
-  h.modes[2].click();
-  h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'vehicle',local:0,locals:{matcher:1},participants:['matcher','vehicle']}}));
-  assert.equal(h.root.dataset.mode,'tune');
-  h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'vehicle',local:.2,participants:['vehicle']}}));
-  assert.equal(h.root.dataset.mode,'machine');
-  assert.equal(h.pauses.at(-1),true);
-  h.dispose();
-});
+
 test('preference and resize cancel motion; cleanup prevents later input', async () => {
   const h = setupExhibit(); await settle();
   h.modes[2].click(); const first = h.nodes.tuning.animations.at(-1);
@@ -362,33 +298,6 @@ test('parked matcher motion resumes its displayed pose and honors new input whil
   h.at(25300);assert.deepEqual(h.position(),{x:7,y:-11,z:4});assert.equal(h.pending(),0);
 });
 
-test('deep-link restoration uses the chapter controller, while history preserves exact scroll',()=>{
-  const core=readFileSync(new URL('../src/scripts/portfolio-core.js',import.meta.url),'utf8');
-  const code=core.slice(core.indexOf('function finishRestoreTo('),core.indexOf('function readStoredScrollRecord('));
-  const events=[],frames=[];let live=true;
-  const scope={window:{scrollTo:({top:y})=>events.push({y}),requestAnimationFrame:cb=>frames.push(cb)},resolveHashTarget:()=>({dataset:{journeyChapter:'vehicle'},closest:()=>({dataset:{journeyLive:live?'1':undefined}})}),scrollToHash:(hash,behavior)=>events.push({hash,behavior}),restoreHashOnUrl(){},writeHistoryScroll(){},persistPageScroll(){},revealRestoredScroll(){}};
-  runInNewContext(code,scope);
-  scope.finishRestoreTo(1000,'#project-vehicle',true);frames.shift()();
-  assert.deepEqual(events,[{hash:'#project-vehicle',behavior:'auto'},{hash:'#project-vehicle',behavior:'auto'}]);
-  events.length=0;scope.finishRestoreTo(3500,'#project-matcher');frames.shift()();
-  assert.deepEqual(events,[{y:3500},{y:3500}]);
-  live=false;events.length=0;scope.finishRestoreTo(1000,'#project-vehicle',true);frames.shift()();
-  assert.deepEqual(events,[{y:1000},{y:1000}]);
-});
-
-test('unchanged journey progress leaves the requested camera transition uninterrupted',async()=>{
-  const h=setupExhibit();await settle();
-  const dispatch=progress=>h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'matcher',local:progress,participants:['matcher']}}));
-  dispatch(.6);h.modes[1].click();h.modes[0].click();
-  const count=h.updates.length;
-  assert.equal(h.updates.at(-1).duration,420);
-  dispatch(.6);
-  assert.equal(h.updates.length,count);
-  dispatch(.7);
-  assert.equal(h.updates.at(-1).scroll,true);assert.equal(h.updates.at(-1).progress,.7);
-  h.dispose();
-});
-
 test('reselecting the current matcher mode preserves its active reveal',async()=>{
   const h=setupExhibit();await settle();h.modes[2].click();
   const animation=h.nodes.tuning.animations.at(-1),count=h.updates.length;
@@ -409,34 +318,6 @@ test('phone title precedes the mode controls and both restore their order on res
   h.phone.matches=true; h.phone.dispatchEvent(new Event('change'));
   h.dispose(); assert.equal(h.nodes.modes.parentNode,h.nodes.inspection);
   assert.deepEqual(h.nodes.inspection.children.slice(0,2),[h.nodes.title,h.nodes.modes]);
-});
-
-test('Inside owns its open inspection through forward and reverse scroll; Machine joins the latest target', async () => {
-  for(const flow of [true,false]){
-    const h=setupExhibit({flow});await settle();
-    const progress=p=>h.document.dispatchEvent(new CustomEvent('portfolio:journey-progress',{detail:{id:'matcher',local:p,participants:['matcher']}}));
-    const scroll=distance=>h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{nativeFlow:flow,distance,scroll:distance,scrollingUp:true}}));
-    progress(.6);scroll(200);h.modes[1].click();h.parts[2].click();
-    const count=h.updates.length;
-    progress(.1);scroll(-1);progress(.85);scroll(260);
-    assert.equal(h.updates.length,count);assert.equal(h.root.dataset.mode,'inside');assert.equal(h.updates.at(-1).part,'control');
-    h.modes[0].click();assert.equal(h.updates.at(-1).mode,'machine');assert.equal(h.updates.at(-1).duration,420);
-    assert.ok(h.updates.at(-1).progress>.8);assert.equal(h.root.dataset.heroReturning,undefined);
-    h.dispose();
-  }
-});
-
-test('scroll-driven matcher pauses for offscreen, hidden and paused states and leaves no demo timers', async () => {
-  const h=setupExhibit({flow:true});await settle();
-  const scroll=()=>h.document.dispatchEvent(new CustomEvent('portfolio:hero-matcher-progress',{detail:{nativeFlow:true,distance:200}}));
-  scroll();assert.equal(h.timers.size,0);
-  h.journey.dataset.motionPaused='true';scroll();assert.equal(h.pauses.at(-1),true);
-  h.journey.dataset.motionPaused='false';scroll();assert.equal(h.pauses.at(-1),false);
-  h.observe(false);assert.equal(h.pauses.at(-1),true);
-  h.observe(true);assert.equal(h.pauses.at(-1),false);
-  h.document.hidden=true;h.document.dispatchEvent(new Event('visibilitychange'));assert.equal(h.pauses.at(-1),true);
-  h.document.hidden=false;h.document.dispatchEvent(new Event('visibilitychange'));assert.equal(h.pauses.at(-1),false);
-  h.dispose();assert.equal(h.timers.size,0);
 });
 
 test('matcher assembly reaches an open hold and reassembles with a planted camera', () => {

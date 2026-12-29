@@ -9,28 +9,27 @@ import KiCanvasScripts from "../components/KiCanvasScripts.astro";
 import impedanceThumbnail from "../assets/impedance-thumbnail.jpg";
 import impedanceSchematic from "../assets/impedance-schematic.jpg";
 import ResponsiveImage from "../components/ResponsiveImage.astro";
-import MatcherTuneStatic from "../components/MatcherTuneStatic.astro";
+import MatcherTuner from "../components/MatcherTuner.astro";
 import MatcherLogOverview from "../components/MatcherLogOverview.astro";
+import "../styles/instrument.css";
 import "../styles/demo-impedance.css";
 ---
 <ProjectLayout project={projects.impedance}>
       <ProjectSection id="chamber-result" title="What it did in the chamber">
         <p>In the Hacker Fab&rsquo;s argon sputtering chamber, the matcher held VSWR near 1.2 at about 95&ndash;100&nbsp;W of forward power.</p>
         <p>VSWR, the voltage standing wave ratio, says how much of the power sent to the chamber bounces back. A perfect match is 1.0. At 1.2, less than 1% comes back.</p>
-        <figure class="visual" data-plate="Deployed matcher">
-          <ResponsiveImage asset="impedance-deployed" alt="Impedance matcher on a Hacker Fab bench, showing VSWR 1.235 on its display" />
-          <figcaption>The matcher in the Hacker Fab, reading 1.235.</figcaption>
-        </figure>
       </ProjectSection>
 
       <ProjectSection id="tuning" title="Two knobs, one number">
         <p>The plasma&rsquo;s impedance shifts during a run, so an operator usually keeps turning two capacitors to bring the reflected power down. Commercial matchers that do it automatically typically cost $3,000&ndash;$8,000 or more. Ours uses a motor on each capacitor and a Teensy 4.1 microcontroller to turn them.</p>
-        <p>On this map, every ring outward is a worse match. Its two directions are the two capacitors. Try to reach the blue area by hand, then let the controller do it.</p>
-        <HardwareDemo demo="matcher-tune" className="hardware-demo--tune" fallbackSrc="/assets/projects/impedance/deployed.webp" fallbackAlt="The matcher in the Hacker Fab, reading VSWR 1.235" fallbackWidth={1200} fallbackHeight={900} fallbackCaption="The tuning demo didn’t load. This is the real matcher." frameLabel="Tune a simulated plasma by hand, or let the controller do it" basis="Simulated with the firmware’s real tuning rule and a simplified plasma.">
-          <Fragment slot="static"><MatcherTuneStatic /></Fragment>
-        </HardwareDemo>
-        <p>The real controller has no map. It turns one motor, checks whether VSWR fell, and uses the size of the change to choose that motor&rsquo;s next move. Then it does the same with the other motor.</p>
-        <p>It stops under 1.2 and starts again only above 1.4. Chasing a perfect 1.0 would keep the motors hunting to win back less than 1% of the power.</p>
+        <figure class="visual">
+          <ResponsiveImage asset="impedance-cover" alt="Open matcher enclosure with two air-variable capacitors and a coil" />
+        </figure>
+        <p>Each slider turns one capacitor, and the bottom of this bowl is the best match. Press Detune, try to get the ball back down by hand, then let Auto-tune do it.</p>
+        <HardwareDemo demo="matcher-tuner" className="hardware-demo--tuner" fallbackSrc="/assets/projects/impedance/deployed.webp" fallbackAlt="The matcher in the Hacker Fab, reading VSWR 1.235" fallbackWidth={1200} fallbackHeight={900} fallbackCaption="The tuning demo didn’t load. This is the real matcher." frameLabel="Tune a simulated plasma by hand, or let the controller do it" basis="Simulated with a simplified plasma." />
+        <template id="matcher-tuner-panel"><div class="demo-panel matcher-bench"><div class="instrument"><MatcherTuner /></div></div></template>
+        <p>The real controller can&rsquo;t see this bowl. It turns one motor, checks whether VSWR fell, and uses the size of the change to choose that motor&rsquo;s next move. Then it does the same with the other motor.</p>
+        <p>The demo tunes all the way down to 1.00. The real matcher stops under 1.2 and starts again only above 1.4. Chasing a perfect 1.0 would keep the motors hunting to win back less than 1% of the power.</p>
         <VideoFacade poster={impedanceThumbnail} posterWidths={[480, 760, 960, 1280]} posterSizes="(max-width: 900px) calc(100vw - 56px), 700px" youtubeId="EvusrXpzN2c" playLabel="Play video of the matcher tuning itself" title="The matcher tuning itself" />
       </ProjectSection>
 
@@ -48,7 +47,6 @@ import "../styles/demo-impedance.css";
         <p>Rather than build an RF sensor from scratch, I reverse-engineered a Surecom SW&#8209;112 meter and tapped its internal sensor. Those lines can&rsquo;t supply much current, so op-amps buffer them before the Teensy reads them. The board also holds both motor drivers and the power supplies, with shielding and grounding to keep the RF out of the feedback signals.</p>
         <figure class="visual pcb-figure" data-plate="Control board">
           <ResponsiveImage asset="impedance-pcb" alt="Assembled matcher control board with two stepper drivers under blue heatsinks, a buffer op-amp and a header for the VSWR meter" />
-          <figcaption>The control board, with the motor drivers under the blue heatsinks.</figcaption>
         </figure>
         <PcbViewer schematic="/assets/projects/impedance/kicad/impedance_matcher.kicad_sch" pcb="/assets/projects/impedance/kicad/impedance_matcher.kicad_pcb" layerPreset="front-with-back" preview={impedanceSchematic} previewAlt="Impedance matcher control board schematic" previewWidths={[480, 760, 960, 1280]} previewSizes="(max-width: 900px) calc(100vw - 56px), 700px" sourceUrl="https://github.com/hacker-fab/impedance-matcher/tree/main/hardware/PCB" />
         <p>One knob runs the display. An operator can watch the match, stop the transmitter, or turn either motor by hand.</p>

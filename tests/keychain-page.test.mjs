@@ -130,8 +130,9 @@ test("the static picture and the section index match the page", async () => {
   const s = start();
   while (s.pulses < 21) model.step(s);
   const html = stageMarkup(s);
-  assert.match(html, /21 of 54/);
-  assert.match(html, /class="kc-lamp is-on" data-k="led-3"/);
+  assert.match(html, /class="kc-light is-on" data-k="led-3"/);
+  assert.match(html, /class="kc-net kc-net--power is-on"/);
+  assert.doesNotMatch(html, /kc-net--done is-on/);
   assert.doesNotMatch(html, /undefined|NaN/);
   const page = await read("src/pages/project-keychain.astro");
   const chapters = await read("src/data/chapters/keychain.ts");

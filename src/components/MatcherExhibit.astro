@@ -3,22 +3,20 @@ import MatcherBench from './MatcherBench.astro';
 import JourneyEvidence from './JourneyEvidence.astro';
 import MatcherScreen from './MatcherScreen.astro';
 import { projects } from '../data/projects';
-const { heroLinked = false } = Astro.props;
 ---
 <div class="matcher-exhibit" data-matcher-exhibit data-mode="machine">
-  <figure class="matcher-aperture" aria-label="Impedance matcher inspection">
+  <div class="model-rail"><figure class="matcher-aperture" aria-label="Impedance matcher inspection">
     <div class="matcher-motion-plane" data-matcher-plane>
     <div class="matcher-visual" data-matcher-visual>
     <div class="matcher-model" data-matcher-model>
       <picture class="matcher-render-picture">
-        {heroLinked && <source media="(max-width: 760px)" srcset="/assets/matcher/film/portrait-machine.webp" data-matcher-mobile-render />}
-        <img class="matcher-render" src={heroLinked ? '/assets/matcher/film/landscape-machine.webp' : '/assets/matcher/overview.webp'} alt="Model of the impedance matcher, with three air-variable capacitor plate stacks, stepper motors and the blue controller housing." width="1440" height="1080" loading="lazy" data-matcher-render data-hero-linked-render={heroLinked ? '' : undefined} />
+        <source media="(max-width: 760px)" srcset="/assets/matcher/film/portrait-machine.webp" data-matcher-mobile-render />
+        <img class="matcher-render" src="/assets/matcher/film/landscape-machine.webp" alt="Model of the impedance matcher, with three air-variable capacitor plate stacks, stepper motors and the blue controller housing." width="1440" height="1080" loading="lazy" data-matcher-render />
       </picture>
       <div class="matcher-canvas" data-matcher-canvas aria-hidden="true"></div>
-      {heroLinked && <>
-        <MatcherScreen />
-        <MatcherScreen portrait />
-      </>}
+      <MatcherScreen />
+      <MatcherScreen portrait />
+      <button class="film-replay" type="button" data-matcher-replay aria-label="Play the matcher animation again" hidden></button>
       <div class="matcher-callouts" data-matcher-callouts hidden>
         <svg class="matcher-leaders" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path data-leader="capacitors" d="M20 27L35 42" /><path data-leader="motors" d="M80 60L65 64" /><path data-leader="control" d="M20 82L43 72" />
@@ -30,10 +28,10 @@ const { heroLinked = false } = Astro.props;
     </div>
     <div class="matcher-angle-readings" hidden data-matcher-angles><span>C1 <b data-matcher-c1>72°</b></span><span>C2 <b data-matcher-c2>108°</b></span></div>
     </div>
-    <div class="matcher-tuning" data-matcher-tuning hidden><MatcherBench embedded /></div>
+    <div class="matcher-tuning" data-matcher-tuning hidden><MatcherBench /></div>
     </div>
-    <figcaption class="matcher-visual-caption" data-matcher-caption>Three capacitor stacks. One control loop.</figcaption>
-  </figure>
+    <figcaption class="matcher-visual-caption" data-matcher-caption></figcaption>
+  </figure></div>
   <div class="journey-panel matcher-panel">
     <h3 class="matcher-title" id="story-matcher-heading">Automated <br />Impedance Matcher</h3>
     <div class="matcher-modes" data-matcher-modes hidden role="group" aria-label="Explore the impedance matcher">
@@ -42,21 +40,21 @@ const { heroLinked = false } = Astro.props;
       <button type="button" data-matcher-mode="tune" aria-pressed="false">Tune</button>
     </div>
     <div data-matcher-panel="machine">
-      <p class="journey-summary">Two motors adjust the capacitors to reduce reflected RF power as the plasma changes.</p>
-      <dl class="matcher-measured"><div><dt>Deployed match</dt><dd>~1.2 <span>VSWR</span></dd></div><div><dt>Forward power</dt><dd>95 <span>W</span></dd></div><div><dt>Build cost</dt><dd>$636</dd></div></dl>
-      <p class="matcher-invitation">Choose Inside to inspect the parts or Tune to adjust the match.</p>
+      <p class="journey-summary">Two motors adjust the capacitors to reduce reflected RF power as the plasma changes. It holds about 1.2 VSWR at 95&nbsp;W, and it cost $636 to build.</p>
+      <p class="journey-summary">Press Inside to see the parts, or Tune to try matching it yourself.</p>
     </div>
     <div class="matcher-inspection" data-matcher-panel="inside" hidden>
       <div data-matcher-detail="capacitors"><h4>Air-variable capacitors</h4><p>Turning the two motor-driven air-variable capacitors changes the RF network. The plate overlap changes capacitance; the controller searches both axes for lower reflected power.</p><p class="matcher-detail-spec">500 V air-variable capacitors<br />T-network · ~2 µH coil</p></div>
       <div data-matcher-detail="motors" hidden><h4>Stepper motors</h4><p>Two stepper motors turn the capacitor shafts. Microstepping lets the firmware make small corrections as the chamber’s impedance drifts.</p><p class="matcher-detail-spec">0.9° NEMA 17 steppers<br />1/64 microstepping</p></div>
       <div data-matcher-detail="control" hidden><h4>Closed-loop control</h4><p>A Teensy 4.1 and custom control PCB read forward and reverse power, then command the motors. The OLED and encoder provide local control.</p><p class="matcher-detail-spec">Teensy 4.1 · custom two-layer PCB<br />I2C OLED · rotary encoder</p></div>
-      <p class="matcher-inspect-hint">Select a component to follow its role in the loop.</p>
     </div>
     <div data-matcher-panel="tune" hidden>
-      <p class="journey-summary">Each slider turns one capacitor and slides one layer of ink. Pull them apart, then press Auto-tune to watch the controller find the match.</p>
+      <p class="journey-summary">Move either capacitor to detune the match, then press Auto-tune. The controller searches for lower reflected power.</p>
     </div>
     <p class="matcher-view-status sr-only" data-matcher-live role="status" aria-live="polite"></p>
     <noscript><p class="matcher-noscript">The deployed matcher holds ~1.2 VSWR at 95–100 W. <a href="/project-impedance.html">See the mechanism, photographs and results.</a></p></noscript>
   </div>
-  <JourneyEvidence project={projects.impedance} action="See the build" matcher />
+  <div class="matcher-evidence">
+    <JourneyEvidence project={projects.impedance} action="See the build" />
+  </div>
 </div>

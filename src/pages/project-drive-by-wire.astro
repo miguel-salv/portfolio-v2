@@ -45,7 +45,6 @@ const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wire
       basis="Simulated with the timing from our lab software."
     >
       <DriveByWireStatic slot="static" />
-      <span>Blue wires carry the leader’s time references. A dashed wire is connected but silent.</span>
     </HardwareDemo>
 
     <template id="drive-by-wire-photos">
@@ -118,7 +117,6 @@ const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wire
       <ImageInspection src={boardPhoto.src} alt={boardAlt}>
         <Picture src={boardPhoto} formats={["avif", "webp"]} widths={[480, 760, 1200, 1500]} sizes="(max-width: 900px) calc(100vw - 40px), 800px" alt={boardAlt} loading="lazy" decoding="async" />
       </ImageInspection>
-      <figcaption>Our board on the chassis, with the body off.</figcaption>
     </figure>
   </ProjectSection>
   <KiCanvasScripts slot="scripts" />

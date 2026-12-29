@@ -4,5 +4,4 @@ export const companion = [
   { id: "screens", title: "Try the screens" },
   { id: "making", title: "From two sketches to a printed box" },
   { id: "firmware", title: "Making it feel right" },
-  { id: "outcome", title: "What I’d fix next" },
 ] as const;

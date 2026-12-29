@@ -1,211 +1,83 @@
-/* Opaque object handoffs on spacious screens; native flow everywhere else. */
-.project-journey { --journey-gutter: clamp(32px, 3.65vw, 64px); --journey-rule: color-mix(in srgb, var(--ink) 18%, transparent); background: var(--workshop-coral); }
-.project-journey:is([data-active-chapter="vehicle"], [data-active-chapter="drive-by-wire"]) { background: var(--workshop-blue); }
-.project-journey[data-active-chapter="robot"] { background: var(--workshop-green); }
-.project-journey-track, .project-journey-stage { position: relative; }
-.project-journey-media { margin: 0; }
-.journey-artwork-stage, .journey-artwork-depth, .journey-artwork-optics { display: block; position: relative; width: 100%; height: 100%; }
-.project-journey-poster, .project-journey-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.project-journey-poster.is-decoded, .project-journey-still img.is-decoded { transition: none; }
-.project-journey-poster.is-decoding, .project-journey-still img.is-decoding { opacity: 1; }
-.project-journey-video { opacity: 0; }
-.project-journey-track.has-video .project-journey-poster { opacity: 0; }
-.project-journey-track.has-video .project-journey-video.is-front { opacity: 1; }
-.project-journey-chapter { scroll-margin-top: calc(var(--header-offset) + 24px); }
+/* The three big projects, each an ordinary section: words on the left, the model on the right. */
+.project-journey { --journey-gutter: max(52px, (100vw - 1500px) / 2); --journey-rule: color-mix(in srgb, var(--ink) 18%, transparent); background: var(--paper); }
+.project-journey-chapter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); column-gap: 48px; align-items: center; padding: clamp(56px, 6vw, 88px) var(--journey-gutter); border-top: 1px solid var(--photo-rule); scroll-margin-top: var(--header-offset); }
+.project-journey-chapter:focus { outline: none; }
 .journey-panel { min-width: 0; }
-.journey-panel h3 { font-family: var(--font-editorial); font-size: clamp(38px, 3.65vw, 54px); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 24px; max-width: 17ch; }
+.project-journey-chapter > .journey-panel { grid-column: 1; grid-row: 1; }
+.journey-panel h3 { font-family: var(--font-editorial); font-size: clamp(38px, 3.65vw, 54px); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 24px; max-width: 17ch; }
 .journey-summary { font-size: 17px; line-height: 1.65; max-width: 43ch; margin: 0 0 22px; }
-.journey-panel .workshop-results { line-height: 1.55; }
-.journey-artwork-caption { color: var(--ink-soft); font-size: 13px; line-height: 1.6; margin: 0; }
-.journey-chapters { position: relative; display: flex; gap: 26px; align-items: stretch; padding-top: 12px; }
-.journey-chapters button, .journey-skip { position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; border: 0; background: transparent; color: var(--ink); padding: 6px 0; font: inherit; font-size: 14px; text-align: left; cursor: pointer; text-decoration: none; }
-.journey-chapters button { flex: 1; }
-.journey-chapters .journey-motion { flex: none; font-size: 12px; text-decoration: underline; text-underline-offset: 5px; }
-.journey-motion[hidden] { display: none; }
-.journey-chapters button svg, .journey-skip svg { width: 18px; height: 18px; flex: none; margin-left: auto; }
-.journey-chapter-number { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.journey-chapters button[data-scene] { padding-right: 16px; }
-.journey-chapters button[data-scene]:not(:first-of-type) { border-left: 1px solid var(--journey-rule); padding-left: 24px; }
-.journey-chapters [aria-current="true"] { color: var(--brand); }
-.journey-chapters [aria-current="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; transform: scaleX(max(.08, var(--chapter-progress, .08))); transform-origin: left; }
-.journey-chapters button:hover, .journey-skip:hover { color: var(--brand); }
-.project-journey-still { position: relative; margin: 0; aspect-ratio: 1.2; }
-.project-journey-still picture, .project-journey-still img, .project-journey-loop { display: block; width: 100%; height: 100%; object-fit: contain; }
-.project-journey-loop { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.journey-film-scene { position: absolute; inset: 0; display: none; }
-.journey-film-scene.is-participating { display: block; }
-.journey-film-scene.has-video .project-journey-poster { opacity: 0; }
-.journey-film-scene.has-video .project-journey-video { opacity: 1; }
-.journey-position { position: absolute; left: 0; bottom: 0; height: 2px; width: 1px; background: var(--brand); transform-origin: left; pointer-events: none; }
-[data-continuous-journey] .journey-chapters [aria-current="true"]::after { display: none; }
-.project-journey:not(.is-enhanced) .journey-position { display: none; }
-[data-continuous-journey].is-static .journey-position { transition: transform var(--dur-quick) var(--ease-out); }
-.project-journey-still.has-loop picture { opacity: 0; }
-.project-journey-still.has-loop .project-journey-loop { opacity: 1; }
-@media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  .project-journey.is-enhanced:not(.is-static) .project-journey-track { height: 300svh; }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-stage { position: sticky; top: var(--header-offset); height: calc(100svh - var(--header-offset)); overflow: clip; overflow-anchor: none; }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-media { position: absolute; left: calc(var(--journey-gutter) + 32% + 24px); right: var(--journey-gutter); top: 24px; bottom: 112px; overflow: clip; }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-hud { position: absolute; left: var(--journey-gutter); width: 32%; top: 50%; transform: translateY(-54%); }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-chapter { display: none; }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-chapter.is-active { display: block; }
-  .project-journey.is-enhanced:not(.is-static) .project-journey-still { display: none; }
-  .project-journey.is-enhanced:not(.is-static) .journey-chapters { position: absolute; left: var(--journey-gutter); right: var(--journey-gutter); bottom: 20px; }
+.project-journey-still { position: relative; grid-column: 2; grid-row: 1; margin: 0; aspect-ratio: 1.3; }
+.project-journey-still picture, .project-journey-still img, .project-film { display: block; width: 100%; height: 100%; object-fit: contain; }
+.project-film { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.film-replay { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; touch-action: manipulation; }
+.film-replay[hidden] { display: none; }
+.project-journey-still.has-film picture { opacity: 0; }
+.project-journey-still.has-film .project-film { opacity: 1; }
+
+/* With room beside the words, the three models share one place on the right. Each stays put
+   while its words scroll past, then fades to the next (project-films.js sets is-current).
+   This is all sticky positioning: the page itself always scrolls normally. */
+.model-rail { display: contents; }
+@media screen and (min-width: 1101px) and (min-height: 760px) {
+  .js .project-journey {
+    position: relative;
+    --model: calc((100vw - 2 * var(--journey-gutter) - 48px) * 1.8 / 2.8);
+    --stage: calc(100svh - var(--header-offset));
+    --stage-gap: calc((var(--stage) - var(--model) / 1.3) / 2);
+  }
+  .js .project-journey-chapter { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: var(--stage); padding-right: calc(var(--journey-gutter) + var(--model) + 48px); }
+  .js .project-journey-chapter + .project-journey-chapter { border-top: 0; }
+  .js .project-journey-chapter > .journey-panel, .js .project-journey-chapter .project-journey-still { grid-area: auto; }
+  .js .matcher-exhibit { display: block; }
+  .js .model-rail { display: block; position: absolute; top: 0; bottom: 0; right: var(--journey-gutter); width: var(--model); padding-block: var(--stage-gap); opacity: 0; visibility: hidden; transition: opacity 280ms ease, visibility 0s 280ms; }
+  .js .is-current .model-rail { opacity: 1; visibility: visible; transition: opacity 280ms ease; }
+  .js .project-journey-still { position: sticky; top: calc(var(--header-offset) + var(--stage-gap)); }
+  .js #project-matcher { display: grid; }
+  .js #project-matcher .model-rail { padding-block: 0; }
+  .js .matcher-aperture { position: sticky; top: var(--header-offset); height: var(--stage); display: grid; align-content: center; }
 }
-.project-journey:not(.is-enhanced) .project-journey-media, .project-journey.is-static .project-journey-media { display: none; }
-.project-journey:not(.is-enhanced) .journey-chapters, .project-journey.is-static .journey-chapters { margin: 0 var(--journey-gutter); padding-block: 18px; flex-wrap: wrap; }
-.project-journey:not(.is-enhanced) .project-journey-chapter, .project-journey.is-static .project-journey-chapter { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; padding: 56px var(--journey-gutter) 72px; border-top: 1px solid var(--journey-rule); }
-.project-journey.is-static { background: var(--workshop-coral); }
+
 @media (max-width: 1100px) {
-  .journey-chapters { gap: 16px; }
-  .journey-chapters button { font-size: 13px; }
-  .journey-chapters button svg { display: none; }
-  .journey-chapters .journey-motion, .journey-skip { min-height: 44px; }
+  .project-journey { --journey-gutter: 32px; }
+  .project-journey-chapter { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 40px; }
   .journey-panel h3 { font-size: 40px; }
 }
-@media (max-width: 620px) {
+@media (max-width: 760px) {
   .project-journey { --journey-gutter: 24px; }
-  .project-journey:is(:not(.is-enhanced), .is-static) .project-journey-chapter { display: flex; flex-direction: column; gap: 24px; align-items: stretch; padding-block: 36px 56px; }
-  .project-journey-still { width: 100%; aspect-ratio: 1.5; }
+  .project-journey-chapter { display: flex; flex-direction: column; gap: 24px; align-items: stretch; padding-block: 40px 56px; }
+  .project-journey-still { width: 100%; }
   .journey-panel h3 { font-size: 36px; }
   .journey-summary { font-size: 16px; }
-  .journey-chapters { flex-wrap: wrap; gap: 12px 18px; }
-  .journey-chapters button[data-scene] { flex: 1 1 25%; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.5; padding: 0 0 12px; }
-  .journey-chapters button[data-scene]:not(:first-of-type) { border-left: 0; padding-left: 0; }
-  .journey-skip { margin-left: auto; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .journey-chapters button svg { transition: transform var(--dur-base) var(--ease-out); }
-  .journey-chapters button:focus-visible svg { transform: translate(3px, -3px); }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .journey-chapters button:hover svg { transform: translate(3px, -3px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .project-journey-loop { display: none; }
-  .project-journey-still.has-loop picture { opacity: 1; }
-  .journey-position { transition: none !important; }
-}
-
-/* One plane for all three systems. Only artwork travels; the reading column
-   retains its position and the chapter rail shares the same scroll clock. */
-@media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  [data-continuous-journey].is-enhanced:not(.is-static) { --journey-copy-top: clamp(24px, calc(25svh - 190px), 80px); }
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-track { height: 413svh; }
-  /* Chapters slide past soft edges, never a hard crop through the hardware. */
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-media {
-    mask-image: linear-gradient(to right, transparent, #000 8%, #000 95%, transparent);
-    left: calc(var(--journey-gutter) + (100% - 2 * var(--journey-gutter) - 48px) / 2.8 + 48px);
-    top: 32px; bottom: 116px; visibility: visible;
-  }
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-hud,
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-hud:has(#project-matcher.is-active) {
-    position: absolute; inset: 32px var(--journey-gutter) 116px;
-    width: auto; transform: none; pointer-events: none;
-  }
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-chapter { position: absolute; inset: 0; }
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-chapter.is-participating { display: block; }
-  [data-continuous-journey].is-enhanced:not(.is-static) .journey-panel {
-    width: calc((100% - 48px) / 2.8); position: absolute; top: var(--journey-copy-top); pointer-events: auto;
-  }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-exhibit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-panel { width: 100%; position: relative; align-self: start; }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-aperture {
-    height: 100%; display: flex; flex-direction: column;
-  }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-motion-plane { flex: 1; min-height: 0; }
-  [data-continuous-journey].is-enhanced:not(.is-static)[data-matcher-travel="true"] .matcher-aperture { mask-image: linear-gradient(to right, transparent, #000 8%, #000 95%, transparent); }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-visual { height: 100%; }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-model { height: 100%; }
-  [data-continuous-journey].is-enhanced:not(.is-static) .matcher-visual-caption { flex: none; min-height: 24px; }
-  [data-continuous-journey].is-enhanced:not(.is-static) #project-matcher.is-active .matcher-motion-plane { pointer-events: auto; }
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-chapter:not(.is-active) .journey-panel,
-  [data-continuous-journey].is-enhanced:not(.is-static) .project-journey-chapter:not(.is-active) .journey-evidence-link,
-  [data-continuous-journey].is-enhanced:not(.is-static) #project-matcher:not(.is-active) .matcher-visual-caption { visibility: hidden; pointer-events: none; }
-  /* The rail belongs to the sticky stage: it fades in once the stage seats,
-     then travels with the stage as the robot chapter scrolls away and back. */
-  .js [data-continuous-journey]:not(.is-static) .journey-chapters {
-    position: absolute; left: var(--journey-gutter); right: var(--journey-gutter); bottom: 20px; z-index: 4;
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity var(--dur-base) var(--ease-out), visibility 0s var(--dur-base);
-  }
-  .js [data-continuous-journey].is-enhanced.is-chapters-ready:not(.is-static) .journey-chapters {
-    opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s;
-  }
-}
-
-/* One phone aperture with reachable controls and ordinary-flow evidence. */
-@media (max-width: 760px) {
-  /* The matcher opens upward, so it starts well clear of the bench. */
-  .project-journey[data-hero-handoff] { --journey-gutter: 24px; margin-top: 48px; }
-  [data-hero-handoff] .project-journey-stage { display: flex; flex-direction: column; }
-  [data-hero-handoff] .project-journey-hud { display: contents; }
-  [data-hero-handoff] .project-journey-chapter { order: 2; }
-  .project-journey[data-hero-handoff] #project-matcher { order: 0; border-top: 0; padding-top: 0; }
-  [data-hero-handoff] .journey-chapters { order: 1; }
-  [data-hero-handoff] #project-robot { order: 3; }
-  [data-hero-handoff] .matcher-aperture { grid-row: 1; }
-  [data-hero-handoff] .matcher-panel { grid-row: 2; }
-  [data-hero-handoff] .matcher-aperture { width: calc(100% + 48px); margin-inline: -24px; }
-  /* The machine is the opening picture, so it comes before its name and views. */
-  [data-hero-handoff] .matcher-aperture { display: flex; flex-direction: column; }
+  /* Like the other two, the matcher comes before its name and views on a phone. */
+  .home-story .matcher-aperture { display: flex; flex-direction: column; grid-row: 1; width: calc(100% + 48px); margin-inline: -24px; }
+  .home-story .matcher-panel { grid-row: 2; }
   /* The tuner is taller than a phone, so there its views stay above it. */
-  [data-hero-handoff] .matcher-exhibit:not([data-mode="tune"]) :is(.matcher-motion-plane, .matcher-visual-caption) { order: -1; }
-  [data-hero-handoff] .matcher-model { --machine-scale: 1.25; aspect-ratio: 1.3; touch-action: pan-y pinch-zoom; }
-  [data-hero-handoff] .matcher-exhibit[data-mode="machine"] .matcher-model > :is(.matcher-canvas, .workshop-screen-preview) { transform: scale(var(--machine-scale)); }
-  [data-hero-handoff] .matcher-exhibit[data-mode="machine"] .matcher-render { transform: scale(var(--machine-scale)); }
-  [data-hero-handoff] .matcher-visual-caption { padding-inline: 24px; }
-  [data-hero-handoff] .matcher-aperture > .matcher-modes { margin: 0 24px 12px; }
-  [data-hero-handoff] .matcher-aperture > .matcher-title { font-family: var(--font-editorial); font-size: 36px; line-height: 1.05; letter-spacing: -.035em; text-align: left; margin: 32px 24px 12px; }
-  [data-hero-handoff] .matcher-aperture > .matcher-title br { display: none; }
-  [data-hero-handoff] .matcher-tuning { width: auto; margin-inline: 24px; }
+  .matcher-exhibit:not([data-mode="tune"]) :is(.matcher-motion-plane, .matcher-visual-caption) { order: -1; }
+  .home-story .matcher-model { --machine-scale: 1.25; aspect-ratio: 1.3; touch-action: pan-y pinch-zoom; }
+  .matcher-exhibit[data-mode="machine"] .matcher-model > :is(.matcher-canvas, .workshop-screen-preview) { transform: scale(var(--machine-scale)); }
+  .matcher-exhibit[data-mode="machine"] .matcher-render { transform: scale(var(--machine-scale)); }
+  .matcher-visual-caption { padding-inline: 24px; }
+  .matcher-aperture > .matcher-modes { margin: 0 24px 12px; }
+  .matcher-aperture > .matcher-title { font-family: var(--font-editorial); font-size: 36px; line-height: 1.05; letter-spacing: -.02em; text-align: left; margin: 32px 24px 12px; }
+  .matcher-aperture > .matcher-title br { display: none; }
+  .home-story .matcher-tuning { width: auto; margin-inline: 24px; }
   .matcher-bench .instrument-canvas { touch-action: pan-y pinch-zoom; }
 }
+@media (max-width: 620px) {
+  .project-journey-still { aspect-ratio: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-film { display: none; }
+  .js .model-rail.model-rail { transition: none; }
+}
 
-
-/* Light travels with the transparent catalogue films and their fallback stills.
-   Keep the original wheel contact shadows and documentary images intact. */
+/* A little light behind the transparent films and their stills. */
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
-  [data-journey-film="drive-by-wire"], #project-drive-by-wire .project-journey-still {
-    --surface-light: 100 145 182;
-    --surface-shadow: 25 46 66;
-  }
-  [data-journey-film="robot"], #project-robot .project-journey-still {
-    --surface-light: 232 188 108;
-    --surface-shadow: 91 64 32;
-  }
-  html:not([data-theme="dark"]) :is(.journey-film-scene, .project-journey-still) {
+  #project-drive-by-wire .project-journey-still { --surface-light: 100 145 182; --surface-shadow: 25 46 66; }
+  #project-robot .project-journey-still { --surface-light: 232 188 108; --surface-shadow: 91 64 32; }
+  html:not([data-theme="dark"]) .project-journey-still {
     background:
       radial-gradient(ellipse 38% 13% at 51% 74%, rgb(var(--surface-shadow) / .085), transparent),
       radial-gradient(ellipse 49% 48% at 50% 49%, rgb(var(--surface-light) / .14), transparent);
   }
-}
-
-/* Active follows displayed artwork, including reverse travel and slow decodes. */
-@media (min-width: 1101px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  [data-continuous-journey].is-enhanced:not(.is-static, [data-motion-paused="true"])
-  .project-journey-chapter.is-active {
-    /* The outgoing words clear first (one quick beat), then the new chapter
-       reads in from its heading down. */
-    --chapter-in: var(--dur-quick);
-    & .journey-panel:not([inert]) > h3 { animation: chapter-arrive var(--dur-slow) var(--ease-out) var(--chapter-in) backwards; }
-    & .journey-panel:not([inert]) > :is(.journey-summary, .matcher-modes, [data-matcher-panel="machine"]) {
-      animation: chapter-arrive var(--dur-slow) var(--ease-out) calc(var(--chapter-in) + 60ms) backwards;
-    }
-    & :is(.workshop-results, .journey-artwork-caption) { animation: chapter-arrive var(--dur-slow) var(--ease-out) calc(var(--chapter-in) + 120ms) backwards; }
-    & .journey-evidence-link:not([inert], :focus-visible) > * { animation: chapter-arrive var(--dur-slow) var(--ease-out) calc(var(--chapter-in) + 180ms) backwards; }
-  }
-  [data-continuous-journey].is-enhanced:not(.is-static, [data-motion-paused="true"])
-  .project-journey-chapter.is-leaving :is(.journey-panel, .journey-evidence-link) {
-    visibility: visible;
-    pointer-events: none;
-    animation: chapter-leave var(--dur-quick) var(--ease-in) both;
-  }
-}
-@keyframes chapter-arrive {
-  from { opacity: 0; translate: 0 14px; }
-  to { opacity: 1; translate: none; }
-}
-@keyframes chapter-leave {
-  to { opacity: 0; translate: 0 -8px; }
 }
