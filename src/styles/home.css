@@ -280,6 +280,12 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 .hero-contact a { color: var(--ink); font-size: 15px; min-height: 44px; display: flex; align-items: center; text-underline-offset: 6px; }
 .hero-contact a:hover { color: var(--brand); }
 .bay-about .hero-contact a:hover { color: color-mix(in srgb, var(--brand) 80%, var(--ink)); }
+.bay-photos { padding-bottom: var(--section-y); }
+.photo-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 16px; }
+.photo-row figure { margin: 0; }
+.photo-row :is(picture, img) { display: block; width: 100%; }
+.photo-row img { height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.photo-row figcaption { margin-top: 10px; font-size: 15px; line-height: 1.4; }
 .story-about-climbing { position: relative; aspect-ratio: 4 / 5; }
 .story-about-climbing::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--photo-rule); pointer-events: none; }
 .story-about-climbing :is(picture, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -411,3 +417,13 @@ html.workshop-ready .workshop-play-build:has(.project-card--keychain.is-flipped:
 html[data-workshop-hidden] .project-card--keychain .fx-frame { animation-play-state: paused; }
 
 #project-companion, #project-keychain { scroll-margin-top: calc(var(--header-offset) + 24px); }
+/* The group photo takes two columns, so five photos fill the grid. */
+@media (max-width: 1000px) {
+  .photo-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .photo-row figure:first-child { grid-column: span 2; }
+  .photo-row figure:first-child img { aspect-ratio: 1.65; object-position: 50% 12%; }
+}
+@media (max-width: 560px) {
+  .photo-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photo-row figure:first-child img { aspect-ratio: 4 / 3; }
+}

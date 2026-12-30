@@ -15,8 +15,8 @@ const still = viewHTML(evaluate({ ...defaultState(), work: 179 }));
 ---
 <ProjectLayout project={projects.vehicle}>
       <ProjectSection {...overview}>
-        <p>This car has one small processor and three jobs for it: hold the speed of both motors, report the speeds over a cable, and redraw a screen. The project is the operating system that shares the processor between them.</p>
-        <p>Each job is a <strong>thread</strong>, a program that behaves as if it had the processor to itself. Each run of a thread has a <strong>deadline</strong>, and an answer that comes late counts as a failure. So the scheduler can stop a thread partway through, run a more urgent one, and then carry on exactly where it left off.</p>
+        <p>This car has one small processor that runs three jobs: hold the speed of both motors, report the speeds over a cable, and redraw a screen. The project is the operating system that shares the processor between them.</p>
+        <p>Each job is a <strong>thread</strong>, a program that behaves as if it had the processor to itself. Each run of a thread has a <strong>deadline</strong>, and an answer that comes late counts as a failure. So the scheduler can stop a thread partway through, run a more urgent one, and then carry on where it left off.</p>
         <p>It worked on the car. With all three threads running, I measured an average wheel-speed error of less than 10% of the target, using encoder telemetry sent over UART, the chip’s serial port.</p>
       </ProjectSection>
       <ProjectSection {...scheduling}>
@@ -28,11 +28,12 @@ const still = viewHTML(evaluate({ ...defaultState(), work: 179 }));
         <p>The real kernel guards against this. It refuses any new thread that would push the load past a safe limit, and it pauses a thread that uses up its time until that thread’s next period.</p>
       </ProjectSection>
       <ProjectSection {...contextSwitch}>
-        <p>To stop a thread and restart it later, the kernel has to save everything the thread left in the processor’s registers, then load what the next thread left there. One wrong value corrupts the thread that comes back.</p>
+        <p>To stop a thread and restart it later, the kernel has to save everything the thread left in the processor’s registers, then load what the next thread left there.</p>
+        <p>This was the worst part to debug. I wasn’t handling the different stack frames correctly, so the processor kept crashing with hard faults.</p>
         <ContextSwitch />
       </ProjectSection>
       <ProjectSection {...startup}>
-        <p>There is no other operating system underneath. Startup code in ARM assembly sets up memory, and the kernel sets up the hardware. The car’s program then runs with limited access, so it has to ask the kernel for things such as new threads, motor speed and printing.</p>
+        <p>Startup code in ARM assembly sets up memory, and the kernel sets up the hardware. The car’s program then runs with limited access, so it has to ask the kernel for things such as new threads, motor speed and printing.</p>
         <p>I wrote the drivers for the serial port, the wheel encoders, motor power and the screen. Threads share data through locks that keep an urgent thread from waiting long for a less important one.</p>
       </ProjectSection>
       <ProjectSection {...car}>

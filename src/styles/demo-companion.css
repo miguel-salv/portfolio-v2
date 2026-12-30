@@ -270,18 +270,3 @@
     height: 22px;
   }
 }
-
-/* Build photographs that belong together share one caption. */
-.companion-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-/* The whole photo is the target, so the corner mark can be small. */
-.companion-set .photo-inspect > span { min-height: 0; margin: 6px; padding: 7px; }
-.companion-set--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 620px) {
-  .companion-set { gap: 8px; }
-  .companion-set--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 900px) {
-  .writeup-section .hardware-demo {
-    grid-column: 1;
-  }
-}

@@ -3,7 +3,7 @@ import ProjectLayout from "../layouts/ProjectLayout.astro";
 import { projects } from "../data/projects";
 import ProjectSection from "../components/ProjectSection.astro";
 import HardwareDemo from "../components/HardwareDemo.astro";
-import CompanionPhoto from "../components/CompanionPhoto.astro";
+import ProjectPhoto from "../components/ProjectPhoto.astro";
 import clockScreen from "../assets/companion-ui.jpg";
 import sketchRound from "../assets/companion-sketch-round.jpg";
 import sketchSquare from "../assets/companion-sketch-square.jpg";
@@ -12,14 +12,15 @@ import cadSquare from "../assets/companion-cad-square.jpg";
 import breadboard from "../assets/companion-breadboard.jpg";
 import printed from "../assets/companion-print.jpg";
 import inside from "../assets/companion-inside.jpg";
+import showAndTell from "../assets/companion-show-and-tell.jpg";
 import "../styles/demo-companion.css";
 ---
 <ProjectLayout project={projects.companion}>
       <ProjectSection id="overview" title="A desk clock shaped like Kirby">
         <p>This is a touchscreen clock for a desk, with the screen in Kirby’s mouth and a speaker in each side. It shows the time and the weather, runs an alarm, a stopwatch and a timer, and has a game where Kirby catches falling stars.</p>
-        <p>I built it in two weeks as a gift for my girlfriend.</p>
+        <p>My girlfriend likes Kirby, so I built this for her in two weeks.</p>
         <figure class="visual">
-          <CompanionPhoto src={clockScreen} alt="The Kirby Companion’s screen set into its pink printed face, showing 11:45 on Tuesday the 21st" />
+          <ProjectPhoto src={clockScreen} alt="The Kirby Companion’s screen set into its pink printed face, showing 11:45 on Tuesday the 21st" />
           <figcaption>The clock in April 2026. I’ve redrawn the screens since.</figcaption>
         </figure>
       </ProjectSection>
@@ -32,28 +33,32 @@ import "../styles/demo-companion.css";
       <ProjectSection id="making" title="From two sketches to a printed box">
         <p>I sketched Kirby round and square, then modeled both in Autodesk Fusion. Round looks more like him, but it leaves no flat wall for the screen or a speaker, so I built the square one.</p>
         <figure class="visual">
-          <div class="companion-set companion-set--four">
-            <CompanionPhoto share={4} src={sketchRound} alt="Pencil sketch of a round Kirby with a clock screen on his front" />
-            <CompanionPhoto share={4} src={sketchSquare} alt="Pencil sketch of a square Kirby with a clock screen below his eyes" />
-            <CompanionPhoto share={4} src={cadRound} alt="CAD model of the round version, with the screen set back inside an open mouth" />
-            <CompanionPhoto share={4} src={cadSquare} alt="CAD model of the square version, with a flat front for the screen and a round speaker opening in the side" />
+          <div class="photo-set photo-set--four">
+            <ProjectPhoto share={4} src={sketchRound} alt="Pencil sketch of a round Kirby with a clock screen on his front" />
+            <ProjectPhoto share={4} src={sketchSquare} alt="Pencil sketch of a square Kirby with a clock screen below his eyes" />
+            <ProjectPhoto share={4} src={cadRound} alt="CAD model of the round version, with the screen set back inside an open mouth" />
+            <ProjectPhoto share={4} src={cadSquare} alt="CAD model of the square version, with a flat front for the screen and a round speaker opening in the side" />
           </div>
         </figure>
         <p>The case is six pieces of pink PLA. I painted the feet red and made the eyes from paper.</p>
         <figure class="visual">
-          <CompanionPhoto src={printed} alt="The printed body, lid, two arms and two feet on the printer’s build plate, before the supports were removed" />
+          <ProjectPhoto src={printed} alt="The printed body, lid, two arms and two feet on the printer’s build plate, before the supports were removed" />
         </figure>
         <figure class="visual">
-          <div class="companion-set">
-            <CompanionPhoto share={2} src={breadboard} alt="The screen board on a breadboard, wired to a small blue amplifier board and one speaker" />
-            <CompanionPhoto share={2} src={inside} alt="Inside the open body: a speaker on each side, the screen board between them and the amplifier wired above" />
+          <div class="photo-set">
+            <ProjectPhoto share={2} src={breadboard} alt="The screen board on a breadboard, wired to a small blue amplifier board and one speaker" />
+            <ProjectPhoto share={2} src={inside} alt="Inside the open body: a speaker on each side, the screen board between them and the amplifier wired above" />
           </div>
+        </figure>
+        <figure class="visual photo-mark-top">
+          <ProjectPhoto src={showAndTell} alt="The finished pink Kirby Companion on a table with its poster, sketches, a clear phone stand, a clay model and Miguel’s name card" />
+          <figcaption>Show and tell, with Kirby and his poster.</figcaption>
         </figure>
       </ProjectSection>
 
       <ProjectSection id="firmware" title="Making it feel right">
         <h3>Telling a swipe from a tap</h3>
-        <p>Fingers wobble, so the firmware has to turn each touch into one swipe, one tap or nothing. A swipe has to travel 18 pixels, about 2.3&nbsp;mm, and clearly favor one direction. My first limit was 34 pixels, which ignored short swipes. While the game is running, a sideways drag moves Kirby instead.</p>
+        <p>Fingers wobble, so the firmware has to turn each touch into one swipe, one tap or nothing. A swipe has to travel 18 pixels and clearly favor one direction. While the game is running, a sideways drag moves Kirby instead.</p>
         <h3>Sound without gaps</h3>
         <p>There are no audio files. Each sound is a short list of notes, and the firmware works out the wave as it plays. The same loop also draws the screen, so it keeps about 35&nbsp;ms of sound queued ahead, and hardware feeds that to the amplifier while the loop is busy.</p>
         <h3>Sleep</h3>

@@ -8,6 +8,11 @@ import SelectedWork from "../components/SelectedWork.astro";
 import { projects } from "../data/projects";
 import { Image, Picture } from "astro:assets";
 import climbing from "../assets/climbing.jpg";
+import podium from "../assets/about-podium.jpg";
+import poster from "../assets/poster.jpg";
+import metalHornet from "../assets/about-hornet.jpg";
+import stoneKeychain from "../assets/about-stone-keychain.jpg";
+import stool from "../assets/about-stool.jpg";
 import companionHover from "../assets/companion-hover.jpg";
 import keychainLed1 from "../assets/keychain-led-1.jpg";
 import keychainLed2 from "../assets/keychain-led-2.jpg";
@@ -40,6 +45,13 @@ const structuredData = {
     { "@type": "Person", "@id": `${home}#person`, name: site.name, url: home, image: portraitUrl, email: site.email, jobTitle: "Electrical and Computer Engineer", memberOf: { "@type": "CollegeOrUniversity", name: "Carnegie Mellon University" }, sameAs: ["https://www.linkedin.com/in/msalvacion/", "https://github.com/miguel-salv"] }
   ]
 };
+const photos = [
+  { src: podium, alt: "Miguel and two other climbers with their medals and prizes, Miguel holding the gold one", caption: "First place at a climbing comp" },
+  { src: metalHornet, alt: "Small figure of Hornet cut from sheet metal, with a copper-colored dress", caption: "Hornet magnet made of metal" },
+  { src: stoneKeychain, alt: "Dark polished stone in a twisted metal setting on a keychain, held in an open hand", caption: "A stone keychain" },
+  { src: stool, alt: "Small pine stool with crossed legs on a workshop bench", caption: "A foldable stool I built" },
+  { src: poster, alt: "Miguel smiling beside a poster about the impedance matcher, holding its circuit board", caption: "Showing our impedance matcher" },
+];
 ---
 <BaseLayout
   title="Miguel Salvacion | Electrical and Computer Engineer"
@@ -123,7 +135,7 @@ const structuredData = {
         <div class="shell story-about">
         <div class="story-about-copy">
         <h2 data-cinematic-about-heading>About me</h2>
-        <p data-cinematic-about-body>I’m the head TA for 18-349, CMU’s introduction to embedded systems class, and I work on sputtering at Hacker Fab. Outside of school I like rock climbing, and my favorite video game is Silksong.</p>
+        <p data-cinematic-about-body>I’m the head teaching assistant for 18-349, CMU’s introduction to embedded systems class, and I work on sputtering at Hacker Fab. Outside of school I like rock climbing, and my favorite video game is Silksong.</p>
         <nav class="hero-contact" aria-label="Contact links" data-cinematic-about-contact><a href="mailto:msalvacion@cmu.edu">Email</a><a href="https://www.linkedin.com/in/msalvacion/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/miguel-salv" target="_blank" rel="noopener">GitHub</a></nav>
         </div>
         <div class="story-about-climbing">
@@ -153,7 +165,7 @@ const structuredData = {
               <p class="role-outcome">Resolved a 5.8 V control-unit voltage drop in EV power delivery.</p>
             <details class="role-details">
               <summary>Role details<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></summary>
-              <p>On eDrive Units Diagnostics, resolved a 5.8 V control-unit drop from heat and undersized wiring, then specified upgraded gauges and routing. Isolated a Mach-E/E-Transit park-system ratcheting fault from warranty teardowns, presented an 8D, and wrote EDU service procedures that validated modular eMotor repair over full-unit replacements.</p>
+              <p>On eDrive Units Diagnostics, resolved a 5.8 V control-unit drop from heat and undersized wiring, then specified upgraded gauges and routing. Isolated a park-system ratcheting fault from warranty teardowns, presented an 8D, and wrote EDU service procedures that supported eMotor repair over full replacements.</p>
             </details>
             </div>
           </article>
@@ -168,7 +180,7 @@ const structuredData = {
               <p class="role-outcome">Built a $636 RF matcher that holds ~1.2 VSWR at 95&ndash;100 W.</p>
             <details class="role-details">
               <summary>Role details<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></summary>
-              <p>Built an open-source automated RF matcher for $636 (80%+ below commercial units) that holds ~1.2 VSWR at 95&ndash;100 W for 60+ minute depositions, using real-time coordinate descent on a Teensy 4.1 and a KiCad control PCB whose SWR and protection paths were checked in ngspice so ADC inputs stay below 3.3 V.</p>
+              <p>Built an open-source automated RF matcher for $636 (80%+ below commercial units) that holds ~1.2 VSWR at 95&ndash;100 W for 60+ minute depositions, using real-time coordinate descent on a Teensy 4.1 and a control PCB designed in KiCad whose SWR and protection paths were checked in ngspice.</p>
             </details>
             </div>
           </article>
@@ -183,11 +195,19 @@ const structuredData = {
               <p class="role-outcome">Manage 10 TAs and mentor 60+ students in embedded systems.</p>
             <details class="role-details">
               <summary>Role details<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></summary>
-              <p>Manage 10 TAs and mentor 60+ students debugging custom preemptive RTOS kernels&mdash;PendSV context-switch faults, RMS bugs, and HLP priority inversion&mdash;using GDB and OpenOCD over JTAG. Guide STM32 firmware (MMIO, interrupt-driven serial, PWM) and review student 2-layer PCBs through PID motor tuning and sensor-actuator bring-up.</p>
+              <p>Manage 10 TAs and mentor 60+ students debugging custom preemptive RTOS kernels, including PendSV context-switch faults, RMS bugs, and priority inversion, using GDB and OpenOCD over JTAG. Guide STM32 firmware (MMIO, interrupt-driven serial, PWM) and review student PCBs.</p>
             </details>
             </div>
           </article>
         </div>
+        </div>
+      </section>
+      <section class="bay-photos" aria-label="Photos">
+        <div class="shell photo-row">
+          {photos.map(({ src, alt, caption }) => <figure>
+            <Picture src={src} formats={["avif", "webp"]} widths={[240, 360, 480, 620, 760, 960].filter((width) => width <= src.width)} sizes="(max-width: 1000px) 50vw, 250px" alt={alt} loading="lazy" decoding="async" />
+            <figcaption>{caption}</figcaption>
+          </figure>)}
         </div>
       </section>
   </main>

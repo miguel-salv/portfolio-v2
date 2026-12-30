@@ -1935,3 +1935,19 @@
     margin-top: 0 !important;
   }
 }
+
+/* Build photographs that belong together share one caption. */
+.photo-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* The whole photo is the target, so the corner mark can be small. */
+:is(.photo-set, .photo-mark-top) .photo-inspect > span { min-height: 0; margin: 6px; padding: 7px; }
+.photo-mark-top .photo-inspect { align-items: flex-start; }
+.photo-set--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 620px) {
+  .photo-set { gap: 8px; }
+  .photo-set--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .writeup-section .hardware-demo {
+    grid-column: 1;
+  }
+}

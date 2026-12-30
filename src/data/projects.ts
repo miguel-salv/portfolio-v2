@@ -35,7 +35,7 @@ export interface ProjectMeta {
 export const projectList = [
   {
     id: "impedance", route: "/project-impedance.html", title: "Automated Impedance Matcher", mapTitle: "Impedance Matcher", address: "0x1000", context: "CMU Hacker Fab",
-    contributionNote: "At CMU Hacker Fab, I developed the control PCB, RF sensing integration, embedded interface, firmware, and matching control.",
+    contributionNote: "I worked on this at CMU Hacker Fab. I made the control board, hooked up the RF sensing, and wrote the firmware, the screen menus and the code that does the matching.",
     description: "A closed-loop RF matching network with coordinate descent control, stepper-driven capacitors, and a custom PCB, built for the CMU Hacker Fab sputtering chamber.",
     socialDescription: "Closed-loop RF matching network: ~1.2 VSWR at 95W forward power, built for $636.", keywords: "rf vswr matching hacker fab teensy",
     hero: { lead: "Our matcher turns two capacitors so a sputtering chamber’s plasma keeps absorbing RF power. In a logged run it sat still for 42 minutes, then recovered from two sudden changes in under 1.5 seconds each.", role: "RF and embedded systems engineer", team: "CMU Hacker Fab project", contribution: "Control PCB, RF sensing integration, embedded interface, firmware, and matching control", image: { jpg: "/assets/projects/impedance/deployed.jpg", webp: "/assets/projects/impedance/deployed.webp", alt: "The finished matcher on a cluttered lab bench, its blue display reading VSWR 1.235", width: 1200, height: 900 } },
@@ -44,7 +44,7 @@ export const projectList = [
   },
   {
     id: "drive-by-wire", route: "/project-drive-by-wire.html", title: "Fault-Tolerant Drive-by-Wire", mapTitle: "Fault-Tolerant Drive-by-Wire", address: "0x6000", context: "CMU 18-449",
-    contributionNote: "I worked on PCB power and ground routing, qualified CAN timestamps for clock synchronization, and fixed Raft log catch-up after follower resets. Our CMU 18-449 team integrated the system and ran the bench tests.",
+    contributionNote: "This was a team project for CMU 18-449. I worked on the board’s power and ground, made sure the timestamps that keep the clocks together could be trusted, and fixed two bugs that left restarted controllers behind. We put it together and tested it as a team.",
     description: "A three-controller drive-by-wire testbed with redundant CAN, Raft state replication, clock synchronization, and a four-layer controller PCB design.",
     socialDescription: "Three controllers, two CAN buses, and 15.5 µs maximum lamp skew over ten edges during a two-link failure bench test.",
     keywords: "18449 18-449 18-649 CAN Zephyr STM32 Raspberry Pi Raft redundancy consensus distributed embedded systems vehicle PCB",
@@ -61,14 +61,14 @@ export const projectList = [
   },
   {
     id: "robot", route: "/project-robot.html", title: "Trash Collection Robot", mapTitle: "Trash Collection Robot", address: "0x3000", context: "CMU Build18",
-    contributionNote: "On the CMU Build18 team, I led electronics and power systems, covering power delivery, motor-drive hardware, the UART protocol, and hardware-firmware integration.",
+    contributionNote: "I led the electronics and power on our Build18 team. This includes the motor drivers, the power wiring, the messages between the two computers, and getting the hardware and the code to work together.",
     description: "An autonomous bottle-collection robot built for CMU's Build18 competition, combining Raspberry Pi vision, Arduino motor control, a UART command protocol, and a custom 9V quad H-bridge power system.", socialDescription: "Autonomous trash-collection robot with Raspberry Pi vision, Arduino control, and custom power delivery.", keywords: "cv vision arduino raspberry pi",
     hero: { lead: "Our robot looks for water bottles with a camera, drives up and closes an arm around them. I led the electronics: the motor power, and the link between its two computers.", role: "Electronics and power systems lead", team: "CMU Build18 competition team", contribution: "Power delivery, motor-drive hardware, UART protocol, and hardware-firmware integration", image: { jpg: "/assets/projects/robot/cover.jpg", webp: "/assets/projects/robot/cover.webp", alt: "Four-wheeled robot seen from above, with a Raspberry Pi and wiring on a wooden deck and two open gripper arms at the front", width: 1820, height: 1112 } },
     card: { summary: "A camera finds the bottle, a Raspberry Pi picks the move, and an Arduino runs the wheels and arm. I built the motor power and the checked link between the two." }
   },
   {
     id: "vehicle", route: "/project-vehicle.html", title: "Bare-Metal RTOS on STM32", mapTitle: "Bare-Metal RTOS on STM32", address: "0x2000", context: "CMU Embedded Systems",
-    contributionNote: "For this CMU embedded systems course project, I developed the RTOS kernel, boot code, device drivers, carrier PCB, PID control, and system integration.",
+    contributionNote: "This was a project for a CMU embedded systems class. I wrote the kernel, the boot code, the drivers and the motor control, designed the board, and got it all running on the car.",
     description: "A bare-metal STM32 operating system with a preemptive fixed-priority scheduler, ARMv7-M context switching, and register-level drivers.",
     socialDescription: "A custom STM32 RTOS with preemptive scheduling, ARMv7-M context switching, and an interactive scheduler demo.",
     keywords: "rtos stm32 scheduler pid real-time embedded vehicle arm cortex-m4",

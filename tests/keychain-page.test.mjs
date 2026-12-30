@@ -122,7 +122,7 @@ test("the battery figures add up and stay labelled", async () => {
   assert.equal(Math.round(model.batteryDays("bypass") / 7), 4);
   assert.equal(model.batteryDays("none").toFixed(1), "3.5");
   const page = await read("src/pages/project-keychain.astro");
-  assert.match(page, /haven&rsquo;t measured the current/);
+  assert.match(page, /From the schematic and datasheets, I calculate about/);
   assert.match(page, /basis="Simulated from/);
 });
 

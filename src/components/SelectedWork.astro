@@ -6,7 +6,7 @@ import { Picture } from "astro:assets";
 import scope from "../assets/drive-by-wire-scope.jpg";
 const work = [
   { id: "matcher", project: projects.impedance, heading: "Automated impedance matcher", summary: "A closed-loop RF matcher that automates manual capacitor tuning." },
-  { id: "drive-by-wire", project: projects["drive-by-wire"], heading: projects["drive-by-wire"].title, summary: "When we disconnected two CAN links, the Raspberry Pi relayed messages between the other two controllers. Over ten measured edges, the front and rear lamps switched at most 15.5 µs apart." },
+  { id: "drive-by-wire", project: projects["drive-by-wire"], heading: projects["drive-by-wire"].title, summary: "When we disconnected two CAN links, the Raspberry Pi relayed messages between the two STM32 controllers. Over ten measured edges, the front and rear lamps switched at most 15.5 µs apart." },
   { id: "robot", project: projects.robot, heading: "Trash Collection Robot", summary: "A camera locates the bottle. The Raspberry Pi then tells the Arduino where to drive and when to close the gripper. It detected the bottle in 18 of 20 trials." }
 ];
 const lampLight = "/assets/stories/moments/catalogue/drive-by-wire-lamps";

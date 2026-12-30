@@ -159,16 +159,18 @@ html:not(.chrome-ready) [data-nav-search], html:not(.workshop-ready) .workshop-p
 }
 
 /* An arrow that lights up like an LED over anything clickable, and brighter on a
-   press. Tweezers for things that drag. Text boxes keep the text cursor.
+   press. Things that drag light it up too. Text gets a bar in the same style.
    All are 32px, the most a browser will always draw. The numbers are the tip. */
 :where(a[href], button, summary, select, label, [role="button"], input:is([type="button"], [type="submit"], [type="checkbox"], [type="radio"], [type="range"])) { cursor: var(--cursor-point, pointer); }
 :where(button, input, select):where(:disabled) { cursor: inherit; }
+:where(p, h1, h2, h3, h4, li, dt, dd, figcaption, blockquote, textarea, input:not([type="button"], [type="submit"], [type="checkbox"], [type="radio"], [type="range"])):not(:where(a, button, summary, label, [role="button"], nav, [aria-hidden="true"]) *) { cursor: var(--cursor-text, text); }
 @media (hover: hover) and (pointer: fine) {
   html {
     cursor: url("/assets/cursors/arrow.svg") 7 7, auto;
     --cursor-point: url("/assets/cursors/arrow-lit.svg") 7 7, pointer;
-    --cursor-grab: url("/assets/cursors/tweezers-open.svg") 6 6, grab;
-    --cursor-grabbing: url("/assets/cursors/tweezers-closed.svg") 6 6, grabbing;
+    --cursor-text: url("/assets/cursors/text.svg") 16 16, text;
+    --cursor-grab: url("/assets/cursors/arrow-lit.svg") 7 7, grab;
+    --cursor-grabbing: url("/assets/cursors/arrow-bright.svg") 7 7, grabbing;
   }
   html:active { --cursor-point: url("/assets/cursors/arrow-bright.svg") 7 7, pointer; }
 }

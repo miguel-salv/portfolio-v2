@@ -2,22 +2,24 @@
 .workshop-hero { min-height: calc(100svh - var(--header-offset)); display: grid; grid-template-columns: minmax(0, 1fr) min(420px, 34vw, 58svh); align-items: center; gap: clamp(32px, 6vw, 96px); padding-block: clamp(28px, 6svh, 72px) clamp(56px, 9svh, 104px); }
 .home-story .workshop-hero h1 { font-family: var(--font-editorial); font-size: clamp(52px, 7.4vw, 112px); line-height: .98; letter-spacing: -.02em; margin: 0 0 .32em; text-wrap: initial; }
 .hero-surname { white-space: nowrap; }
-.home-story .hornet { display: inline-block; width: auto; height: .6em; margin-left: .16em; vertical-align: -.02em; stroke: none; }
+.hero-hornet { position: relative; display: inline-block; margin-left: .16em; vertical-align: -.02em; line-height: 0; }
+.hero-hornet button { display: block; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 0; touch-action: manipulation; }
+.home-story .hornet { display: block; width: auto; height: .6em; stroke: none; }
+/* Hand-drawn in the red of her cloak, coming off her right horn. */
+.home-story .hornet-shaw { position: absolute; left: 100%; bottom: 84%; width: clamp(44px, .58em, 66px); rotate: -10deg; color: #a82a43; pointer-events: none; }
+.home-story .hornet-shaw svg { display: block; width: 100%; height: auto; overflow: visible; fill: currentColor; stroke: none; }
+.home-story .hornet-shaw[hidden] { display: none; }
+html[data-theme="dark"] .home-story .hornet-shaw { color: #e06772; }
 .hero-words > p { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.5; max-width: 38ch; margin: 0; }
 .hero-words .hero-contact { margin-top: 20px; }
 .home-story .hero-words .hero-contact a { color: var(--brand); font-size: 16px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; }
 .home-story .hero-words .hero-contact a:hover { color: var(--ink); }
 .home-story .hero-words .hero-contact a::after { display: none; }
-.hero-photos { position: relative; aspect-ratio: 4 / 5; }
-.hero-photo { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-base) ease; }
-.hero-photo.is-shown { z-index: 1; opacity: 1; }
-.hero-photo[hidden], .hero-photo-next[hidden] { display: none; }
-.hero-photo-next { position: absolute; inset: 0; z-index: 2; padding: 0; border: 0; background: none; touch-action: manipulation; }
-@media (prefers-reduced-motion: reduce) { .hero-photo { transition: none; } }
+.hero-photo { display: block; aspect-ratio: 4 / 5; }
 .hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (max-width: 760px) {
   .workshop-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 28px 56px; }
   .home-story .workshop-hero h1 { font-size: clamp(44px, 15.5vw, 96px); }
-  .hero-photos { width: min(100%, 420px); }
+  .hero-photo { width: min(100%, 420px); }
 }
 @media print { .workshop-hero { padding-block: 24px; } }

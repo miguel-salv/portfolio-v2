@@ -8,20 +8,20 @@ import "../styles/demo-robot.css";
 ---
 <ProjectLayout project={projects.robot}>
   <ProjectSection id="how-it-works" title="From camera to gripper">
-    <p>Our team built this robot for Build18, a build competition at Carnegie Mellon. Its job was to spot a water bottle, drive up to it and close an arm around it.</p>
+    <p>Our team built this robot for Build18, a build competition at Carnegie Mellon. Its job was to spot a water bottle, drive up to it and close an arm around it. We only had a week to build it, so there was a big time crunch.</p>
     <p>A Raspberry Pi finds the bottle, and an Arduino Uno runs the motors and the arm.</p>
     <RobotSystemDiagram />
   </ProjectSection>
 
   <ProjectSection id="message-link" title="Catching a garbled message">
-    <p>The Pi sends commands to the Arduino over a UART, a serial connection that carries one bit at a time. Motors nearby make electrical noise, and one wrong bit can turn “drive 12 inches” into “drive 140 inches”.</p>
+    <p>The Pi sends commands to the Arduino over a UART, a serial connection that carries one bit at a time. Motors nearby make electrical noise, and a wrong bit can turn “drive 12 inches” into “drive 140 inches”.</p>
     <p>So I gave every message four bytes: a fixed start byte, a command, an argument, and a checksum worked out from the other three. If the sum doesn’t match on arrival, the message changed on the way. The Arduino acknowledged commands and reported its status over the same link.</p>
-    <p>One wrong bit always changes the sum, so it always gets caught. A few double errors can still cancel out and slip through. An 8-bit CRC, a stronger check of the same size, would have caught those too.</p>
+    <p>One wrong bit always changes the sum, so it always gets caught. A few double errors can still cancel out and slip through. An 8-bit CRC, a stronger check, would have caught those too.</p>
   </ProjectSection>
 
   <ProjectSection id="power" title="Keeping the computers on">
     <p>Motors draw the most current when they start or push hard. If that pulls the supply voltage too low, the computers reset in the middle of a move.</p>
-    <p>I built the 9&nbsp;V drive for the four wheel motors and its power distribution. Each motor runs through an H-bridge, a set of switches that can run it forward or backward. The logic boards stayed on through high-torque moves and while the arm was working.</p>
+    <p>I built the 9&nbsp;V drive for the four wheel motors and its power distribution. Each motor runs through an H-bridge, and the logic boards stayed on through high-torque moves and while the arm was working.</p>
   </ProjectSection>
 
   <ProjectSection id="results" title="18 of 20 bottles detected">

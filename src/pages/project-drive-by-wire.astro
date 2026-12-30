@@ -10,6 +10,9 @@ import DriveByWireScope from "../components/DriveByWireScope.astro";
 import DriveByWireStatic from "../components/DriveByWireStatic.astro";
 import raftBench from "../assets/drive-by-wire-raft-bench.jpg";
 import boardPhoto from "../assets/drive-by-wire-board.jpg";
+import bareBoard from "../assets/drive-by-wire-bare-board.jpg";
+import hood from "../assets/drive-by-wire-hood.jpg";
+import ProjectPhoto from "../components/ProjectPhoto.astro";
 import schematicPreview from "../assets/drive-by-wire-schematic.jpg";
 import { projects } from "../data/projects";
 import { driveByWire } from "../data/chapters/drive-by-wire";
@@ -29,7 +32,7 @@ const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wire
 ---
 <ProjectLayout project={project}>
   <ProjectSection id="link-failure-test" title={title["link-failure-test"]}>
-    <p>In this small test car, the steering wheel and pedals only send numbers. Three computers turn them into motion: a Raspberry Pi in the cockpit, an STM32 microcontroller at the front for steering, and another at the rear for the motor. Two separate networks, CAN&nbsp;A and CAN&nbsp;B, join them.</p>
+    <p>In this small test car, the steering wheel and pedals only send numbers. Three controllers run the actual car: a Raspberry Pi in the cockpit, an STM32 microcontroller at the front for steering, and another at the rear for the motor. They are joined by two separate networks, CAN A and CAN B.</p>
     <p>On the bench we pulled two wires at once, which left the Pi as the only path between front and rear. The car’s lamps still turned on within 15.5&nbsp;µs of each other, against a limit of 1&nbsp;ms.</p>
 
     <HardwareDemo
@@ -75,11 +78,11 @@ const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wire
       The Pi stops, and both lamps switch to faster hazards on the same flash. Front is yellow, rear is green.
     </DriveByWireScope>
 
-    <p>I fixed two faults that could leave a restarted STM32 behind for good. Afterward, in a live run, both STM32s started empty and caught up from a 2,121-entry log.</p>
+    <p>I fixed two faults that could leave a restarted STM32 permanently behind. Afterward, in a live run, both STM32s started empty and caught up from a 2,121-entry log.</p>
   </ProjectSection>
 
   <ProjectSection id="clock-sync" title={title["clock-sync"]}>
-    <p>No two chips count time at the same speed. Left alone, I calculate the lamps would drift past the 1&nbsp;ms limit in under half a minute.</p>
+    <p>No two chips count time at the same speed. Left alone, I calculate the lamps would drift past the 1&nbsp;ms limit in under half a minute. Timing was the hardest thing to debug on this project, especially the clocks drifting apart over time.</p>
     <p>On a CAN network, every controller sees a message end at the same instant. The leader shares what its clock read at that moment, and the others ease theirs toward it. My part was making sure both readings came from the same message, and dropping the pair if they didn’t.</p>
     <p>We measured ten flashes on an oscilloscope in each of three setups. These are the widest gaps.</p>
 
@@ -112,6 +115,14 @@ const benchAlt = "Raspberry Pi and two STM32 Nucleo boards joined by jumper wire
       previewWidths={[480, 760, 960, 1280]}
       previewSizes="(max-width: 900px) calc(100vw - 56px), 700px"
     />
+    <p>We had seen everything work on the bench several times, but driving the car on the floor for the first time was still amazing to see.</p>
+    <figure class="visual">
+      <div class="photo-set">
+        <ProjectPhoto share={2} src={bareBoard} alt="The black controller board before assembly, held up in one hand, with small character drawings printed near the top" />
+        <ProjectPhoto share={2} src={hood} alt="The car’s black 3D-printed hood, signed in silver by all three teammates" />
+      </div>
+      <figcaption>The board before any parts went on, and the hood we all signed.</figcaption>
+    </figure>
     <p>The finished car runs on this board, with everything working. The oscilloscope results above are from the lab kit, before the board was built.</p>
     <figure class="visual">
       <ImageInspection src={boardPhoto.src} alt={boardAlt}>

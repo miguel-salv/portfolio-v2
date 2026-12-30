@@ -8,6 +8,9 @@ import VideoFacade from "../components/VideoFacade.astro";
 import KiCanvasScripts from "../components/KiCanvasScripts.astro";
 import impedanceThumbnail from "../assets/impedance-thumbnail.jpg";
 import impedanceSchematic from "../assets/impedance-schematic.jpg";
+import breadboard from "../assets/impedance-breadboard.jpg";
+import clamp from "../assets/impedance-clamp.jpg";
+import ProjectPhoto from "../components/ProjectPhoto.astro";
 import ResponsiveImage from "../components/ResponsiveImage.astro";
 import MatcherTuner from "../components/MatcherTuner.astro";
 import MatcherLogOverview from "../components/MatcherLogOverview.astro";
@@ -16,7 +19,7 @@ import "../styles/demo-impedance.css";
 ---
 <ProjectLayout project={projects.impedance}>
       <ProjectSection id="chamber-result" title="What it did in the chamber">
-        <p>In the Hacker Fab&rsquo;s argon sputtering chamber, the matcher held VSWR near 1.2 at about 95&ndash;100&nbsp;W of forward power.</p>
+        <p>In the Hacker Fab&rsquo;s argon sputtering chamber, the matcher held VSWR near 1.2 at about 95&ndash;100&nbsp;W of forward power. The first time my teammate and I tested it, we were surprised by how well it worked.</p>
         <p>VSWR, the voltage standing wave ratio, says how much of the power sent to the chamber bounces back. A perfect match is 1.0. At 1.2, less than 1% comes back.</p>
       </ProjectSection>
 
@@ -28,13 +31,13 @@ import "../styles/demo-impedance.css";
         <p>Each slider turns one capacitor, and the bottom of this bowl is the best match. Press Detune, try to get the ball back down by hand, then let Auto-tune do it.</p>
         <HardwareDemo demo="matcher-tuner" className="hardware-demo--tuner" fallbackSrc="/assets/projects/impedance/deployed.webp" fallbackAlt="The matcher in the Hacker Fab, reading VSWR 1.235" fallbackWidth={1200} fallbackHeight={900} fallbackCaption="The tuning demo didn’t load. This is the real matcher." frameLabel="Tune a simulated plasma by hand, or let the controller do it" basis="Simulated with a simplified plasma." />
         <template id="matcher-tuner-panel"><div class="demo-panel matcher-bench"><div class="instrument"><MatcherTuner /></div></div></template>
-        <p>The real controller can&rsquo;t see this bowl. It turns one motor, checks whether VSWR fell, and uses the size of the change to choose that motor&rsquo;s next move. Then it does the same with the other motor.</p>
+        <p>The real controller does this by turning one motor, checking whether VSWR fell, and using the size of the change to choose that motor&rsquo;s next move. Then it does the same with the other motor.</p>
         <p>The demo tunes all the way down to 1.00. The real matcher stops under 1.2 and starts again only above 1.4. Chasing a perfect 1.0 would keep the motors hunting to win back less than 1% of the power.</p>
         <VideoFacade poster={impedanceThumbnail} posterWidths={[480, 760, 960, 1280]} posterSizes="(max-width: 900px) calc(100vw - 56px), 700px" youtubeId="EvusrXpzN2c" playLabel="Play video of the matcher tuning itself" title="The matcher tuning itself" />
       </ProjectSection>
 
       <ProjectSection id="chamber-log" title="The chamber log">
-        <p>This is the controller&rsquo;s own record of one session. Its motors sat still for 42 minutes. Then the plasma changed suddenly, twice, and the controller fixed it in 0.99&nbsp;s and 1.45&nbsp;s.</p>
+        <p>This is the controller&rsquo;s record of one session. Its motors sat still for 42 minutes. Then the plasma changed suddenly, twice, and the controller fixed it in 0.99&nbsp;s and 1.45&nbsp;s.</p>
         <figure class="visual visual--bare">
           <MatcherLogOverview />
           <figcaption>Measured on 29 April 2026, starting when the plasma lit.</figcaption>
@@ -45,13 +48,20 @@ import "../styles/demo-impedance.css";
 
       <ProjectSection id="hardware" title="The board and display">
         <p>Rather than build an RF sensor from scratch, I reverse-engineered a Surecom SW&#8209;112 meter and tapped its internal sensor. Those lines can&rsquo;t supply much current, so op-amps buffer them before the Teensy reads them. The board also holds both motor drivers and the power supplies, with shielding and grounding to keep the RF out of the feedback signals.</p>
+        <figure class="visual">
+          <div class="photo-set">
+            <ProjectPhoto share={2} src={breadboard} alt="Crowded bench with the open matcher box, its two motors, a breadboard full of wires, a radio and a vacuum pump controller" />
+            <ProjectPhoto share={2} src={clamp} alt="Hands holding a red 3D-printed plate against the side of the matcher box under a large clamp" />
+          </div>
+          <figcaption>Before the board, it all ran from a breadboard. The red part holds the motors.</figcaption>
+        </figure>
         <figure class="visual pcb-figure" data-plate="Control board">
           <ResponsiveImage asset="impedance-pcb" alt="Assembled matcher control board with two stepper drivers under blue heatsinks, a buffer op-amp and a header for the VSWR meter" />
         </figure>
         <PcbViewer schematic="/assets/projects/impedance/kicad/impedance_matcher.kicad_sch" pcb="/assets/projects/impedance/kicad/impedance_matcher.kicad_pcb" layerPreset="front-with-back" preview={impedanceSchematic} previewAlt="Impedance matcher control board schematic" previewWidths={[480, 760, 960, 1280]} previewSizes="(max-width: 900px) calc(100vw - 56px), 700px" sourceUrl="https://github.com/hacker-fab/impedance-matcher/tree/main/hardware/PCB" />
         <p>One knob runs the display. An operator can watch the match, stop the transmitter, or turn either motor by hand.</p>
         <HardwareDemo demo="impedance-matcher" className="hardware-demo--oled" fallbackSrc="/assets/projects/impedance/deployed.webp" fallbackAlt="The matcher’s display showing VSWR 1.235, automatic mode" fallbackWidth={1200} fallbackHeight={900} fallbackCaption="The display demo didn’t load. This is the real one." frameLabel="Simulated matcher display and control knob" basis="Simulated from the firmware’s screens and menus." />
-        <p>The build cost $636.65. The design is open source, so other Hacker Fabs can build one.</p>
+        <p>The build cost $636.65. The design is open source, so other Hacker Fabs can build one. We’re working on a v2 now that improves on this first version.</p>
       </ProjectSection>
 
   <KiCanvasScripts slot="scripts" />
