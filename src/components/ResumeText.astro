@@ -1,0 +1,28 @@
+---
+import { education, experience, resumeProjects, skills } from "../data/resume";
+const [degree, ...honors] = education.degree.split(" — ");
+const sections = [{ id: "work", title: "Work Experience", entries: experience }, { id: "projects", title: "Projects", entries: resumeProjects }];
+---
+<div class="resume-text">
+  <section aria-labelledby="resume-education">
+    <h2 id="resume-education">Education</h2>
+    <h3>{education.school}</h3>
+    <p class="resume-text-meta">{education.dates} · {education.location}</p>
+    <p>{degree}<br />{honors.join(" · ")}</p>
+    <p><strong>Leadership:</strong> {education.leadership}</p>
+  </section>
+  <section aria-labelledby="resume-skills">
+    <h2 id="resume-skills">Technical Skills</h2>
+    <dl>{skills.map(([name, list]) => <div><dt>{name}</dt><dd>{list}</dd></div>)}</dl>
+  </section>
+  {sections.map(({ id, title, entries }) => <section aria-labelledby={`resume-${id}`}>
+    <h2 id={`resume-${id}`}>{title}</h2>
+    {entries.map(entry => <article>
+      <h3>{entry.title}</h3>
+      {entry.place && <p class="resume-text-place">{entry.place}</p>}
+      <p class="resume-text-meta">{[entry.dates, entry.location].filter(Boolean).join(" · ")}</p>
+      <p class="resume-text-meta">{entry.focus}</p>
+      <ul>{entry.points.map(point => <li>{point}</li>)}</ul>
+    </article>)}
+  </section>)}
+</div>

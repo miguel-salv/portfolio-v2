@@ -160,32 +160,28 @@ test('search selection is cancelled by navigation or reopening the dialog', asyn
   }
 });
 
-test('embedded phone tuning lets touch scroll the page while mouse dragging and desktop touch remain available', () => {
+test('touch on the tuner scrolls the page except from the ball, while the mouse can press anywhere', () => {
   const source=readFileSync(new URL('../src/scripts/instrument.js',import.meta.url),'utf8');
-  const pointerCode=source.slice(source.indexOf('  const phoneInput ='),source.indexOf('  bindPointer(renderer.el);',source.indexOf('  const phoneInput =')));
-  const phone=new EventTarget(); phone.matches=true;
-  const controller=new AbortController(),el=new EventTarget(); el.style={touchAction:'none'};
+  const pointerCode=source.slice(source.indexOf('  let dragging = false;'),source.indexOf('  bindPointer(renderer.el);',source.indexOf('  let dragging = false;')));
+  const controller=new AbortController(),el=new EventTarget(); el.style={};
   let changed=0,captured=0,last;
   el.setPointerCapture=()=>captured++; el.releasePointerCapture=()=>{};
-  const scope={window:{matchMedia:()=>phone},root:{closest:()=>({})},m1deg:()=>72,m2deg:()=>108,
+  const scope={m1deg:()=>72,m2deg:()=>108,
     renderer:{el,pointerToDeg:()=>[24,80],ballAt:()=>[300,300],nearestDeg:(x,y)=>[x,y]},
     signal:controller.signal,stopAuto(){},trail:[],setPositions(...at){changed++;last=at;},syncInputs(){},refresh(){},
     requestAnimationFrame:()=>1,cancelAnimationFrame(){},announce(){},currentVSWR:()=>1.2};
   runInNewContext(pointerCode,scope); scope.bindPointer(el);
   const fire=(pointerType,type='pointerdown',x=20,y=20)=>{const event=new Event(type,{cancelable:true});Object.assign(event,{pointerType,pointerId:1,button:0,clientX:x,clientY:y});el.dispatchEvent(event);};
   const lift=()=>fire('mouse','pointerup');
-  assert.equal(el.style.touchAction,'pan-y pinch-zoom');
   fire('touch'); assert.equal(changed,0); assert.equal(captured,0);
   fire('mouse'); assert.equal(changed,1); assert.equal(captured,1); lift();
-  phone.matches=false; phone.dispatchEvent(new Event('change'));
-  assert.equal(el.style.touchAction,'none');
-  fire('touch'); assert.equal(changed,2); lift();
-  // The ball itself can be taken on a phone, keeps its offset from the finger,
+  // The ball itself can be taken by touch, keeps its offset from the finger,
   // and a flick that ends before the next frame still lands.
-  phone.matches=true; phone.dispatchEvent(new Event('change'));
-  fire('touch','pointerdown',310,305); assert.equal(captured,3); assert.equal(changed,2);
+  fire('touch','pointerdown',310,305); assert.equal(captured,2); assert.equal(changed,1);
   fire('touch','pointermove',360,345); lift(); assert.deepEqual(last,[350,340]);
-  controller.abort(); fire('mouse'); assert.equal(changed,3);
+  controller.abort(); fire('mouse'); assert.equal(changed,2);
+  const css=readFileSync(new URL('../src/styles/instrument.css',import.meta.url),'utf8');
+  assert.match(css,/\.instrument-canvas \{[^}]*touch-action: pan-y pinch-zoom;/);
 });
 
 test('search keeps Enter and arrow keys with an active input-method composition', () => {

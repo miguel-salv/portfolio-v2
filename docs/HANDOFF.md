@@ -1,6 +1,15 @@
 # Current handoff
 
-Updated 2026-12-28. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
+Updated 2026-12-30. This file holds only current state, open checks and things that are easy to break. When work is finished, remove its entry here instead of adding another one; git keeps the history. The full log up to this date is in [HANDOFF-2026-12-21.md](archive/HANDOFF-2026-12-21.md). Everything in `docs/archive/` is history, not instructions, and much of it describes designs that have been replaced.
+
+## Phone and tablet fixes: 2026-12-30, uncommitted on `dev`
+
+- **Tuner:** a finger on the plot scrolls the page at every width; only the ball itself takes a touch. The mouse can still press anywhere.
+- **Kirby screen:** its width follows the window's height, so a sideways phone shows all of it with room beside it to scroll. Swipes on the screen itself still belong to the demo.
+- **Inside labels:** through 760 px they sit above and below the matcher, and [matcher-exhibit.js](../src/scripts/matcher-exhibit.js) draws their lines from where the labels are.
+- **Resume:** through 760 px [ResumeText.astro](../src/components/ResumeText.astro) replaces the PDF preview, which then never loads. The words are in [resume.ts](../src/data/resume.ts). When the PDF changes, change them too; `tests/resume-text.test.mjs` fails until they match.
+
+**Not checked:** a real finger swipe on a real phone or tablet, and Safari. Left alone: "Bare- / Metal RTOS" and "18- / 349" break badly near 768 px.
 
 ## Simpler, more personal site: finished 2026-12-28, uncommitted on `dev`
 

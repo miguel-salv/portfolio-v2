@@ -28,7 +28,6 @@ export function createField3D(THREE, opts) {
   canvas.style.inset = "0";
   canvas.style.width = "100%";
   canvas.style.height = "100%";
-  canvas.style.touchAction = "none";
   mount.appendChild(canvas);
 
   const scene = new THREE.Scene();

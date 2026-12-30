@@ -74,6 +74,14 @@ html:has(.matcher-exhibit[data-mode="tune"]), html:has(.matcher-exhibit[data-mod
   .matcher-model { aspect-ratio: 1.12; }
   .matcher-callouts button { font-size: 11px; padding-inline: 8px; }
 }
+/* On a phone the labels would cover the parts, so they go above and below the picture. */
+@media (max-width: 760px) {
+  .matcher-exhibit[data-mode="inside"] .matcher-visual { padding-block: 52px; }
+  .matcher-exhibit[data-mode="inside"] .matcher-model { overflow: visible; }
+  .matcher-callouts [data-matcher-part="capacitors"] { left: 16px; top: -48px; }
+  .matcher-callouts [data-matcher-part="motors"] { right: 16px; top: auto; bottom: -48px; }
+  .matcher-callouts [data-matcher-part="control"] { left: 16px; top: auto; bottom: -48px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .matcher-callouts button { transition: color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
 }

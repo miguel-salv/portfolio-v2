@@ -8,7 +8,6 @@ html.js .hardware-demo--tuner .hardware-demo-frame { min-height: 586px; }
 .project-page .writeup-section .matcher-bench .instrument-status { font-size: 14px; line-height: 1.5; }
 .project-page .writeup-section .matcher-bench .instrument-status.is-matched { color: var(--status-ok); }
 .project-page .writeup-section .matcher-bench .instrument-plot-caption { margin-top: 12px; font-size: 13px; line-height: 1.6; }
-@media (max-width: 760px) { .hardware-demo--tuner .instrument-canvas { touch-action: pan-y pinch-zoom; } }
 @media (max-width: 620px) {
   .hardware-demo--tuner .demo-panel { padding: 16px; }
   html.js .hardware-demo--tuner .hardware-demo-frame { min-height: 618px; }

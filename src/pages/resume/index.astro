@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
+import ResumeText from "../../components/ResumeText.astro";
 import "../../styles/resume.css";
 import "../../styles/workshop-resume.css";
 ---
@@ -23,6 +24,7 @@ import "../../styles/workshop-resume.css";
         <a class="button secondary internal" href="/">Back to portfolio<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
       </div>
     </div>
+    <ResumeText />
     <section class="resume-summary is-visible" hidden aria-labelledby="resume-summary-title">
       <div>
         <h2 id="resume-summary-title">Embedded systems engineer focused on hardware and firmware.</h2>

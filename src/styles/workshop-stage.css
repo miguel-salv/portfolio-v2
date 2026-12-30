@@ -61,7 +61,6 @@
   .matcher-aperture > .matcher-title { font-family: var(--font-editorial); font-size: 36px; line-height: 1.05; letter-spacing: -.02em; text-align: left; margin: 32px 24px 12px; }
   .matcher-aperture > .matcher-title br { display: none; }
   .home-story .matcher-tuning { width: auto; margin-inline: 24px; }
-  .matcher-bench .instrument-canvas { touch-action: pan-y pinch-zoom; }
 }
 @media (max-width: 620px) {
   .project-journey-still { aspect-ratio: 1.5; }

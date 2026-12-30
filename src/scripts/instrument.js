@@ -211,7 +211,6 @@ export function init(root) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("2D canvas unavailable");
     ctx.scale(dpr, dpr);
-    canvas.style.touchAction = "none";
     mount.appendChild(canvas);
 
     let pal = palette();
@@ -505,8 +504,6 @@ export function init(root) {
   // The ball can be taken from anywhere close to it and follows the pointer from
   // there; pressing elsewhere on the sheet brings it over. Position lookups live
   // on the active renderer and rebind on 3D upgrade.
-  const phoneInput = window.matchMedia('(max-width: 760px)');
-  const pageSwipe = () => Boolean(root.closest('[data-matcher-exhibit], [data-demo]')) && phoneInput.matches;
   let dragging = false;
   let grip = [0, 0]; // Pointer minus ball, kept for the whole drag
   let pointerRaf = 0;
@@ -527,8 +524,8 @@ export function init(root) {
     const point = [event.clientX, event.clientY];
     const touch = event.pointerType === "touch";
     const held = gripOn(...point, touch);
-    // The embedded phone plot scrolls the page, except from the ball itself.
-    if (!held && touch && pageSwipe()) return;
+    // A finger on the plot scrolls the page, except from the ball itself.
+    if (!held && touch) return;
     const deg = held ? null : renderer.pointerToDeg(event);
     if (!held && !deg) return;
     if (!touch) event.preventDefault(); // No text selection while dragging
@@ -571,9 +568,6 @@ export function init(root) {
     announce(`VSWR ${currentVSWR().toFixed(2)} to 1.`);
   }
   function bindPointer(el) {
-    const syncTouch = () => { el.style.touchAction = pageSwipe() ? 'pan-y pinch-zoom' : 'none'; };
-    syncTouch();
-    phoneInput.addEventListener('change', syncTouch, { signal });
     el.addEventListener("pointerdown", onPointerDown, { signal });
     el.addEventListener("pointermove", onPointerMove, { signal });
     el.addEventListener("pointerup", onPointerEnd, { signal });

@@ -144,6 +144,19 @@ function initMatcherExhibit(){
     });
   }
   function anchorPoints(points){
+    if(phone.matches){
+      // The labels sit above and below the picture. Each line leaves its label as close
+      // to its part as it can, and turns between the two so it never crosses a label.
+      const {clientWidth:width,clientHeight:height}=model;if(!width||!height)return;
+      for(const button of buttons){
+        const name=button.dataset.matcherPart,point=points[name];if(!point)continue;
+        const left=(button.offsetLeft+10)/width*100,right=(button.offsetLeft+button.offsetWidth-10)/width*100;
+        const from=Math.min(right,Math.max(left,point[0])),above=name==='capacitors';
+        const middle=above?-26/height*100:100+26/height*100,edge=above?0:100;
+        callouts.querySelector(`[data-leader="${name}"]`)?.setAttribute('d',[[from,middle],[from,edge],[point[0],edge],point].map(([x,y],i)=>`${i?'L':'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(''));
+      }
+      return;
+    }
     const labels={capacitors:[7,19],motors:[73,63],control:[7,85]};
     for(const [name,point] of Object.entries(points)){
       const leader=callouts.querySelector(`[data-leader="${name}"]`);const [x,y]=labels[name];
