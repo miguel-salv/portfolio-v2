@@ -5,10 +5,10 @@
 .hero-hornet { position: relative; display: inline-block; margin-left: .16em; vertical-align: -.02em; line-height: 0; }
 .hero-hornet button { display: block; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 0; touch-action: manipulation; }
 .home-story .hornet { display: block; width: auto; height: .6em; stroke: none; }
-/* Hand-drawn in the red of her cloak, coming off her right horn. */
-.home-story .hornet-shaw { position: absolute; left: 100%; bottom: 84%; width: clamp(44px, .58em, 66px); rotate: -10deg; color: #a82a43; pointer-events: none; }
-.home-story .hornet-shaw svg { display: block; width: 100%; height: auto; overflow: visible; fill: currentColor; stroke: none; }
+/* In the red of her cloak, coming off her right horn. */
+.home-story .hornet-shaw { position: absolute; left: 98%; bottom: 88%; rotate: -8deg; font-size: clamp(15px, .2em, 21px); font-weight: 500; line-height: 1; letter-spacing: 0; white-space: nowrap; color: #a82a43; pointer-events: none; }
 .home-story .hornet-shaw[hidden] { display: none; }
+@media (max-width: 350px) { .home-story .hornet-shaw { left: 60%; bottom: 100%; } }
 html[data-theme="dark"] .home-story .hornet-shaw { color: #e06772; }
 .hero-words > p { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.5; max-width: 38ch; margin: 0; }
 .hero-words .hero-contact { margin-top: 20px; }
